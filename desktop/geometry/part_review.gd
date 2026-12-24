@@ -12,7 +12,6 @@ var subhead:Label
 var detail:Label
 var spacing:Label
 var pick_tools:Button
-var example:Button
 var datum:Button
 var units:Button
 var setup:Button
@@ -44,9 +43,7 @@ func build(owner,workspace):
 	actions=app.row(self,5)
 	datum=app.action(actions,"Measure from here",mark)
 	units=app.action(actions,"Show inches",toggle_units)
-	pick_tools=app.action(actions,"Fusion JSON…",view.cutters.choose)
-	example=app.action(actions,"",alternate)
-	example.tooltip_text="Switch between two bundled tool libraries. Replaces session measurements."
+	pick_tools=app.action(actions,"Open library…",view.cutters.choose)
 	add_child(rows)
 	rows.build(app,0)
 	rows.custom_minimum_size.y=115
@@ -84,7 +81,6 @@ func enter(drawing:bool):
 	datum.visible=drawing
 	units.visible=drawing
 	pick_tools.visible=not drawing
-	example.visible=not drawing
 	refresh()
 	rows.grab_focus()
 	view.canvas.sync()
@@ -99,13 +95,6 @@ func leave():
 	view.inspector.show()
 	view.canvas.sync()
 	view.status("Select a feature in the model or open Project.",app.DIM)
-
-func alternate():
-	if view.cutters.mode in ["sample","auto"]:
-		var doc:Dictionary=JSON.parse_string(FileAccess.get_file_as_string(view.CLAMP))
-		view.cutters.load_doc(doc.demo.library,"Motion sample","alternate")
-	else:
-		view.cutters.sample()
 
 func mark():
 	sheet.datum=-1 if sheet.datum>=0 else view.selected
@@ -157,7 +146,6 @@ func refresh():
 	rows.set_column_expand_ratio(1,4)
 	rows.set_column_expand_ratio(2,5)
 	var source:String=c.source
-	example.text="Motion sample" if c.mode in ["sample","auto"] else "Sample library"
 	limited=features.size()*c.tools.size()>100000 or c.rejected or c.tools.is_empty()
 	reports=[]
 	rows.reset()
@@ -202,7 +190,7 @@ func refresh():
 	else:
 		view.status("All recognized features   ·   +Z full-wall sizing in mm. Review unclassified faces separately. Toolpaths unchecked.",app.DIM)
 	if c.rejected:
-		view.status("Library rejected. Choose Fusion JSON again. Coverage and export are unavailable.",app.ALERT)
+		view.status("Library rejected. Open a valid tool library. Coverage and export are unavailable.",app.ALERT)
 	save.disabled=limited or features.is_empty()
 	update_selection()
 
@@ -253,6 +241,8 @@ func html() -> String:
 		for line in changes:
 			safe.append(line.xml_escape())
 		extra+="<details><summary>Library differences by unique tool number</summary><p>Identity and holder unverified.</p><p>"+"<br>".join(safe)+"</p></details>"
+	if view.suite.from_disk():
+		extra+="<p>Solid volume %s mm³ · STEP SHA-256 at import <code>%s</code></p>"%[view.mm(view.part.volume),str(view.part.step_id).xml_escape()]
 	var run:String=view.suite.last_run
 	if not run.is_empty():
 		extra+="<p>Last slot simulation · "+run.xml_escape()+"</p>"

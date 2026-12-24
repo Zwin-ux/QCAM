@@ -2,22 +2,22 @@
 
 [Create or open a part from Home](start.md). Keep its dimensions, library and simulation together. The first test is whether a programmer can take a STEP file through review and explain their findings to another engineer without walking them through six different examples.
 
-![Mac workflow from STEP selection to drawing, setup and replay, followed by the separate clamp example](suite.gif)
+![QCAM opens the sensor plate and compares two tool assemblies](showcase.gif)
 
 ## Try the connected project
 
-Select **Sensor plate** under **Examples**. The bundled sensor plate, drawing, two sample libraries, default slot replay and local HTML review run without an account or geometry reader. Use the Mac **Project** button or **⌘ B**. Windows uses **Ctrl B**.
+Select **Sensor plate** under **Examples**. The bundled sensor plate, drawing, built-in tools, default slot replay and local HTML review run without an account or geometry reader. Project opens alongside the model. Toggle it with **Project** or **⌘ B** on Mac. Windows uses **Ctrl B**.
 
 1. Pick **Slot 1** on the plate. The small panel belongs to the selected geometry. Drag to orbit, Shift-drag to pan and scroll to zoom. **Features & faces** opens the more detailed inspector.
 2. Choose **Drawing** or press **G**. Select **Measure from here**, then select **Slot 2**. The centers are 74 mm apart in XY. **Show inches** displays 2.9134 in. This is a projected distance. The model stays in millimetres. Front and top include hidden edges. Pins are projected centers and can coincide. Use the rows for ambiguous picks.
-3. Choose **Tool coverage** or press **A**. The sample library has dimension matches on three of ten recognized features. Select the side hole and check the orientation warning. Try **Motion sample** to compare another library. **Library changes** lists differences in diameter, flute, projection and overall length for unique tool numbers. That number cannot establish the identity of a physical assembly. Replacing a library clears session measurements. Restore **Sample library** for the next step.
+3. Choose **Tool coverage** or press **A**. The built-in library has dimension matches on three of ten recognized features. Select the side hole and check the orientation warning. With the local reader, choose **Open library…** and select [motion-library.json](../examples/motion-library.json) to compare another library. **Library changes** lists differences in diameter, flute, projection and overall length for unique tool numbers. That number cannot establish the identity of a physical assembly. Replacing a library clears session measurements. If you changed libraries, select a slot and choose **Compare tools → Reset** before proceeding.
 4. Select either slot, **Compare tools**, T23, then **Plan slot with this cutter**. Review the assumed stock and holder. **Generate and check** with the defaults produces a bundled three-layer roughing replay. Press **R** to replay. Changed inputs require the [local reader](open-files.md#local-setup).
 5. Return to **Drawing** and choose **Save part review**. Open the new local HTML file. Check both edge views, the feature list, the last simulation and the limits. **Last simulation** returns to that path. Only the selected slot has a checked path. Other features have dimension screens only.
 6. Separately open **Project → Holder contact** or **T** on the initial plate. Toggle T23 and T27 with **T**. Save the comparison. This exercise uses different stock, fixtures and moves. [Recompute it from disk](beta.md#repeat-with-edited-input).
 
 ## Try your own files
 
-Open a single-solid STEP. Use **Tool coverage → Fusion JSON** or drop a library on the review. Repeat with a second library to see differences. The coverage limit is 100,000 feature–tool pairs. Beyond that, compare one feature or export a smaller library. Rejected libraries block the review export. A successful result covers recognized features only.
+Open a single-solid STEP. Use **Tool coverage → Open library** or drop a library on the review. Repeat with a second library to see differences. The coverage limit is 100,000 feature–tool pairs. Beyond that, compare one feature or export a smaller library. Rejected libraries block the review export. A successful result covers recognized features only.
 
 **Open file** also handles [references](open-files.md) including a DXF outline, STL, PDF text, program text and Fusion exports. The Project list remembers up to three successfully opened file paths for this session and reopens them from disk. **Ctrl Tab** revisits the preceding file from the main view. A reference is independent of the STEP. A DXF or PDF cannot silently change its units. DWG editing, tolerances, hidden-line removal and certified drawings are outside this build.
 

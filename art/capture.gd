@@ -73,7 +73,6 @@ func project_tour():
 	app.canvas.dismiss()
 	await settle()
 	await frame("plain")
-	app.suite.toggle()
 	app.suite.links.model.release_focus()
 	await settle()
 	if not app.suite.visible or not app.canvas.dismissed:
@@ -112,6 +111,7 @@ func production():
 		await frame("new")
 	app.home.cancel_new()
 	app.home.example(0)
+	app.suite.toggle()
 	await settle()
 	# The main story comes from one STEP file, one library, one generated job.
 	if not await load_file("sensor-plate.step"):

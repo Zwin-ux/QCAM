@@ -13,6 +13,8 @@ var identity:=""
 var name_label:Label
 var source_label:Label
 var engine:Button
+var examples_label:Label
+var properties:=AcceptDialog.new()
 var reader_help:=AcceptDialog.new()
 var draft:={}
 var last_motion:={}
@@ -50,6 +52,7 @@ func build(owner,workspace,panel):
 	stack=app.column(self,3)
 	name_label=section("Project")
 	link("model","3D model","cube",inspect)
+	link("properties","Part properties…","detail",show_properties)
 	link("drawing","Drawing","ruler",review.enter.bind(true))
 	link("features","Features & faces","work",details)
 	link("coverage","Tool coverage","mill",review.enter.bind(false))
@@ -60,7 +63,7 @@ func build(owner,workspace,panel):
 	for i in 3:
 		recent.append(link("file"+str(i),"","detail",reopen.bind(i)))
 	link("diff","Library changes","edges",show_changes)
-	section("Examples")
+	examples_label=section("Examples")
 	view.canvas.demo_button=link("tool","Holder contact","play",view.tool_check)
 	link("practice","Repeat job","mill",view.repeat_job)
 	link("islands","Island pocket","pocket",view.islands)
@@ -69,6 +72,14 @@ func build(owner,workspace,panel):
 	stack.add_child(flex)
 	flex.size_flags_vertical=SIZE_EXPAND_FILL
 	engine=link("engine","Reader setup","detail",reader_help.popup_centered.bind(Vector2i(460,210)))
+	add_child(properties)
+	properties.title="Part properties"
+	properties.dialog_autowrap=true
+	properties.add_button("Copy details",true,"copy")
+	properties.custom_action.connect(func(action):
+		if action=="copy":
+			DisplayServer.clipboard_set(properties.dialog_text)
+	)
 	add_child(reader_help)
 	reader_help.title="Local file reader"
 	reader_help.dialog_autowrap=true
@@ -83,6 +94,23 @@ func build(owner,workspace,panel):
 		node.visibility_changed.connect(sync,CONNECT_DEFERRED)
 	view.reader.previewed.connect(func(_data,_name): remember(view.reader.reference_path))
 	sync()
+
+func from_disk() -> bool:
+	return str(view.part.get("step_source","")).is_absolute_path() and view.part.has("step_id")
+
+func part_details() -> String:
+	if not from_disk():
+		return ""
+	var p:Dictionary=view.part
+	var file:String=str(p.step_source).get_file().strip_escapes()
+	return "%s\n\nSource unit    %s\nXYZ extents    %s mm\nSolid volume    %s mm³\n%d faces    ·    %d recognized features\n\nSTEP SHA-256 at import\n%s"%[
+		file,p.units,view.dims(p.size),view.mm(p.volume),p.faces.size(),p.features.size(),p.step_id]
+
+func show_properties():
+	if not from_disk() or view.reader.pid>0:
+		return
+	properties.dialog_text=part_details()
+	properties.popup_centered(Vector2i(620,320))
 
 func toggle():
 	visible=not visible
@@ -122,6 +150,12 @@ func sync():
 		var b:Button=links[key]
 		b.disabled=active
 		b.add_theme_stylebox_override("normal",app.skin(Color("ffffff") if state==key else Color.TRANSPARENT,8,11,7))
+	var live:=from_disk()
+	examples_label.visible=not live
+	for key in ["tool","practice","islands"]:
+		links[key].visible=not live
+	links.properties.visible=live
+	links.plan.visible=not live or (view.planner.available() and not view.motion.visible and (not view.canvas.dismissed or review.visible))
 	links.plan.disabled=active or not view.planner.available() or view.motion.visible
 	links.plan.tooltip_text="Select a supported top slot in the model to set up a path."
 	links.replay.visible=view.motion.visible or not last_motion.is_empty()
@@ -129,15 +163,15 @@ func sync():
 	links.tool.disabled=active or not view.canvas.agent.folder.is_empty()
 	view.canvas.adapt_dock()
 	links.diff.visible=not review.changes.is_empty() and not view.cutters.rejected
-	links.plate.visible=view.part.get("step_source")!=":sample:" or view.motion.visible or view.part.has("stock_box")
+	links.plate.visible=not live and (view.part.get("step_source")!=":sample:" or view.motion.visible or view.part.has("stock_box"))
 	for i in recent.size():
 		recent[i].visible=i<files.size()
 		if i<files.size():
 			recent[i].text=files[i].get_file()
 			recent[i].tooltip_text=files[i]
 	var ready:=FileAccess.file_exists(view.reader.interpreter())
-	engine.text="Local reader found" if ready else "Set up local reader"
-	engine.add_theme_color_override("font_color",app.GREEN if ready else app.GOLD)
+	engine.text="File support"
+	engine.tooltip_text="Local reader installed" if ready else "Set up the local file reader"
 	reader_help.dialog_text="The bundled examples work offline. For external geometry use CPython 3.9–3.12. From the extracted folder run\n\n"+("py -3.11" if OS.get_name()=="Windows" else "python3")+" scripts/setup_geometry.py\n\nSetup downloads the reader. Add --pdf for PDF text."
 	links.practice.disabled=active or not ready
 	links.practice.tooltip_text="Requires the local reader." if not ready else "Review a practice assembly change."

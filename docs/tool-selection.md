@@ -20,7 +20,7 @@ The cutter diameter determines how wide a straight pass cuts. Projection is the 
 
 ## Use a Fusion export
 
-Install the [local reader](step-inspection.md) once. Open a [motion file](motion.md) or use the included clamp. Drop a single Fusion library JSON on the motion viewer, or press **L** and choose **Fusion JSON…**. Start with the [example file](../examples/motion-library.json) to recompute the saved example. The existing [Fusion export script](../fusion/QCAMExport) produces a [local export of tools, holders and operation links](open-files.md). It has only been tested in a mock host.
+Install the [local reader](step-inspection.md) once. Open a [motion file](motion.md) or use the included clamp. Drop a single Fusion library JSON on the motion viewer, or press **L** and choose **Open library…**. Start with the [example file](../examples/motion-library.json) to recompute the saved example. The existing [Fusion export script](../fusion/QCAMExport) produces a [local export of tools, holders and operation links](open-files.md). It has only been tested in a mock host.
 
 **Current** or **Inspector** reuses the feature inspector library. A row with missing tip information can only pass that check after explicit square-tip and zero-taper confirmation on the same inspector row. A conflicting measured projection blocks that row. Direct file imports start fresh. Check the displayed source. Workshop measurements from unrelated fixtures are never transferred.
 

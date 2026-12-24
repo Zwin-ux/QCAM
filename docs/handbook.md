@@ -2,13 +2,13 @@
 
 Inspect a STEP solid, measure a drawing, compare Fusion tools and replay a slot setup on your desktop.
 
-![QCAM on Mac, from the 3D sensor plate to a drawing, tool coverage, slot replay and a separate clamp check](suite.gif)
+![QCAM on Mac, from Home to the sensor plate and tool check](showcase.gif)
 
 [Try the suite](suite.md) · [File setup](open-files.md) · [Agent connection](agent.md) · [Build status](../GOAL.md)
 
 [Start with **New** or **Open**](start.md), or choose **Sensor plate** under Examples. Open **Project** to move between views. **G** opens the drawing, **A** screens recognized features, **C** compares tools and **P** opens setup for a supported slot. Press **R** to replay. The example sensor plate runs offline. Changed setups need the local reader.
 
-The current build is a 0.16.1 beta candidate. It cannot approve machining or verify an installed assembly.
+The current build is a 0.16.3 beta candidate. It cannot approve machining or verify an installed assembly.
 
 [Mac controls and demo guide](alpha.md) · [Repeat-job review](alpha.md#repeat-job) · [Local evidence loop](alpha.md#local-product-review)
 
@@ -28,7 +28,7 @@ Opening a STEP solid takes you to **STEP inspection**. Select a feature in the p
 
 Open a STEP part, click a feature in 3D and compare it with flat end mills from a Fusion tool-library JSON export. QCAM checks dimensions locally and explains which tools need a closer look. [Try the comparison and see the public file results](step-inspection.md).
 
-Choose **Filename → Island pocket**. The green floor runs between eight raised pieces of material shown in gold. Click a pin to inspect its height. Press **C**, then select **Sample** to compare cutters with the 8 mm gap. A smaller diameter still requires path review. This example runs offline without Python.
+Choose **Filename → Island pocket**. The green floor runs between eight raised pieces of material shown in gold. Click a pin to inspect its height. Press **C**, then use the built-in tools to compare cutters with the 8 mm gap. A smaller diameter still requires path review. This example runs offline without Python.
 
 ![Render of the QCAM mesh for RPTU part 9 with the closest pin gap marked](island-pocket.png)
 
@@ -42,15 +42,15 @@ The separate workshop examples use fixed geometry. Compare cutters with four mag
 
 ## Try the Mac prototype
 
-Open QCAM.app from the local build or the Mac archive. This development build is ad hoc signed for local testing. It has no Apple notarization. For another machine, build from source using the instructions below.
+Open QCAM.app from the local build or the Mac archive. The published Mac ZIP includes the signed and notarized app. Local development exports use ad hoc signing.
 
 ### Compare cutters on a STEP solid
 
 In **STEP inspection**, click the floor of either slot on the sample plate. The green highlight covers a 32 × 8 mm slot, 7 mm deep. Try **Bridge example** to see a red obstruction 10 mm above a different pocket. Both examples run offline from bundled snapshots.
 
-1. On the sample plate select a slot and choose **Compare cutters** or press **C**. Choose **Sample**. Click T22 to see the red outline of a 12 mm cutter across an 8 mm slot. **Esc** returns to the feature list.
+1. On the sample plate select a slot and choose **Compare tools** or press **C**. With **Built-in tools** active, click T22 to see the red outline of a 12 mm cutter across an 8 mm slot. **Esc** returns to the feature list.
 2. For live STEP imports, install the local [STEP reader](step-inspection.md) once with `python3 scripts/setup_geometry.py` from the extracted folder. Use the **folder** button or drop [the original OpenPocket shell](../examples/openpocket/openpocket-shell.step) into the window. Select any 10.3 mm blind hole.
-3. Choose **Compare cutters → Fusion JSON…** and open [pocket-review.json](../examples/pocket-review.json), or drop the JSON onto the selected feature. This example library is synthetic. Only T23 passes the size checks. Its planned reach is 18 mm. The recess is just 2.1 mm deep, but the shell rim sits 11.7 mm above its floor.
+3. Choose **Compare tools → Open library…** and open [pocket-review.json](../examples/pocket-review.json), or drop the JSON onto the selected feature. This example library is synthetic. Only T23 passes the size checks. Its planned reach is 18 mm. The recess is just 2.1 mm deep, but the shell rim sits 11.7 mm above its floor.
 4. Enter `11` in **Measured reach** for T23. The result changes to **Review**. Clear the field to see the library result again. The [comparison guide](step-inspection.md#compare-a-library) explains the rules, skipped rows and limits.
 
 **Size match** describes dimensions only. A separate motion check requires explicit tool, stock, fixture and path data. QCAM does not automatically place a STEP part in the example vise, rank cutters for production or generate instructions for a machine.
@@ -61,7 +61,7 @@ Open **Workshop → Review log**. Compare Shop A’s T4 and T7. Both are 10 mm c
 
 ### Inspect the fixed enclosure example
 
-Choose **Workshop → OpenPocket → Import JSON** and open [examples/pocket-review.json](../examples/pocket-review.json). This synthetic exercise includes a tool with missing dimensions, one that's too large, one nominal fit, and a skipped row. Choose **Next tool** to compare the first three. Use **Review sheet** for the reason the fourth was skipped. Select **P1–P4** or click a pocket in **Top** view to inspect its diameter. Keyboard shortcuts **1**, **2** and **3** open the full enclosure, top and detail views.
+Choose **Workshop → OpenPocket → Open library…** and open [examples/pocket-review.json](../examples/pocket-review.json). This synthetic exercise includes a tool with missing dimensions, one that's too large, one nominal fit, and a skipped row. Choose **Next tool** to compare the first three. Use **Review sheet** for the reason the fourth was skipped. Select **P1–P4** or click a pocket in **Top** view to inspect its diameter. Keyboard shortcuts **1**, **2** and **3** open the full enclosure, top and detail views.
 
 The [OpenPocket design](../examples/openpocket/NOTICE.md) is a fixed example. The author describes it as unbuilt. The cutter outline compares diameters. A nominal fit checks a cutter smaller than 10.3 mm, at least 2.1 mm of cutting edge, and planned projection greater than 11.7 mm. The holder would stay above the rim under that last assumption. There is no ranking, machine travel check, stock, measured tool or fixture check for this shell. No workshop can be approved from these numbers.
 
@@ -81,7 +81,7 @@ The [OpenPocket design](../examples/openpocket/NOTICE.md) is a fixed example. Th
 1. From STEP inspection choose **Workshop → Set up a mill**. For a synthetic exercise use the name Fixture Lab, interface Example, and travels 300, 150 and 70 mm. Use vise A, planned jaw rise 10 mm and required gap 2 mm.
 2. Choose [examples/library.json](../examples/library.json). Two flat end mills load and a drill is omitted. **Save and open workshop** creates a local snapshot. The 3D machine remains illustrative. Travel is used only as a minimum span check for the example pocket.
 3. Enter measurements in mm, including for inch tools. For the first sample row enter measured stickout 24, holder diameter 34 and actual jaw rise 10. The same 4 mm overlap should appear. Use **Review sheet** to inspect the rules and copy a plain-text record if needed.
-4. Choose **Workshop** to reopen a snapshot. Re-enter the physical measurements each time. **Import JSON** in the inspector replaces the library for the current session, preserving local fixture inputs while clearing assembly measurements. Switching shops discards unsaved measurements.
+4. Choose **Workshop** to reopen a snapshot. Re-enter the physical measurements each time. **Open library…** in the inspector replaces the library for the current session, preserving local fixture inputs while clearing assembly measurements. Switching shops discards unsaved measurements.
 
 The local `qcam.shop/1` snapshots contain the machine and vise names, interface, axis travel, planned jaw height, required gap, tool numbers and supported dimensions. They are unencrypted JSON files saved under [Godot’s user data directory](https://docs.godotengine.org/en/stable/tutorials/io/data_paths.html) in `workshops/`. Back up this directory privately. Use a new snapshot to update the library. The review sheet may contain shop data. Copy it only to an appropriate destination.
 

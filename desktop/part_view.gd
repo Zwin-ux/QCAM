@@ -214,7 +214,7 @@ func drop_files(paths:PackedStringArray):
 			cutters.import_json(paths[0])
 			return
 		if paths.size()!=1 or surfaces or selected<0:
-			status("Select one feature and drop a single Fusion JSON file.",app.ALERT)
+			status("Select one feature and drop a single tool library.",app.ALERT)
 			return
 		cutters.open()
 		cutters.import_json(paths[0])
@@ -289,22 +289,27 @@ func sample():
 	data.step_source=":sample:"
 	display(data,"Sensor plate.step")
 	select(1)
-	title.tooltip_text="Sample plate    •    Open examples"
+	title.tooltip_text="Sensor plate.step"
 	status("Select a slot to plan a path, or drop a STEP file here.",app.DIM)
 
 func sample_step() -> String:
 	return JSON.parse_string(FileAccess.get_file_as_string(CLAMP)).demo.step
 
 func loaded(data:Dictionary,filename:String):
+	var from_home:bool=home.visible
 	home.finish()
 	suite.remember(reader.source)
 	data.step_source=reader.source
 	if data.has("motion"):
 		data.step_source=reader.source.get_base_dir().path_join(data.motion.part)
 	display(data,filename)
+	if from_home and not data.has("motion"):
+		canvas.dismiss()
+		suite.show()
+		suite.sync()
 
 func bridge():
-	display(JSON.parse_string(FileAccess.get_file_as_string(BRIDGE)),"Bridge   ·   Sample")
+	display(JSON.parse_string(FileAccess.get_file_as_string(BRIDGE)),"Bridge")
 	status("The red line shows where a vertical probe from the pocket meets the bridge. Try Front or orbit the part.",app.ALERT)
 
 func tool_check():
@@ -323,7 +328,7 @@ func tool_check():
 func clamp_example():
 	var data:Dictionary=JSON.parse_string(FileAccess.get_file_as_string(CLAMP))
 	data.step_source=":sample:"
-	display(data,"Clamp   ·   Sample")
+	display(data,"Clamp")
 
 func islands():
 	display(JSON.parse_string(FileAccess.get_file_as_string(ISLANDS)),"RPTU   ·   Part 9")

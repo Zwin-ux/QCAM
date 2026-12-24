@@ -16,6 +16,7 @@ var feature_name:Label
 var geometry:Label
 var origin:Label
 var omissions:Button
+var reset_tools:Button
 var use_shop:Button
 var summary:Label
 var verdict:Label
@@ -48,8 +49,9 @@ func build(parent):
 	feature_name=app.text(self,"",21,app.INK,true)
 	geometry=app.text(self,"",15,app.DIM,true)
 	var bar:HBoxContainer=app.row(self,4)
-	app.action(bar,"Fusion JSON…",choose).icon=view.Icons.get_icon("folder")
-	app.action(bar,"Sample",sample)
+	app.action(bar,"Open library…",choose).icon=view.Icons.get_icon("folder")
+	reset_tools=app.action(bar,"Reset",sample)
+	reset_tools.tooltip_text="Restore the built-in tool library"
 	use_shop=app.action(bar,"Workshop",workshop)
 	use_shop.tooltip_text="Use the current workshop library without fixture measurements"
 	var label:HBoxContainer=app.row(self,4)
@@ -122,7 +124,7 @@ func import_json(path:String):
 	if view.reader.pid>0:
 		return
 	if not path.is_absolute_path() or path.get_extension().to_lower()!="json":
-		reject("Choose a Fusion JSON file.")
+		reject("Choose a tool library exported from Fusion (.json).")
 		return
 	load_doc(Shop.read_json(path),path.get_file(),"file")
 
@@ -131,6 +133,7 @@ func reject(reason:String):
 	view.suite.invalidate()
 	view.suite.review.refresh()
 	view.suite.sync()
+	reset_tools.show()
 	origin.text="Previous · "+source
 	view.status("Library unchanged. "+reason+"   Still using "+source+".",app.ALERT)
 
@@ -139,7 +142,7 @@ func load_doc(doc,title:String,new_mode:String):
 	var parsed:=Tools.parse_library(doc,skips)
 	if parsed.is_empty():
 		var why:=Tools.skip_summary(skips).replace("\n","   ·   ")
-		reject("No supported flat end mills. "+why if why else "Expected Fusion JSON up to 16 MiB and 5,000 rows.")
+		reject("No supported flat end mills. "+why if why else "Expected a tool library (.json) up to 16 MiB and 5,000 rows.")
 		return
 	var before:Dictionary=view.suite.snapshot(tools)
 	var old_name:=source
@@ -153,7 +156,7 @@ func load_doc(doc,title:String,new_mode:String):
 	refresh()
 
 func sample():
-	load_doc(Shop.read_json(DEMO),"Sample library","sample")
+	load_doc(Shop.read_json(DEMO),"Built-in tools","sample")
 
 func workshop():
 	if app.example:
@@ -188,7 +191,7 @@ func sync():
 			reasons=""
 			leave()
 	if mode=="auto" and tools.is_empty():
-		load_doc(Shop.read_json(DEMO),"Sample library","auto")
+		load_doc(Shop.read_json(DEMO),"Built-in tools","auto")
 
 func open():
 	view.suite.review.leave()
@@ -237,6 +240,7 @@ func refresh(keep_index:=-1):
 	geometry.text=("Depth  "+view.mm(feature.depth)+" mm" if feature.kind!="Bore segment" else "Wall span  "+view.mm(feature.depth)+" mm")
 	if not spec.basis.is_empty():
 		geometry.text+="    ·    "+spec.basis
+	reset_tools.visible=rejected or not mode in ["sample","auto"]
 	origin.text=("Previous · " if rejected else "")+source
 	origin.tooltip_text=source
 	omissions.text="%d skipped"%skipped

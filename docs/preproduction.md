@@ -29,7 +29,7 @@ Use only the included examples. Keep all machinery offline. First try the exampl
 | 5 | Set up a mill with invented values, using the [README exercise](handbook.md#try-a-library) | Two of three rows load. Measurements remain blank. After entering the example values the first tool shows the predicted overlap. |
 | 6 | Reopen that saved snapshot | Machine, fixture, policy and library return. No previous stickout, holder diameter or measured jaw height returns. |
 
-For the second part choose **OpenPocket → Import JSON** and open [pocket-review.json](../examples/pocket-review.json). Expect three imports, one skip, one size mismatch, one pending review and one nominal fit. No physical recommendation is available. See [the full exercise](field-trial.md#a-two-minute-demo).
+For the second part choose **OpenPocket → Open library…** and open [pocket-review.json](../examples/pocket-review.json). Expect three imports, one skip, one size mismatch, one pending review and one nominal fit. No physical recommendation is available. See [the full exercise](field-trial.md#a-two-minute-demo).
 
 Open **Review log** for the [decision and measurement exercise](review-log.md). Check both the inclusive tolerance boundary and a value one micrometre outside it. Reopen the review in a different example shop and confirm that its measurements stay in history.
 

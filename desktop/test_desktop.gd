@@ -26,6 +26,7 @@ func run_tests():
 	await check_home(app)
 	app.part_view.home.examples[0].pressed.emit()
 	check(app.part_view.visible and not app.part_view.home.visible,"explicit example opens part inspection")
+	app.part_view.canvas.sidebar.pressed.emit()
 	await check_canvas(app)
 	await check_project(app)
 	app.part_view.close_view()
@@ -409,8 +410,8 @@ func check_project(app):
 	app._unhandled_key_input(key)
 	check(r.visible and not r.sheet.visible and r.reports.size()==10 and r.reports[1].names.size()==2 and r.reports[5].names.is_empty(),"all-feature +Z screening preserves side-hole uncertainty")
 	var alt:Dictionary=JSON.parse_string(FileAccess.get_file_as_string(v.CLAMP)).demo.library
-	r.example.pressed.emit()
-	check(v.cutters.mode=="alternate" and s.links.diff.visible and r.reports[2].names.size()==2,"switch bundled libraries with retained feature")
+	v.cutters.import_json(ProjectSettings.globalize_path("res://../examples/motion-library.json"))
+	check(v.cutters.mode=="file" and s.links.diff.visible and r.reports[2].names.size()==2,"open another tool library with retained feature")
 	alt.data[0].geometry.LB=21
 	v.cutters.load_doc(alt,"</title><script>.json","file")
 	check("\n".join(r.changes).contains("projection   18 → 21 mm") and not r.html().contains("<script>"),"library delta and escaped title")
@@ -441,7 +442,7 @@ func check_project(app):
 	check(v.motion.visible and v.motion.playing,"return to previous simulation from drawing")
 	s.links.model.pressed.emit()
 	s.links.coverage.pressed.emit()
-	r.example.pressed.emit()
+	v.cutters.import_json(ProjectSettings.globalize_path("res://../examples/motion-library.json"))
 	check(s.last_run.is_empty() and s.last_motion.is_empty(),"new library clears past path")
 	v.cutters.sample()
 	s.links.model.pressed.emit()
@@ -460,6 +461,9 @@ func check_home(app):
 	var v=app.part_view
 	var h=v.home
 	var p=h.plate
+	for i in h.examples.size():
+		var tile=h.examples[i].get_parent().get_parent()
+		check(tile.get_child_count()==2 and tile.get_child(1).text==["Sensor plate","Bridge","Island pocket"][i],"Home example shows only thumbnail and name")
 	for windows in [true,false]:
 		var folder:=OS.get_user_data_dir().path_join("qa-install-%s"%Time.get_ticks_usec())
 		var python:=folder.path_join("Scripts/python.exe" if windows else "bin/python")
@@ -487,7 +491,7 @@ func check_home(app):
 		await process_frame
 		await process_frame
 		check(h.empty.visible and h.drop.is_visible_in_tree(),"no recent files at first launch")
-		for b in [h.new_button,h.open_button,h.quick_check,h.examples[2],h.setup]:
+		for b in [h.new_button,h.open_button,h.examples[0],h.examples[2],h.setup]:
 			check(app.get_rect().encloses(b.get_global_rect()),"Home controls fit %s"%window_size)
 		app._unhandled_key_input(key)
 		await process_frame
@@ -532,8 +536,31 @@ func check_home(app):
 		v.reference.leave()
 		check(h.visible and h.resume.visible==false and h.recent.size()==1,"reference alone returns Home")
 		h.clear_history()
-	h.quick_check.pressed.emit()
-	check(v.motion.visible and v.scene.contact and v.motion.index==2 and v.motion.choices.pair.x>=0,"one click from Home shows first holder contact")
+		path=ProjectSettings.globalize_path("res://../examples/sensor-plate.step")
+		h.load_file(path)
+		while v.reader.pid>0:
+			await create_timer(0.05).timeout
+		var project=v.suite
+		var digest:=FileAccess.get_sha256(path)
+		check(project.visible and project.links.properties.visible and v.canvas.dismissed,"disk part opens in Project without preselection")
+		check(not project.links.tool.visible and not project.examples_label.visible and not project.links.plate.visible and not project.links.practice.visible and not project.links.islands.visible,"no exercises in disk project")
+		check(v.canvas.file_menu.get_popup().get_item_index(23)>=0 and v.canvas.file_menu.get_popup().get_item_index(1)<0,"disk document menu is project only")
+		project.links.properties.pressed.emit()
+		var facts:String=project.properties.dialog_text
+		check(facts.contains(digest) and facts.contains(v.dims(v.part.size)) and facts.contains(v.mm(v.part.volume)) and not facts.contains(path.get_base_dir()),"dimensions, volume and source fingerprint without private path")
+		project.properties.hide()
+		project.links.drawing.pressed.emit()
+		check(project.review.html().contains(digest) and not project.review.html().contains(path.get_base_dir()),"review identifies imported STEP bytes")
+		project.inspect()
+		v.select(1)
+		check(project.links.plan.visible and not project.links.plan.disabled,"slot setup follows actual feature")
+		v.canvas.home.pressed.emit()
+		h.clear_history()
+	h.examples[0].pressed.emit()
+	check(v.suite.part_details().is_empty() and not v.suite.links.properties.visible and v.suite.examples_label.visible,"bundled document clears disk details")
+	check(v.suite.visible and v.canvas.dismissed and not v.motion.visible,"sensor plate opens in Project without a popover")
+	v.canvas.demo_button.pressed.emit()
+	check(v.motion.visible and v.scene.contact and v.motion.index==2 and v.motion.choices.pair.x>=0,"Project shows first holder contact")
 	v.canvas.home.pressed.emit()
 	v.home.examples[1].pressed.emit()
 	check(v.visible and v.title.text.contains("Bridge"),"explicit Bridge")
@@ -1000,7 +1027,7 @@ func check_choices(app,view):
 	key.keycode=KEY_L
 	app._unhandled_key_input(key)
 	check(choices.visible and choices.rows.item_count==3 and not panel.options.visible,"find tools sample via keyboard")
-	check(choices.source=="Sample library" and choices.selected==0 and choices.rows.get_item_metadata(0)==27,"first tool is T27")
+	check(choices.source=="Built-in tools" and choices.selected==0 and choices.rows.get_item_metadata(0)==27,"first tool is T27")
 	check(choices.verdict.text.contains("T27") and choices.omissions.text=="2 skipped","proposal and skipped counts")
 	check(not view.scene.contact and panel.report.tool.projection==24 and panel.report.moves.size()==4,"candidate replay")
 	check(choices.skip_text.text.contains("T37") and choices.skip_text.text.contains("T40"),"wrong width and unresolved tip omitted")

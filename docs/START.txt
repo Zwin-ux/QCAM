@@ -1,29 +1,31 @@
-QCAM 0.16.1   •   Engineering preview
+QCAM 0.16.3   •   Beta
 
 Extract the whole folder. Open QCAM.app on Mac or QCAM.exe on Windows.
 Keep QCAM.pck beside the Windows executable.
 
-These are test builds. The universal Mac app has an ad hoc signature
-and no Apple notarization. The Windows x64 app is unsigned and has
-not been verified on Windows. If your OS or workplace blocks the app,
-follow its policy. You can still read Tool comparison.html and
+The 0.16.3 Mac download is Developer ID signed and Apple notarized.
+The Windows x64 app is unsigned and has not been verified on Windows.
+If your OS or workplace blocks the app, follow its policy.
+You can still read Tool comparison.html and
 Part review.html locally. Neither report needs scripts or a login.
 
-FIRST MINUTE
+REVIEW A PART
 
-Choose Compare holders on Home. T23 stops at a modeled clamp contact
-42.8% through move 3. The remaining motion is unchecked. Press T for
-T27. Same cutter diameter and tip position, 6 mm more projection.
-Replay with R. Switch back and explain what changed.
+Open a single-solid STEP or STP from Home. External files need the
+local reader below. For an offline first look, choose Sensor plate.
 
-Use the three-flute logo to go Home. Pick Sensor plate and open Project.
-In Drawing, choose Measure from here and pick Slot 2. The two centers
-are 74 mm apart. Try Tool coverage, then choose Slot 1, Compare tools,
-T23 and Plan slot with this cutter. Generate and check the default setup.
-Save a part review from Drawing. This is a separate example.
+In Project, select Drawing and pick a feature. Choose Measure from here
+and pick a second feature to check their projected center spacing.
+On Sensor plate, Slot 1 and Slot 2 are 74 mm apart.
 
-These are synthetic geometry exercises. QCAM does not control machines,
-verify a real fixture, validate a Fusion setup or approve machining.
+For a file from disk, choose Part properties to check the source unit,
+XYZ extents and solid volume. Copy details includes the STEP fingerprint
+at import. Reopen the file after changes. A new export can change the
+fingerprint even when the shape stays the same.
+
+Tool coverage shows size matches. Built-in tools are fictional. Choose
+Open library to check your Fusion export. Save a part review from Drawing
+to share recognized features, measurements and the active tool source.
 
 BRING YOUR OWN FILE
 
@@ -38,10 +40,18 @@ Setup downloads a large Open CASCADE wheel. Use --check to verify it
 without installing anything. Run setup again after an interrupted
 download. Add --pdf for PDF text. Return to Home after installation.
 
-Open examples/clamp.qsweep with sensor-plate.step in the same folder.
-Drop examples/motion-library.json on the simulation. Look for Local
-calculation. In a copy, swap the geometry.LB values of T23 and T27 and
-drop it again. Check that the result reverses.
+TRY A SIMULATION
+
+On Sensor plate, select a slot, Compare tools, T23 and Plan slot with
+this cutter. Choose Generate and check with the defaults.
+
+Holder contact is a separate exercise in the Sensor plate project.
+T23 stops at a clamp 42.8% through move 3. The remaining path is unchecked.
+Press T to switch to T27 at the same tip position with 6 mm more
+projection. Press R to replay.
+
+QCAM simulates geometry. It cannot control a machine, verify a real
+fixture or approve machining.
 
 Use only trusted files. Recent saves up to ten paths locally. Clear recent
 removes paths and pins. Keep reports private. An optional terminal agent

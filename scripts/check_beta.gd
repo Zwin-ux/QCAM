@@ -29,8 +29,11 @@ func run_checks():
 		h.load_file(args[0].path_join("sensor-plate.step"))
 		if not require(h.visible and not h.busy and v.part.is_empty() and h.note.text.contains("setup_geometry.py"),"recover from missing reader"):
 			return
-	h.quick_check.pressed.emit()
-	if not require(v.motion.visible and v.scene.contact and v.motion.index==2,"direct Home holder check"):
+	h.examples[0].pressed.emit()
+	if not require(v.suite.visible and v.canvas.dismissed,"Project opens without a popover"):
+		return
+	v.canvas.demo_button.pressed.emit()
+	if not require(v.motion.visible and v.scene.contact and v.motion.index==2,"Project holder check"):
 		return
 	v.canvas.home.pressed.emit()
 	h.new_button.pressed.emit()
@@ -45,7 +48,6 @@ func run_checks():
 	h.resume.pressed.emit()
 	var m=v.motion
 	var c=m.choices
-	v.canvas.sidebar.pressed.emit()
 	if not require(v.canvas.demo_button.is_visible_in_tree(),"sample entry"):
 		return
 	var suite=v.suite
@@ -122,6 +124,8 @@ func run_checks():
 		if not require(v.part.get("step_source")==dest and is_equal_approx(v.part.size[0],123.0) and v.part.features[0].kind=="Slot","new STEP · "+h.note.text):
 			return
 		var digest:=FileAccess.get_sha256(dest)
+		if not require(suite.visible and suite.links.properties.visible and not suite.examples_label.visible and suite.part_details().contains(digest) and not suite.part_details().contains(dest.get_base_dir()),"real project properties"):
+			return
 		h.new_part()
 		h.plate.create_part(dest)
 		if not require(h.plate.visible and h.note.text.contains("preserved") and digest==FileAccess.get_sha256(dest),"refuse overwrite"):

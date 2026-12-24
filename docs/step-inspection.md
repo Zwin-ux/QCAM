@@ -4,7 +4,7 @@ Pick a surface in the 3D model to see the dimensions the CAD file supports. The 
 
 ## Try it
 
-1. On [Home](start.md), choose **Sensor plate** under **Examples** to start STEP inspection. From the workshop, use the top bar to return. **Sample plate** has one pocket, two slots, three blind holes and four through holes. Select the side hole to see the setup direction and depth warnings.
+1. On [Home](start.md), choose **Sensor plate** under **Examples** to start STEP inspection. From the workshop, use the top bar to return. **Sensor plate** has one pocket, two slots, three blind holes and four through holes. Select the side hole to see the setup direction and depth warnings.
 2. Select **Bridge example**. A red marker joins a sample point at the pocket opening to a surface 10 mm above it. The pocket itself is 10 mm deep. Rotate the model to see the difference. Both sample views use local snapshots exported from the included [plate](../examples/sensor-plate.step) and [bridge](../examples/bridge.step).
 3. After installing the reader, drop one STEP file into the workshop or inspection view. Alternatively use **Open file…** with Command–O on Mac or Ctrl–O on Windows in the inspection view. Try [the published enclosure](../examples/openpocket/openpocket-shell.step) or a [motion check](motion.md).
 4. Click a visible wall or floor to select the feature. Click any unclassified surface to switch to **Faces**. Select **Features** to return. Through holes have empty centres. Click the cylindrical wall at an angle or use the list.
@@ -19,7 +19,7 @@ An island is material standing above the pocket floor. Choose **Island pocket** 
 | Part | Recognized geometry | What limits the comparison |
 | --- | --- | --- |
 | [RPTU 7](../examples/rptu/7.step) | 70 × 70 mm outer profile, R3 corners, 10 mm depth. One 6 mm high island. | The island-to-wall gap is about 8.58 mm. Twice the corner radius is smaller, so the diameter screen uses 6 mm. The corners are arcs of one pocket. |
-| [RPTU 9](../examples/rptu/9.step) | Round 75 mm pocket, 8 mm depth, four curved islands and four 4 mm pins, all 6 mm high. Four separate blind holes. | The smallest gap between distinct floor boundaries is 8 mm between two pins. With **Compare cutters → Sample**, three cutters need review and three are excluded. |
+| [RPTU 9](../examples/rptu/9.step) | Round 75 mm pocket, 8 mm depth, four curved islands and four 4 mm pins, all 6 mm high. Four separate blind holes. | The smallest gap between distinct floor boundaries is 8 mm between two pins. With **Compare tools → Reset**, three cutters need review and three are excluded. |
 
 The local reader follows each inner floor boundary to an upward, planar cap. It accepts vertical planar walls, cylinders and certain ruled spline walls with matching XY control points. Floor area plus the projected areas of the caps must agree with the filled outer profile. A drilled or interrupted cap, a tapered wall, a downward hole in the floor or more than 24 islands leaves the pocket unclassified. Its faces remain inspectable.
 
@@ -35,9 +35,9 @@ In the local reader output, a pocket may include `floor_area` in mm², `islands`
 
 For a complete movement sequence on a defined setup, use [Find tools](tool-selection.md) in Motion check. The feature screen below only checks dimensions.
 
-Select a feature, then choose **Compare cutters** or press **C**. Choose **Sample** for the [bundled fictional tools](../desktop/geometry/sample-library.json). The plate, bridge and sample tools work without Python. On the sample plate, try T22 in a slot. Its 12 mm ring extends beyond the 8 mm opening. Switch to the pocket. The same cutter now lands exactly on the diameter limit for an R6 corner and requires review.
+Select a feature, then choose **Compare tools** or press **C**. The default library uses the [bundled fictional tools](../desktop/geometry/sample-library.json). The plate, bridge and sample tools work without Python. On the sample plate, try T22 in a slot. Its 12 mm ring extends beyond the 8 mm opening. Switch to the pocket. The same cutter now lands exactly on the diameter limit for an R6 corner and requires review.
 
-Choose **Fusion JSON…** to open a [Fusion tool library export](https://help.autodesk.com/cloudhelp/ENU/Fusion-CAM/files/MFG-REF-LIBRARY-EXP-IMP.htm), or drop a single JSON file on the selected feature. Check the library name before interpreting the results. A failed import leaves the previous library in place. Click the skipped count for reasons. The [import rules](handbook.md#try-a-library) accept a limited set of straight flat end mills. Inch dimensions are converted to mm.
+Choose **Open library…** to open a [Fusion tool library export](https://help.autodesk.com/cloudhelp/ENU/Fusion-CAM/files/MFG-REF-LIBRARY-EXP-IMP.htm), or drop a single JSON file on the selected feature. Check the library name before interpreting the results. A failed import leaves the previous library in place. Click the skipped count for reasons. The [import rules](handbook.md#try-a-library) accept a limited set of straight flat end mills. Inch dimensions are converted to mm.
 
 With a saved workshop open, **Workshop** in the comparison panel uses a copy of its current library. The copy starts without fixture measurements or tip confirmations. Choose **Previous**, **Next** or another feature in the model to keep inspecting the same cutter. **Measured reach** is the distance from cutter tip to holder nose in mm. Enter the measurement for that assembly only. Return leaves the field and **Esc** leaves the comparison. Measurements and tip confirmations stay with their row in memory until the library is replaced or reloaded or the app closes. Re-entering inspection with the workshop library active reloads that copy. Nothing updates the original JSON, STEP file, saved workshop or review log.
 

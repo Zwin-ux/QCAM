@@ -140,7 +140,7 @@ func title_menu(header:Control):
 	file_menu.icon=Icons.get_icon("down",18)
 	file_menu.icon_alignment=HORIZONTAL_ALIGNMENT_RIGHT
 	file_menu.focus_mode=Control.FOCUS_ALL
-	file_menu.tooltip_text="Open a sample"
+	file_menu.tooltip_text="File and project menu"
 	file_menu.clip_text=true
 	app.paint(file_menu,false)
 	file_menu.add_theme_font_size_override("font_size",19)
@@ -148,25 +148,34 @@ func title_menu(header:Control):
 	file_menu.add_theme_stylebox_override("normal",app.skin(Color.TRANSPARENT,8,10,6))
 	var menu:=file_menu.get_popup()
 	menu.prefer_native_menu=true
+	menu.id_pressed.connect(file_action)
+	view.controls.append(file_menu)
+
+func populate_menu():
+	var menu:=file_menu.get_popup()
+	menu.clear()
 	menu.add_item("Home",20)
 	menu.add_item("New…",21)
 	menu.add_item("Open…",22)
+	if view.suite.from_disk():
+		menu.add_item("Part properties…",23)
+		return
 	menu.add_separator("Examples")
 	for i in 5:
 		menu.add_item(["Sensor plate","Bridge example","Island pocket","Motion check","Repeat job"][i],i+1)
-	menu.id_pressed.connect(file_action)
-	view.controls.append(file_menu)
 
 func file_action(id:int):
 	match id:
 		20: view.home.start()
 		21: view.home.new_part()
 		22: view.choose()
+		23: view.suite.show_properties()
 		_: view.pick_example(id-1)
 
 func rename_document(name_text:String):
+	populate_menu()
 	file_menu.text=name_text
-	file_menu.tooltip_text=name_text+"    •    Open examples"
+	file_menu.tooltip_text=name_text
 	var font:=file_menu.get_theme_font("font")
 	file_menu.custom_minimum_size=Vector2(clampf(font.get_string_size(name_text,HORIZONTAL_ALIGNMENT_LEFT,-1,19).x+55,130,440),38)
 	file_menu.size=file_menu.custom_minimum_size

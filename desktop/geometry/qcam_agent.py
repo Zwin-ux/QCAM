@@ -104,7 +104,7 @@ def serve(stream, output):
         if method == "initialize" and not initialized:
             version = params.get("protocolVersion")
             result = {"protocolVersion": version if version in VERSIONS else VERSIONS[0],
-                      "serverInfo": {"name": "qcam", "version": "0.16.1"},
+                      "serverInfo": {"name": "qcam", "version": "0.16.3"},
                       "capabilities": {"tools": {"listChanged": False}}}
             initialized = True
         elif method == "ping":

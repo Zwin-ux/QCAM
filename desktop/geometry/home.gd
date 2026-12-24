@@ -12,7 +12,6 @@ var busy:=false
 var page:HBoxContainer
 var bar:Control
 var resume:Button
-var quick_check:Button
 var new_button:Button
 var open_button:Button
 var clear:Button
@@ -93,8 +92,6 @@ func build(parent):
 	side.add_child(flex)
 	flex.size_flags_vertical=SIZE_EXPAND_FILL
 	setup=command(side,"Local reader","detail","",setup_help)
-	var build_info:Label=app.text(side,"   Beta   "+str(ProjectSettings.get_setting("application/config/version")),14,app.DIM)
-	build_info.mouse_filter=MOUSE_FILTER_IGNORE
 	var content:PanelContainer=app.frame(page,Color.WHITE,48,30)
 	content.size_flags_horizontal=SIZE_EXPAND_FILL
 	var body:VBoxContainer=app.column(content,18)
@@ -114,8 +111,7 @@ func build(parent):
 	icon.texture=Icons.get_icon("folder",36)
 	icon.modulate=app.DIM
 	icon.stretch_mode=TextureRect.STRETCH_KEEP_CENTERED
-	app.text(prompt,"Drop a file here or choose Open",18).horizontal_alignment=HORIZONTAL_ALIGNMENT_CENTER
-	app.text(prompt,"STEP, Fusion JSON, DXF, STL and more",15,app.DIM).horizontal_alignment=HORIZONTAL_ALIGNMENT_CENTER
+	app.text(prompt,"Drop a file here or click to open",18).horizontal_alignment=HORIZONTAL_ALIGNMENT_CENTER
 	drop=app.action(empty,"",view.choose)
 	drop.accessibility_name="Open file"
 	for state in ["normal","hover","pressed","disabled"]:
@@ -135,10 +131,6 @@ func build(parent):
 	var gallery_head:HBoxContainer=app.row(body)
 	app.text(gallery_head,"Examples",22)
 	app.gap(gallery_head)
-	quick_check=app.action(gallery_head,"Compare holders",example.bind(3))
-	quick_check.icon=Icons.get_icon("mill",18)
-	quick_check.tooltip_text="Open the offline clamp example at the first contact"
-	quick_check.add_theme_color_override("font_color",app.GREEN)
 	var gallery:HBoxContainer=app.row(body,20)
 	for i in 3:
 		var column:VBoxContainer=app.column(gallery,6)
@@ -170,7 +162,6 @@ func build(parent):
 			button.add_theme_stylebox_override(state,style)
 		examples.append(button)
 		app.text(column,label,17)
-		app.text(column,["Tool selection","Access check","Floor clearance"][i],14,app.DIM)
 	add_child(plate)
 	plate.build(self)
 	var foot:HBoxContainer=app.row(app.frame(self,Color("f3f3f5"),28,10),10)
@@ -210,7 +201,7 @@ func refresh():
 	var active_name:String=view.reference.title.text if view.reference.visible else view.title.text
 	resume.text="Resume  "+active_name.get_basename()
 	resume.tooltip_text="Resume "+active_name
-	setup.text="Local reader found" if FileAccess.file_exists(view.reader.interpreter()) else "Set up local reader"
+	setup.text="File support"
 	empty.visible=recent.is_empty()
 	scroll.visible=not empty.visible
 	clear.visible=scroll.visible
@@ -361,23 +352,27 @@ func resume_part():
 	view.scene.update_view()
 
 func example(i:int):
-	if busy or not visible or i<0 or i>=4:
+	if busy or not visible or i<0 or i>=3:
 		return
 	if view.reference.visible:
 		view.reference.leave()
 	hide()
 	view.show()
 	view.suite.hide()
-	if i==3:
-		view.tool_check()
-	else:
-		view.pick_example(i)
+	view.pick_example(i)
+	if i==0:
+		view.canvas.dismiss()
+		view.suite.toggle()
+		view.scene.yaw=-0.98
+		view.scene.elevation=0.72
+		view.scene.zoom=1.05
+		view.scene.update_view()
 	view.canvas.sync_window()
 
 func freeze(active:bool):
 	busy=active
 	abort.visible=active and not view.reader.creating
-	for button in examples+[quick_check,drop,open_button,new_button,clear,resume,setup]:
+	for button in examples+[drop,open_button,new_button,clear,resume,setup]:
 		button.disabled=active
 	scroll.process_mode=PROCESS_MODE_DISABLED if active else PROCESS_MODE_INHERIT
 	if plate.visible:

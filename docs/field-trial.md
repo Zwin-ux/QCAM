@@ -8,7 +8,7 @@ Q wants the software to look at the part and choose from the tools a shop actual
 
 Open **OpenPocket** in the top bar. This is [TanskiSzymon's AI-assisted enclosure design](https://github.com/TanskiSzymon/open-pocket). The author describes it as unbuilt. The green circles identify four identical recesses for magnets. Pick **P3** to zoom in. Press **2** for the top view and **1** to see the whole part.
 
-Choose **Import JSON** and open [pocket-review.json](../examples/pocket-review.json). This small exercise uses invented tools. Use **Next tool** and **Review sheet** to see four different decisions.
+Choose **Open library…** and open [pocket-review.json](../examples/pocket-review.json). This small exercise uses invented tools. Use **Next tool** and **Review sheet** to see four different decisions.
 
 | Row | What the reviewer sees | What it means |
 | --- | --- | --- |

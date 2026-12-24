@@ -6,7 +6,7 @@
 
 On [Home](start.md), choose **Sensor plate** under **Examples**. The left slot is selected. The popover shows the dimensions calculated for the selected feature. Click the other slot or a hole, then click empty space to clear. Drag to orbit, Shift-drag to pan, and scroll or pinch to zoom. The orbit control locks out accidental picks. Switch back to the pointer to select again.
 
-- **C** compares the current feature with the active tool library. Check the source name above the results. The initial library is a sample. **Fusion JSON…** selects another library.
+- **C** compares the current feature with the active tool library. Check the source name above the results. The initial source is **Built-in tools**. **Open library…** selects another library.
 - **I** or **Project → Features & faces** opens the complete feature and face inspector. The ruler opens the drawing. **D** focuses the selection. **F** fits the part. **1**, **2**, **3** select isometric, top and front views.
 - **P** opens the planner for a supported top slot. On the bundled plate, use **Generate and check** to replay a three-layer roughing example. **R** plays or pauses.
 - The filename menu switches examples. **Motion check** opens the side clamp contact. **Find tools** compares the example cutters on that simulated path. **More actions** leads to Workshop and the edge toggle.
@@ -39,7 +39,7 @@ Only enter completed studies with permission. Use unique case-consistent aliases
 
 ## Reproducing the film
 
-*Six millimetres* was captured in QCAM 0.16.1 on Mac. The edit follows Home into Project and returns to the sensor plate. The app captures are silent. The pointer, Mac window frame and focus zooms are editorial additions. The 44-second film and 15-second cut use actual geometry, deliberate camera moves, time compression and a progressive reveal of the DXF outline. The slot test uses an extra fixture beside Slot 1. It stops on move 2. The Home comparison is a separate clamp job that stops on move 3.
+*Six millimetres* was captured in QCAM 0.16.3 on Mac. The edit follows Home into Project and returns to the sensor plate. The app captures are silent. The pointer, Mac window frame and focus zooms are editorial additions. The 44-second film and 15-second cut use actual geometry, deliberate camera moves, time compression and a progressive reveal of the DXF outline. The slot test uses an extra fixture beside Slot 1. It stops on move 2. The separate Holder contact example is a separate clamp job that stops on move 3.
 
 Work from the project root on macOS with Godot 4.8 stable, the [local reader](open-files.md#local-setup), FFmpeg, Python 3 and Pillow. Use a disposable copy. The capture script and absolute paths must stay out of app builds. For example, run this in a terminal in a graphical session.
 

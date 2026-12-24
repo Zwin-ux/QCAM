@@ -37,9 +37,10 @@ func build(parent):
 	hide()
 	add_theme_constant_override("separation",5)
 	var actions:HBoxContainer=app.row(self,2)
-	buttons.append(app.action(actions,"Fusion JSON…",choose))
+	buttons.append(app.action(actions,"Open library…",choose))
 	current=app.action(actions,"Current",use_current)
-	sample=app.action(actions,"Sample",use_sample)
+	sample=app.action(actions,"Reset",use_sample)
+	sample.tooltip_text="Restore the built-in tools for this example"
 	buttons.append_array([current,sample])
 	var head:HBoxContainer=app.row(self,4)
 	library=app.text(head,"",14,app.DIM)
@@ -102,7 +103,7 @@ func prepare():
 	source_path=":sample:" if demo else view.reader.source
 	if view.part.has("plan"):
 		source_path=view.part.step_source
-	sample.visible=demo
+	sample.visible=false
 	current.visible=not view.cutters.tools.is_empty()
 	current.tooltip_text="Use the feature inspector library • "+view.cutters.source
 	if view.cutters.mode in ["sample","auto"]:
@@ -111,7 +112,7 @@ func prepare():
 		current.text="Current"
 	library.text="No library selected"
 	omissions.hide()
-	verdict.text="Import Fusion JSON or reuse the inspector library. The original job is shown below."
+	verdict.text="Choose a tool library to compare this path."
 	rows.hide()
 
 func enter():
@@ -127,7 +128,7 @@ func enter():
 		select(selected)
 		if not batch_valid:
 			view.status("Previous comparison only. Select a library to recheck.",app.ALERT)
-	elif sample.visible and source.is_empty():
+	elif view.part.has("demo") and source.is_empty():
 		use_sample()
 	else:
 		view.status("Choose a library to compare against the current motion file. The job supplies the holder.",app.DIM)
@@ -162,13 +163,13 @@ func use_current():
 
 func use_sample():
 	if view.part.has("demo"):
-		load_doc(view.part.demo.library,"Sample library",true)
+		load_doc(view.part.demo.library,"Built-in tools",true)
 
 func import_json(path:String):
 	if view.reader.pid>0:
 		return
 	if not path.is_absolute_path() or path.get_extension().to_lower()!="json":
-		reject("Choose a Fusion JSON file.")
+		reject("Choose a tool library exported from Fusion (.json).")
 		return
 	load_doc(Shop.read_json(path),path.get_file())
 
@@ -178,7 +179,7 @@ func reject(reason:String):
 
 func load_doc(doc,title:String,cached:=false):
 	if not doc is Dictionary or not doc.get("data") is Array or doc.data.is_empty() or doc.data.size()>5000:
-		reject("Expected Fusion JSON up to 16 MiB with 1–5,000 rows.")
+		reject("Expected a tool library (.json) up to 16 MiB with 1–5,000 rows.")
 		return
 	var skips:={}
 	var tools:=Tools.parse_library(doc,skips)
@@ -281,6 +282,7 @@ func complete(data:Dictionary):
 	results=data.reports
 	batch_valid=true
 	source=batch.source
+	sample.visible=view.part.has("demo") and not batch.get("cached",false)
 	library.text=source
 	library.tooltip_text=source
 	skip_text.text=batch.notes
@@ -321,7 +323,8 @@ func complete(data:Dictionary):
 	motion.frame_job(results)
 	select(selected)
 	rows.grab_focus()
-	view.status(origin+"   ·   Model trained on synthetic cuts. Verify library projection and job holder.",app.DIM)
+	verdict.tooltip_text="Ranked using synthetic cuts. The simulation checks each tool separately."
+	view.status(origin+"   ·   Verify the holder and tool projection.",app.DIM)
 
 func select(i:int):
 	if view.reader.pid>0 or i<0 or i>=results.size():

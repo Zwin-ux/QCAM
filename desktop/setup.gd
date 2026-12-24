@@ -65,7 +65,7 @@ func build(host):
 	app.action(fixture,"Continue to tooling",advance.bind(2),true)
 	app.action(fixture,"Back",show_page.bind(1))
 	var library:=page("3    Tool library","Choose a Fusion tool library exported as JSON. Only straight flat end mills are screened. Missing tip or taper data requires confirmation.")
-	app.action(library,"Choose Fusion JSON",host.open_file,true)
+	app.action(library,"Open library…",host.open_file,true)
 	library_status=app.text(library,"No library selected",15,app.DIM,true)
 	app.text(library,"A new local snapshot stores machine settings, supported dimensions and tool numbers. It excludes file paths and measured values.",15,app.DIM,true)
 	app.text(library,"Confirm jaw height, stickout and holder diameter each time you open a setup.",15,app.DIM,true)
@@ -130,7 +130,7 @@ func load_library(path:String):
 	library_rows=Shop.inventory(raw)
 	if library_rows.is_empty():
 		library_status.text="No library selected"
-		message.text=Tools.skip_summary(skips) if not skips.is_empty() else "Choose a Fusion JSON file with supported tools, up to 16 MiB and 5,000 rows."
+		message.text=Tools.skip_summary(skips) if not skips.is_empty() else "Choose a Fusion tool library (.json) with supported tools, up to 16 MiB and 5,000 rows."
 		return
 	library_status.text="%d supported   ·   %d omitted"%[supported,library_rows.size()-supported]
 	if not skips.is_empty():

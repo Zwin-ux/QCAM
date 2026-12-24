@@ -1,6 +1,10 @@
 # QCAM product requirements
 
-**23 December 2026 · 0.16.1 suite beta candidate · Proposed pilot, no customer validation**
+**24 December 2026 · 0.16.3 suite beta candidate · Proposed pilot, no customer validation**
+
+Home opens without a document. Offer New, Open, recent files and three example parts. Each thumbnail has a name only. Opening Sensor plate should leave the solid unselected with Project visible. Keep tool comparisons inside the project. Show the library source and expose Reset only when recovery or a return to built-in tools is possible. The library picker describes supported file types.
+
+When opening a real STEP from Home, show the solid and Project. Hide example links in Project and the filename menu. Show Part properties with input units, XYZ dimensions, volume, counts and the hash of the loaded bytes. Copying details and saving a review must omit the parent path. Check a real file, then switch back to a bundled example and verify it cannot display the previous file's details.
 
 [Product review](product-review.md) · [Field test](field-investigation.md) · [Technical limits](motion.md) · [Longer-term ideas](long-term.md)
 
@@ -93,7 +97,7 @@ Keep the part, view controls, job identity and unresolved count stable. Change t
 
 - Use a manually checked record for discovery. If the study supports development, prototype a read-only Fusion export using [CAM.allOperations](https://help.autodesk.com/cloudhelp/ENU/Fusion-360-API/files/cam_CAM_allOperations.htm), [operationsByTool](https://help.autodesk.com/cloudhelp/ENU/Fusion-360-API/files/cam_DocumentToolLibrary_operationsByTool.htm) and [document-scoped operation IDs](https://help.autodesk.com/cloudhelp/ENU/Fusion-360-API/files/cam_Operation.htm). Cross-check a live saved document and an independent setup sheet. Keep the existing minimal JSON import clearly separate. Verify the [measurement reference](https://help.autodesk.com/cloudhelp/ENU/Fusion-CAM/files/MFG-TL-MILL-HOLDER-GAUGE-LINE.htm) with the operator.
 - Keep the Godot viewer and local Open CASCADE worker. Validate input sizes, units, identifiers and schemas. Default to local storage with explicit export and deletion. Keep identifying shop data outside the repository. Record no training data without separate permission. For restricted jobs use aliases and approved local records only.
-- Before external distribution, test clean install, first live import, offline reopen, upgrade, backup, removal and malformed inputs on supported Mac and Windows hardware. Package or guide the separate reader install and show recovery if unavailable. Verify signing and notarization on Mac and signed Windows delivery. [Review the distribution checklist](release.md) before publishing. Interrupted downloads must leave the bundled example working and allow a setup retry.
+- Before stable distribution, test clean install, first live import, offline reopen, upgrade, backup, removal and malformed inputs on supported Mac and Windows hardware. Package or guide the separate reader install and show recovery if unavailable. Verify signing and notarization on Mac and signed Windows delivery. [Review the distribution checklist](release.md) before publishing. Interrupted downloads must leave the bundled example working and allow a setup retry.
 
 ## Business decision
 

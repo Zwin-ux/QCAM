@@ -312,7 +312,7 @@ func _ready():
 	var title:=row(inspector)
 	text(title,"Tool assembly",19)
 	gap(title)
-	action(title,"Import JSON",open_file).tooltip_text="Use another Fusion library for this session"
+	action(title,"Open library…",open_file).tooltip_text="Use another Fusion library for this session"
 	decision=text(inspector,"",14,DIM,true)
 	paint(tool_select,false)
 	tool_select.add_theme_stylebox_override("normal",skin(DEEP,7))
@@ -438,7 +438,7 @@ func import_tools(path:String):
 	var skips:={}
 	var parsed:=Tools.parse_library(doc,skips)
 	if parsed.is_empty():
-		show_error("No supported straight flat end mills.\n"+(Tools.skip_summary(skips) if not skips.is_empty() else "Choose a valid Fusion JSON file up to 16 MiB and 5,000 rows."))
+		show_error("No supported straight flat end mills.\n"+(Tools.skip_summary(skips) if not skips.is_empty() else "Choose a valid tool library (.json) up to 16 MiB and 5,000 rows."))
 		return
 	omissions=Tools.skip_summary(skips)
 	tools=parsed

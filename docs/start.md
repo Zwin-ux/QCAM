@@ -1,8 +1,14 @@
 # Start a job
 
-QCAM opens on Home with no document loaded. Choose **New**, **Open…**, a recent file, or an example. Choose **Compare holders** for an offline example that starts at the first collision. Click the three-flute cutter in the toolbar to return Home. **Resume** reopens the active view. Returning Home pauses replay and disconnects the agent session.
+QCAM opens on Home with no document loaded. Choose **New**, **Open…**, a recent file, or an example. Choose **Sensor plate → Project → Holder contact** for an offline example that starts at the first collision. Click the three-flute cutter in the toolbar to return Home. **Resume** reopens the active view. Returning Home pauses replay and disconnects the agent session.
 
 ![QCAM Home on Mac](start.png)
+
+## Review a STEP file
+
+With the [local reader](open-files.md#local-setup) installed, drop a single-solid STEP file on Home. Project opens with your part. **Part properties** shows the original unit, XYZ extents in the file orientation, volume, face count and recognized feature count. **Copy details** includes the filename and SHA-256 of the imported STEP bytes. It omits the parent folder. Reopen the file to inspect changes on disk.
+
+Use **Drawing** to measure projected feature spacing and **Features & faces** for surface inspection. **Tool coverage** is optional. Built-in tools are fictional. Choose **Open library…** to use your own export. The saved HTML review includes the imported file fingerprint and volume. A byte fingerprint cannot establish geometric equivalence or engineering revision. Treat the filename, measurements and fingerprint as project information when sharing.
 
 ## Create a plate
 

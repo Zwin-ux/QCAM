@@ -1,8 +1,12 @@
-# QCAM 0.16.1 · beta release review
+# QCAM 0.16.3 · beta release review
 
-**Engineering preview** · 0.16.1 is a prerelease for feedback with trusted examples. The Mac app is ad hoc signed and unnotarized. The Windows x64 binary is unsigned and has only had its packaged content checked on macOS. Treat native acceptance and signing as prerequisites for a stable release. Follow your organization’s software policy.
+**Engineering preview** · 0.16.3 is a prerelease for feedback with trusted examples. The universal Mac download is Developer ID signed and notarized by Apple. The Windows x64 binary is unsigned and has only had its packaged content checked on macOS. Treat native acceptance and signing as prerequisites for a stable release. Follow your organization’s software policy.
 
 ![First modeled contact in the Mac preview](holder.png)
+
+## Changes in this beta
+
+Home shows each example by name. Open a STEP from disk for a project without example links. Use Part properties to check the source unit, extents and volume and copy a file fingerprint for the design review. The saved report includes that same fingerprint. See [Start a job](start.md) for the workflow.
 
 ## Simulated first use
 
@@ -10,7 +14,7 @@ These are predictions for a usability test. No interviews or customer results ar
 
 | Reviewer | Likely question | What to observe without coaching |
 | --- | --- | --- |
-| Fusion programmer | Can I see why the same diameter gives a different result? | Start at Home. Can they find Compare holders, identify the side clamp on move 3 and switch to the 24 mm projection within one minute? |
+| Fusion programmer | Can I see why the same diameter gives a different result? | Start at Home. Can they find Holder contact under Project, identify the side clamp on move 3 and switch to the 24 mm projection within one minute? |
 | Machinist | Does Completed mean the job can run? | Stop if they interpret a sample path as approval. Ask them to name the actual holder, setup and fixture assumptions they would check. |
 | Mechanical engineer | Can I use my own part without an account? | Start with a trusted single-solid STEP, install the local reader, measure one known distance and save a review. Count help requests, including installation. |
 | Shop IT lead | What is installed and what leaves the machine? | Check platform signature, reader dependencies and offline operation. Inspect Recent, clear paths and locate the saved report. The optional terminal client can share data with its provider. |
@@ -19,10 +23,11 @@ Record elapsed time, blockers, incorrect conclusions and whether a reviewer brin
 
 ## Release checklist
 
-- [x] Launch Home with no sample selected. Open the offline holder exercise in one click with a missing reader. Check the tool swap and untested remainder.
+- [x] Launch Home with no sample selected. Open the offline holder exercise via Sensor plate and Project without a reader. Check the tool swap and untested remainder.
 - [x] Check both extracted packs on macOS against the real geometry worker, changed projection and exclusive STEP creation. Recover a failed wheel download in an isolated arm64 environment using a local wheel. No fresh online download was verified.
-- [x] Check native Mac captures at 1024 × 680 and 1487 × 1058, transparent logo, keyboard flow and the 0.16.1 Mac bundle signature. This signature is ad hoc.
-- [ ] Sign with Developer ID, notarize and staple the Mac build. Run codesign, stapler validate and Gatekeeper assessment on a downloaded copy. Test on clean Apple Silicon and Intel Macs. [Apple distribution guidance](https://developer.apple.com/documentation/security/notarizing-macos-software-before-distribution)
+- [x] Check native Mac captures at 1024 × 680 and 1487 × 1058, transparent logo, and keyboard flow during beta development.
+- [x] Sign the universal Mac app with Developer ID and export the notarized app from Xcode. Check both architectures, the signed resources, the stapled ticket and the extracted package against the build.
+- [ ] The build sandbox could not perform the system trust assessment. Run codesign, stapler validate and Gatekeeper assessment on a downloaded copy. Test on clean Apple Silicon and Intel Macs. [Apple distribution guidance](https://developer.apple.com/documentation/security/notarizing-macos-software-before-distribution)
 - [ ] On Windows x64 check file properties, icon and Authenticode signature. Test a signed download under normal SmartScreen policy, Explorer extraction, the EXE beside its PCK, taskbar icon and high DPI at 100%, 150% and 200%. [Microsoft distribution guidance](https://learn.microsoft.com/en-us/windows/apps/package-and-deploy/smartscreen-reputation)
 - [ ] On each target run the first minute from [START](START.txt), native Open and Save, invalid files and Unicode paths, local reader installation, relaunch offline, upgrade with saved data, backup and removal. Do not disable OS protections.
 - [ ] Validate the exporter in a real Fusion host before claiming compatibility with a live job. Verify the interpretation of Completed with a programmer. Keep physical machining out of this test.
@@ -59,7 +64,7 @@ The target is a local Mac application, downloadable source and a film made from 
 
 ## Outside this release
 
-No machine commands, cutting parameters, controller emulation, production clearance guarantee or whole-part CAM. Native Fusion archives provide inventory only. Live Fusion validation, actual shop trials, Windows verification and a signed, notarized public Mac distribution remain separate milestones.
+No machine commands, cutting parameters, controller emulation, production clearance guarantee or whole-part CAM. Native Fusion archives provide inventory only. Live Fusion validation, actual shop trials, Windows verification and clean Mac installations remain separate milestones.
 
 ## Feedback from an engineer
 

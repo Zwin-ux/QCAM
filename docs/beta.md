@@ -28,7 +28,7 @@ A Fusion programmer needs a reason to reopen an operation after a cutter changes
 
 ## One-minute demonstration
 
-1. From Home choose **Compare holders**. From the sensor plate use **Project → Holder contact**. Ask which Ø6 mm cutter to investigate. Point out the first contact between two clear endpoints and the untested rest of the motion.
+1. From Home choose **Sensor plate**. From the sensor plate use **Project → Holder contact**. Ask which Ø6 mm cutter to investigate. Point out the first contact between two clear endpoints and the untested rest of the motion.
 2. Switch to T27. Read the same tip coordinates and the new projection. Replay the complete four-move path. Return to T23. Save the comparison.
 3. Ask the reviewer what still needs checking. Listen for holder geometry, real stickout, fixture placement and the source CAM path. Time an unaided attempt separately. The one-minute target is a hypothesis.
 

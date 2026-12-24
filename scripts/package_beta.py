@@ -60,7 +60,7 @@ def assemble(folder, platform, live):
         work = Path(tmp)
         smoke(folder / pack, ROOT / "examples", work, reports=True)
         entries = {path: ROOT / path for path in COMMON}
-        for item in ["GODOT-LICENSE.txt", "LUCIDE-LICENSE.txt", "START.txt", "suite.gif"]:
+        for item in ["GODOT-LICENSE.txt", "LUCIDE-LICENSE.txt", "START.txt", "showcase.gif"]:
             entries[item] = ROOT / "docs" / item
         require(VERSION in entries["START.txt"].read_text(encoding="utf8").splitlines()[0],
                 "START.txt has the wrong version")
