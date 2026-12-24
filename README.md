@@ -5,5 +5,3 @@
 ![QCAM simulating a tool change on a slotted plate](docs/showcase.gif)
 
 [Watch the demo](https://github.com/Zwin-ux/QCAM/releases/download/v0.16.1-beta.1/QCAM-Showcase.mp4) &emsp; [Quick start](docs/START.txt) &emsp; [Open files](docs/open-files.md) &emsp; [Release notes](https://github.com/Zwin-ux/QCAM/releases/tag/v0.16.1-beta.1)
-
-Engineering preview for simulation only. [Mac signing and Windows testing limits](docs/release.md)
