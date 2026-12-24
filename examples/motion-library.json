@@ -1,0 +1,34 @@
+{
+  "data": [
+    {
+      "type": "flat end mill", "unit": "millimeters",
+      "description": "Demo 6 mm, 18 mm projection",
+      "geometry": {"DC": 6, "SFDM": 6, "LCF": 10, "LB": 18, "OAL": 45, "RE": 0, "TA": 0},
+      "post-process": {"number": 23}
+    },
+    {
+      "type": "flat end mill", "unit": "millimeters",
+      "description": "Demo 6 mm, 24 mm projection",
+      "geometry": {"DC": 6, "SFDM": 6, "LCF": 10, "LB": 24, "OAL": 45, "RE": 0, "TA": 0},
+      "post-process": {"number": 27}
+    },
+    {
+      "type": "flat end mill", "unit": "millimeters",
+      "description": "Demo 6 mm, short cutting edge",
+      "geometry": {"DC": 6, "SFDM": 6, "LCF": 2, "LB": 28, "OAL": 45, "RE": 0, "TA": 0},
+      "post-process": {"number": 32}
+    },
+    {
+      "type": "flat end mill", "unit": "millimeters",
+      "description": "Demo 8 mm, different cut width",
+      "geometry": {"DC": 8, "SFDM": 8, "LCF": 16, "LB": 28, "OAL": 60, "RE": 0, "TA": 0},
+      "post-process": {"number": 37}
+    },
+    {
+      "type": "flat end mill", "unit": "millimeters",
+      "description": "Demo, tip geometry unknown",
+      "geometry": {"DC": 6, "SFDM": 6, "LCF": 10, "LB": 24, "OAL": 45},
+      "post-process": {"number": 40}
+    }
+  ]
+}

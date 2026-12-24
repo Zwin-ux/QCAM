@@ -1,0 +1,17 @@
+{
+  "schema": "qcam.sweep/1",
+  "units": "mm",
+  "part": "9.step",
+  "stock": [-40, -40, 2, 40, 40, 52],
+  "fixtures": [],
+  "tool": {
+    "diameter": 6, "flute": 10, "shank_diameter": 6,
+    "projection": 18, "holder_diameter": 24, "holder_length": 26
+  },
+  "start": [1.2, 0, 56],
+  "moves": [
+    {"mode": "cut", "end": [1.2, 0, 45]},
+    {"mode": "cut", "end": [1.2, -13, 45]},
+    {"mode": "travel", "end": [1.2, -13, 56]}
+  ]
+}

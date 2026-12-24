@@ -1,0 +1,43 @@
+{
+  "data": [
+    {
+      "type": "flat end mill",
+      "description": "Example square end mill",
+      "unit": "millimeters",
+      "geometry": {
+        "DC": 10,
+        "LB": 32,
+        "LCF": 22,
+        "OAL": 72,
+        "SFDM": 10,
+        "TA": 0,
+        "RE": 0
+      },
+      "post-process": {
+        "number": 4
+      }
+    },
+    {
+      "type": "flat end mill",
+      "description": "Example inch tool",
+      "unit": "inches",
+      "geometry": {
+        "DC": 0.375,
+        "LB": 1.25,
+        "LCF": 0.75,
+        "OAL": 3,
+        "SFDM": 0.375,
+        "TA": 0,
+        "RE": 0
+      },
+      "post-process": {
+        "number": 12
+      }
+    },
+    {
+      "type": "drill",
+      "unit": "millimeters",
+      "description": "Excluded drill"
+    }
+  ]
+}

@@ -1,0 +1,19 @@
+{
+  "schema": "qcam.sweep/1",
+  "units": "mm",
+  "part": "sensor-plate.step",
+  "compare_projection": 24,
+  "stock": [-54, -35, 0, 54, 35, 20],
+  "fixtures": [{"name": "Side clamp", "bounds": [-1, 35, 0, 1, 46, 39]}],
+  "tool": {
+    "diameter": 6, "flute": 10, "shank_diameter": 6,
+    "projection": 18, "holder_diameter": 24, "holder_length": 26
+  },
+  "start": [-62, 0, 17],
+  "moves": [
+    {"mode": "cut", "end": [62, 0, 17]},
+    {"mode": "travel", "end": [62, 26, 17]},
+    {"mode": "cut", "end": [-62, 26, 17]},
+    {"mode": "travel", "end": [-62, 26, 48]}
+  ]
+}

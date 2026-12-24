@@ -1,0 +1,9 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1024" height="1024" viewBox="0 0 1024 1024">
+  <title>QCAM · Three-flute cutter</title>
+  <rect x="100" y="100" width="824" height="824" rx="188" fill="#f4f5f6" stroke="#d7dade" stroke-width="4"/>
+  <g fill="#101114" transform="translate(512 512) scale(2.16)">
+    <path transform="rotate(0)" d="M-52-126 C51-153 146-74 78 25 Q49 12 20-10 C19-58 -8-103 -52-126Z"/>
+    <path transform="rotate(120)" d="M-52-126 C51-153 146-74 78 25 Q49 12 20-10 C19-58 -8-103 -52-126Z"/>
+    <path transform="rotate(240)" d="M-52-126 C51-153 146-74 78 25 Q49 12 20-10 C19-58 -8-103 -52-126Z"/>
+  </g>
+</svg>

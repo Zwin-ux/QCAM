@@ -1,0 +1,55 @@
+QCAM 0.16.1   •   Engineering preview
+
+Extract the whole folder. Open QCAM.app on Mac or QCAM.exe on Windows.
+Keep QCAM.pck beside the Windows executable.
+
+These are test builds. The universal Mac app has an ad hoc signature
+and no Apple notarization. The Windows x64 app is unsigned and has
+not been verified on Windows. If your OS or workplace blocks the app,
+follow its policy. You can still read Tool comparison.html and
+Part review.html locally. Neither report needs scripts or a login.
+
+FIRST MINUTE
+
+Choose Compare holders on Home. T23 stops at a modeled clamp contact
+42.8% through move 3. The remaining motion is unchecked. Press T for
+T27. Same cutter diameter and tip position, 6 mm more projection.
+Replay with R. Switch back and explain what changed.
+
+Use the three-flute logo to go Home. Pick Sensor plate and open Project.
+In Drawing, choose Measure from here and pick Slot 2. The two centers
+are 74 mm apart. Try Tool coverage, then choose Slot 1, Compare tools,
+T23 and Plan slot with this cutter. Generate and check the default setup.
+Save a part review from Drawing. This is a separate example.
+
+These are synthetic geometry exercises. QCAM does not control machines,
+verify a real fixture, validate a Fusion setup or approve machining.
+
+BRING YOUR OWN FILE
+
+New previews a blank or slotted plate offline. Save STEP and open needs
+the reader and a fresh filename. For external files, install the reader
+with 64-bit CPython 3.9–3.12. Run from the extracted folder.
+
+Mac       python3 scripts/setup_geometry.py
+Windows   py -3.11 scripts/setup_geometry.py
+
+Setup downloads a large Open CASCADE wheel. Use --check to verify it
+without installing anything. Run setup again after an interrupted
+download. Add --pdf for PDF text. Return to Home after installation.
+
+Open examples/clamp.qsweep with sensor-plate.step in the same folder.
+Drop examples/motion-library.json on the simulation. Look for Local
+calculation. In a copy, swap the geometry.LB values of T23 and T27 and
+drop it again. Check that the result reverses.
+
+Use only trusted files. Recent saves up to ten paths locally. Clear recent
+removes paths and pins. Keep reports private. An optional terminal agent
+may transmit shared dimensions and tool data to your chosen provider.
+
+FEEDBACK
+
+In a GitHub issue include version, OS, input type, steps, expected and
+actual results. Mention where you needed help. Use synthetic data only.
+Keep shop names, customer drawings, paths and proprietary libraries out
+of public reports.

@@ -1,0 +1,32 @@
+{
+  "data": [
+    {
+      "type": "flat end mill",
+      "description": "Demo · Missing tip geometry",
+      "unit": "millimeters",
+      "geometry": {"DC": 5, "SFDM": 5, "LCF": 9, "LB": 18, "OAL": 45},
+      "post-process": {"number": 21}
+    },
+    {
+      "type": "flat end mill",
+      "description": "Demo · Diameter exceeds pocket",
+      "unit": "millimeters",
+      "geometry": {"DC": 12, "SFDM": 12, "LCF": 16, "LB": 22, "OAL": 55, "TA": 0, "RE": 0},
+      "post-process": {"number": 22}
+    },
+    {
+      "type": "flat end mill",
+      "description": "Demo · Nominal dimensions",
+      "unit": "millimeters",
+      "geometry": {"DC": 6, "SFDM": 6, "LCF": 10, "LB": 18, "OAL": 45, "TA": 0, "RE": 0},
+      "post-process": {"number": 23}
+    },
+    {
+      "type": "flat end mill",
+      "description": "Demo · No length left to hold",
+      "unit": "millimeters",
+      "geometry": {"DC": 4, "SFDM": 4, "LCF": 8, "LB": 40, "OAL": 40, "TA": 0, "RE": 0},
+      "post-process": {"number": 24}
+    }
+  ]
+}

@@ -1,0 +1,84 @@
+{
+  "qcam": 2,
+  "practice": true,
+  "data": [
+    {
+      "type": "flat end mill",
+      "unit": "millimeters",
+      "geometry": {
+        "DC": 6,
+        "SFDM": 6,
+        "LCF": 10,
+        "LB": 24,
+        "OAL": 45,
+        "RE": 0,
+        "TA": 0
+      },
+      "post-process": {
+        "number": 23
+      },
+      "holder": {
+        "unit": "millimeters",
+        "segments": [
+          {
+            "height": 26,
+            "lower-diameter": 16,
+            "upper-diameter": 16
+          }
+        ]
+      }
+    },
+    {
+      "type": "flat end mill",
+      "unit": "millimeters",
+      "geometry": {
+        "DC": 6,
+        "SFDM": 6,
+        "LCF": 10,
+        "LB": 18,
+        "OAL": 45,
+        "RE": 0,
+        "TA": 0
+      },
+      "post-process": {
+        "number": 23
+      },
+      "holder": {
+        "unit": "millimeters",
+        "segments": [
+          {
+            "height": 26,
+            "lower-diameter": 18,
+            "upper-diameter": 18
+          }
+        ]
+      }
+    }
+  ],
+  "operations": [
+    {
+      "id": 10,
+      "setup": 1,
+      "row": 1,
+      "state": "path present"
+    },
+    {
+      "id": 30,
+      "setup": 1,
+      "row": 1,
+      "state": "path present"
+    },
+    {
+      "id": 40,
+      "setup": 1,
+      "row": 1,
+      "state": "suppressed"
+    },
+    {
+      "id": 50,
+      "setup": 2,
+      "row": 2,
+      "state": "path present"
+    }
+  ]
+}

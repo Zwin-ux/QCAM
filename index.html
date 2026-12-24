@@ -1,0 +1,165 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'self'; style-src 'unsafe-inline'; img-src 'self'; base-uri 'none'; form-action 'none'">
+<title>QCAM · Pocket review</title>
+<style>
+*{box-sizing:border-box}
+:root{--ink:#152e35;--soft:#536a71;--line:#ced9d8;--accent:#006958;--red:#aa3622;--wash:#f3f6f5;--paper:#fff;--mono:ui-monospace,Menlo,monospace}
+body{margin:0;background:var(--wash);font:15px/1.45 -apple-system,BlinkMacSystemFont,"Segoe UI",sans-serif;color:var(--ink)}
+main,header>div{width:min(1180px,94%);margin:auto}
+header{background:#122f34;color:white}
+header>div,.row,.brand,.actions{display:flex;align-items:center;justify-content:space-between;gap:12px;flex-wrap:wrap}
+header>div{padding:15px 0}
+.brand{font-weight:700;letter-spacing:.05em;font-size:19px}
+.brand small{font-weight:400;letter-spacing:0;color:#c8ded9;font-size:14px}
+h1,h2,h3,p,figure{margin:0}
+h1{font-size:clamp(24px,3vw,34px);line-height:1.1;letter-spacing:-.035em;margin:6px 0}
+h2{font-size:18px;letter-spacing:-.02em}
+h3{font-size:15px}
+p,small,summary{color:var(--soft)}
+small,.sub,footer{font-size:13px}
+code,.tag,output{font:600 12px var(--mono);letter-spacing:.045em}
+.tag{color:var(--accent);text-transform:uppercase}
+.intro{margin:26px 0 20px}
+.identity{display:flex;align-items:center;gap:18px;flex-wrap:wrap;min-width:0}
+.identity img{width:138px;border-radius:9px;display:block}
+.identity div{min-width:0;flex:1 1 260px}
+#try{margin-top:10px;color:var(--accent);font-size:14px}
+#story{margin:0 0 18px}
+#story img{display:block;width:100%;border-radius:9px;margin-bottom:10px}
+#story figcaption{font-weight:400;font-size:15px;letter-spacing:normal}
+#story a{color:var(--accent)}
+.wait strong{color:#845603}
+@media(max-width:600px){.identity img{width:100%}}
+button,input,select,textarea{font:inherit;color:inherit}
+button,.upload{border:1px solid var(--line);background:var(--paper);color:var(--ink);font-weight:600;cursor:pointer;padding:10px 14px;border-radius:7px;line-height:1.45}
+button:hover,.upload:hover{background:#e4f2ed}
+button:disabled{opacity:.55;cursor:default}
+:focus-visible,.upload:focus-within{outline:3px solid #4584df;outline-offset:3px}
+.upload{position:relative;color:#142e33;background:#b9efcf;border-color:#b9efcf}
+.upload input{position:absolute;width:1px;height:1px;opacity:0;inset:0}
+header button{background:none;color:white;border-color:#7e9696}
+header button:hover{background:#255156}
+.layout{display:grid;grid-template-columns:minmax(0,1fr) 330px;gap:18px;align-items:start}
+.stack{display:grid;gap:18px;min-width:0}
+section,aside{background:var(--paper);border:1px solid var(--line);border-radius:12px;padding:20px;min-width:0}
+.line{border-top:1px solid var(--line);margin-top:18px;padding-top:16px}
+.pair,.fields{display:grid;grid-template-columns:1fr 1fr;gap:12px}
+.fields{margin:12px 0}
+.fields label,.wide{display:grid;gap:5px;align-content:end;font-size:13px;font-weight:550}
+input:not([type=file]),select,textarea{width:100%;min-width:0;border:1px solid #b8c9c8;border-radius:6px;background:white;padding:9px 10px;font-size:16px;color:var(--ink);font-weight:450;font-variant-numeric:tabular-nums}
+input:invalid{box-shadow:inset 0 -2px #c65636}
+textarea{resize:vertical;min-height:70px}
+.pair{margin:16px 0 14px}
+figure{padding:14px;background:#f4f7f7;border-radius:7px;min-width:0}
+figure svg{display:block;width:100%;margin:12px 0 6px;max-height:241px}
+figcaption{font-weight:650;font-size:17px;letter-spacing:-.02em}
+figcaption small{display:block;letter-spacing:0;font-weight:400}
+.result{border-left:3px solid var(--accent);padding:6px 0 6px 14px}
+.result h3{font-size:17px}
+.result.block{border-color:var(--red)}
+.block h3,.block figcaption,.block strong,.error{color:var(--red)}
+.ok figcaption,.ok strong{color:var(--accent)}
+.note{background:#fbf2d9;color:#704c0b;border-radius:6px;padding:10px 14px;margin-bottom:12px}
+#source,#spec,#title,#reason{overflow-wrap:anywhere}
+#spec{font-variant-numeric:tabular-nums;margin-top:5px}
+#tools{display:grid;gap:7px;margin-top:12px}
+.tool{display:grid;grid-template-columns:minmax(0,1fr) auto;align-items:center;gap:3px 10px;text-align:left;overflow-wrap:anywhere}
+.tool small{grid-column:1/-1;font-weight:400}
+.tool strong{font-size:13px}
+.tool[aria-pressed=true]{box-shadow:inset 0 0 0 1px var(--accent);border-color:var(--accent);background:#eff8f5}
+details{margin-top:14px}
+summary{cursor:pointer;color:var(--accent);font-weight:600}
+details p{font-size:14px;margin-top:7px}
+#catalog{margin:12px 0 0}
+#pagination{margin-top:10px}
+[hidden]{display:none!important}
+footer{padding:18px 0 30px;color:var(--soft)}
+@media(max-width:900px){.layout{grid-template-columns:1fr}aside{grid-row:2}.pair{gap:8px}}
+@media(max-width:600px){section,aside{padding:14px}.pair{grid-template-columns:1fr}.actions{gap:8px}header>div{padding:12px 0}.intro{margin:18px 0}.tool{grid-template-columns:1fr}.fields{gap:10px}.fields>*{min-width:0}.tool strong{justify-self:start}figure svg{max-height:185px}.tag{line-height:1.5}}
+@media print{body{background:white;font-size:12px}header,.actions,#catalog,#pagination,#tools,#library,details,button{display:none!important}main{width:100%}.layout{display:block}.stack{display:block}.intro{margin:0 0 8px}section,aside{break-inside:avoid;padding:10px;margin-bottom:8px}.fields{grid-template-columns:repeat(4,1fr);margin:6px 0}.pair{grid-template-columns:1fr 1fr}.pair svg{max-height:140px}input:not([type=file]),textarea{padding:3px;border:none;font-size:12px}.line{margin-top:7px;padding-top:7px}textarea{display:none}#printedNotes{display:block;white-space:pre-wrap;overflow-wrap:anywhere}footer{padding:0}}
+@media screen{#printedNotes{display:none}}
+</style>
+</head>
+<body>
+<header><div>
+<div class="brand"><svg width="28" height="28" viewBox="0 0 28 28" aria-hidden="true"><path d="M4 4h19v19H4z" stroke="#b9efcf" stroke-width="3" fill="none"/><path d="M10 10h7v7h-7zM17 17l9 9" fill="none" stroke="#b9efcf" stroke-width="3"/></svg>QCAM <small>Local engineering study</small></div>
+<div class="actions"><button id="demo">Load example</button><label class="upload">Open Fusion JSON<input type="file" id="file" accept=".json,application/json"></label></div>
+</div></header>
+<main>
+<div class="intro row"><div class="identity"><a id="photo" href="docs/camera-nest.png" target="_blank" rel="noopener"><img src="docs/camera-nest.png" alt="Open concept rendering of the camera module and aluminum fixture"></a><div><div class="tag" id="source"></div><h1 id="title">Camera test fixture</h1><p>Three-axis mill · One pocket wall · All dimensions in mm</p></div></div><button id="print">Print selected review</button></div>
+<div id="notice" class="note" role="alert" hidden></div>
+<details id="story">
+<summary>See the job from the test bench to the mill</summary>
+<div class="pair">
+<figure><a href="docs/camera-nest.png" target="_blank" rel="noopener"><img src="docs/camera-nest.png" alt="A camera above a recess in an aluminum plate"></a>
+<figcaption><strong>Why make this part?</strong> The plate holds a camera in the same place for repeated bench tests. In our example the recess, called a pocket, needs to be deeper for the next prototype.</figcaption></figure>
+<figure><a href="docs/loading.png" target="_blank" rel="noopener"><img src="docs/loading.png" alt="A robot carrying a plate above the open jaws of a CNC vise"></a>
+<figcaption><strong>What might go wrong?</strong> The vise jaws grip the plate. The spinning cutter fits in the pocket, but the wider holder above it could hit a jaw. Compare T4 and T7 below.</figcaption></figure>
+</div>
+<p>Concept illustrations only. The example uses invented setup measurements. The app checks one position and does not simulate a robot's grasp or travel.</p>
+</details>
+<div class="layout">
+<div class="stack">
+<section aria-label="Selected assembly">
+<div class="row"><h2 id="selected">Tool comparison</h2><span class="tag">Section at closest wall</span></div>
+<p id="spec" class="sub"></p>
+<div class="pair">
+<figure id="planned"><h3>In the plan</h3><svg role="img" viewBox="0 0 320 224"></svg><figcaption></figcaption></figure>
+<figure id="actual"><h3>At the vise</h3><svg role="img" viewBox="0 0 320 224"></svg><figcaption></figcaption></figure>
+</div>
+<div class="result" aria-live="polite" id="result"><h3 id="verdict"></h3><p id="reason"></p></div>
+<button id="try" hidden></button>
+<div class="line">
+<h3>Selected tool assembly</h3>
+<div class="fields">
+<label>Measured stickout<input id="stick" aria-describedby="assemblyHelp" type="number" step="any" min="0.001" max="5000"></label>
+<label>Maximum holder diameter<input id="holder" aria-describedby="assemblyHelp" type="number" step="any" min="0.001" max="5000"></label>
+</div>
+<p class="sub" id="assemblyHelp">Stickout runs from the holder nose to the cutter tip. A machine offset or overall tool length measures something different. Use the widest diameter of the same holder for both views.</p>
+</div>
+</section>
+<section id="library">
+<div class="row"><h2>Tool library</h2><span class="tag" id="count"></span></div>
+<p id="shortlist" aria-live="polite"></p>
+<select id="catalog" aria-label="Select a row in the tool library"></select>
+<div id="tools"></div>
+<div class="row" id="pagination"><button id="prev">Previous</button><small id="page"></small><button id="next">Next</button></div>
+</section>
+</div>
+<aside>
+<h2>Drawing &amp; setup</h2>
+<div class="fields">
+<label>Job and revision<input id="job" maxlength="60"></label>
+<label>Material<input id="material" maxlength="40"></label>
+<label>Depth<input id="depth" type="number" min="0.001" max="5000" step="any"></label>
+<label>Narrowest width<input id="width" type="number" min="0.001" max="5000" step="any"></label>
+<label>Inside radius<input id="radius" type="number" min="0.001" max="5000" step="any"></label>
+<label>Wall to jaw<input id="wall" type="number" min="0.001" max="5000" step="any"></label>
+<label>Planned jaw rise<input id="planJaw" type="number" min="-5000" max="5000" step="any"></label>
+<label>Actual jaw rise<input id="jaw" type="number" min="-5000" max="5000" step="any"></label>
+</div>
+<label class="wide">Shop clearance requirement<input id="margin" type="number" min="0.001" max="5000" step="any"></label>
+<p class="sub" style="margin-top:10px">Jaw rise is measured from the top of the part. A taller jaw is positive. Wall to jaw is the shortest horizontal distance from the pocket edge to the jaw face.</p>
+<div class="line">
+<label class="wide">Machinist’s decision and inspection notes<textarea id="notes" rows="3" maxlength="1200" placeholder="What changed? What did inspection show?"></textarea></label>
+<p id="printedNotes"></p>
+<p class="sub">Print before switching jobs. Measurements and notes stay in this tab until you reload or replace the library.</p>
+</div>
+<details open><summary>What this checks</summary>
+<p>One straight, square end mill against a pre-cut vertical pocket wall and one vise jaw. The section shows the closest position at full depth. The holder is a cylinder at its maximum diameter.</p>
+<p>The checks cover tool width, inside corner, cutting edge length, and space above the part and beside or above the jaw. Full cutting edge coverage is a conservative screen for this example.</p></details>
+<details><summary>How to use your own library</summary>
+<p>In Fusion, open Manufacture → Manage → Tool Library. Right-click the library and choose Export library → Fusion Tool Library (.json). Opening it here clears all example data. Only use a copy you have permission to review.</p>
+<p>Confirm each row matches the operation and the mounted assembly. A catalog entry alone cannot establish what is on the machine. Check material compatibility separately.</p></details>
+</aside>
+</div>
+<footer>Planning discussion only. No machine connection or code generation. The diagram omits other fixtures and travel moves. A qualified machinist must verify the complete setup, toolpaths, offsets, process and first part.</footer>
+</main>
+<script src="geometry.js"></script>
+<script src="view.js"></script>
+</body>
+</html>

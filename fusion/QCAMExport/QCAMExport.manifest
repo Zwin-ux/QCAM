@@ -1,0 +1,11 @@
+{
+  "autodeskProduct": "Fusion360",
+  "type": "script",
+  "id": "41292b18-4282-40ce-9857-7d6ad2811548",
+  "author": "QCAM contributors",
+  "description": {
+    "": "Save tool and holder geometry, document-local setup and operation IDs and path status to a local QCAM review file."
+  },
+  "version": "0.2.0",
+  "supportedOS": "windows|mac"
+}
