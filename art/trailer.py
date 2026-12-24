@@ -10,33 +10,22 @@ import subprocess
 from PIL import Image, ImageDraw, ImageFilter, ImageFont, ImageOps
 
 FPS = 24
-INK, GREEN, PAPER = "#121418", "#006c59", "#f3f3f5"
+INK, PAPER = "#121418", "#f3f3f5"
 # Exposures, then output frames. The plate slot and the separate reference files
 # are different studies. Do not substitute the clamp sample's 42.8% here.
 COUNTS = dict(home=1, new=48, part=56, measure=1, distance=1, library=1,
               dimensions=48, box=60, impact=100, stop=56, tool23=36, tool27=36,
               reach=88, finish=120, result=1, drawing=50, mesh=55, signature=90)
 CUT = [
-    ("impact",96,"",""),
-    ("part",60,"STEP","Start with the solid."),
-    ("distance",60,"Drawing","Measure 74 mm between slot centers."),
-    ("library",54,"Fusion JSON","Compare a tool library."),
-    ("dimensions",54,"Slot 1","Two cutters fit the 8 mm slot."),
-    ("box",60,"Setup","Move the fixture closer."),
-    ("stop",54,"Simulation","The holder hits on move 2 of 7."),
-    ("tool23",48,"T23","18 mm projection. Motion stops."),
-    ("tool27",48,"T27","24 mm projection. Same tip position."),
-    ("reach",90,"",""),
-    ("finish",120,"Replay","Follow all three roughing passes."),
-    ("result",48,"Result","Seven moves checked in this setup."),
-    ("drawing",48,"DXF","Review a separate outline."),
-    ("mesh",54,"STL","Inspect an enclosure mesh."),
-    ("new",66,"New","Try your own slot dimensions."),
-    ("signature",96,"",""),
+    ("impact", 96), ("part", 60), ("distance", 60), ("library", 54),
+    ("dimensions", 54), ("box", 60), ("stop", 54), ("tool23", 48),
+    ("tool27", 48), ("reach", 90), ("finish", 120), ("result", 48),
+    ("drawing", 48), ("mesh", 54), ("new", 66), ("signature", 96),
 ]
-SHORT = [("impact",88,"",""),("part",42,"STEP","8 mm slot"),
-         ("tool23",43,"T23","18 mm projection"),("tool27",43,"T27","24 mm projection"),
-         ("reach",80,"",""),("signature",64,"","")]
+SHORT = [
+    ("impact", 88), ("part", 42), ("tool23", 43), ("tool27", 43),
+    ("reach", 80), ("signature", 64),
+]
 
 
 def read(folder):
@@ -71,17 +60,10 @@ def type_on(im, x, y, text, size, fill=INK, alpha=1, weight=10, anchor="lm"):
 
 
 @lru_cache(None)
-def shade(w):
-    ramp = Image.new("L",(1,1080))
-    ramp.putdata([round(224*ease((y-550)/580)) for y in range(1080)])
-    return ramp.resize((w,1080))
-
-
-@lru_cache(None)
 def card():
     board = Image.new("RGB",(1920,1080),"#f5f6f7")
     mask = Image.new("L",board.size)
-    ImageDraw.Draw(mask).rounded_rectangle((180,35,1740,935),radius=22,fill=53)
+    ImageDraw.Draw(mask).rounded_rectangle((96,53,1824,1037),radius=22,fill=53)
     board.paste("#444951",(0,0,*board.size),mask.filter(ImageFilter.GaussianBlur(25)))
     return board
 
@@ -101,80 +83,43 @@ def logo(im, mark, x, y, size, t=1):
 
 
 def frame(folder, groups, mark, shot, i, square):
-    name, length, tag, title = shot
+    name, length = shot
     t = i/(length-1)
     u = ease(t)
-    fade = ease((i+1)/7)*ease((length-i)/6)
     src = groups["measure" if name=="distance" and i<14 else name]
     row = src[round(t*(len(src)-1))]
     with Image.open(folder/row["file"]) as f:
         im = f.convert("RGB")
     w = 1080 if square else 1920
-    left = 60 if square else 88
     if name in ("impact","reach"):
         k = max(w/im.width,1080/im.height)
         top = (im.height-1080/k)*(.3 if name=="impact" else .51)
         x = (im.width-w/k)*(.64 if name=="impact" else .48)
-        im = im.resize((w,1080),Image.Resampling.BICUBIC,box=(x,top,x+w/k,top+1080/k))
-        im.paste("#0a0f14",(0,0,w,1080),shade(w))
-        if name=="impact":
-            logo(im,mark,left,54,58,ease((i+4)/20))
-            type_on(im,left+68,84,"QCAM",43,weight=1)
-        hit = ease((i-length*.58)/8)
-        if name=="impact":
-            line = "The cutter fits."
-            sub = "The holder hits." if row["contact"] else "T23    ·    Ø6 mm    ·    18 mm projection"
-            if row["contact"]:
-                cx,cy = row["target"]
-                cx,cy = (cx-x)*k,(cy-top)*k
-                r = 14+34*(1-hit)
-                draw = ImageDraw.Draw(im)
-                draw.ellipse((cx-r,cy-r,cx+r,cy+r),outline="white",width=3)
-                draw.ellipse((cx-4,cy-4,cx+4,cy+4),fill="white")
-        else:
-            line = "6 mm more reach."
-            sub = "T27    ·    Ø6 mm    ·    24 mm projection"
-        type_on(im,left,784,"GEOMETRY SIMULATION",26,"#d5fff1",weight=1)
-        type_on(im,left-4,876+24*(1-ease(i/9)),line,82 if square else 95,"#ffffff",ease((i+2)/9),1)
-        type_on(im,left,984,sub,48 if row["contact"] else 36,"#ffffff",
-                hit if row["contact"] else 1,10)
-        return im
+        return im.resize((w,1080),Image.Resampling.BICUBIC,box=(x,top,x+w/k,top+1080/k))
     if name=="signature":
         board = Image.new("RGB",(w,1080),PAPER)
         a = ease((i+1)/23)
         if square:
-            im = ImageOps.fit(im,(1080,640),method=Image.Resampling.BICUBIC)
+            im = ImageOps.fit(im,(1080,745),method=Image.Resampling.BICUBIC)
             board.paste(im,(0,0))
-            y,x = 662,292
+            y,x = 796,292
         else:
             im.thumbnail((1500,930),Image.Resampling.LANCZOS)
             board.paste(im,(round(330+300*a),int((1080-im.height)/2)))
-            x,y = 126,386
+            x,y = 148,480
         logo(board,mark,x,y,119,a)
         type_on(board,x+137,y+56,"QCAM",103,INK,a,1)
-        type_on(board,w//2 if square else x,y+196,"github.com/Zwin-ux/QCAM",
-                42,GREEN,ease((i-7)/17),10,"mm" if square else "lm")
-        type_on(board,w//2 if square else x,y+268,"Simulation only  ·  No machine control",
-                31,"#50575c",ease((i-12)/17),0,"mm" if square else "lm")
         return board
     if square:
         cx = .24 if name=="part" else (.47 if name=="tool23" else .41)
         side = 1100 if name=="part" else 955
         x = max(0, min(im.width-side, im.width*cx-side/2))
         y = (im.height-side)*.43
-        im = im.resize((w,1080),Image.Resampling.BICUBIC,box=(x,y,x+side,y+side))
-        im.paste("#0a0f14",(0,0,w,1080),shade(w))
-        type_on(im,58,846,tag,42,"#c8ffef",fade,1)
-        type_on(im,56,948,title,77,"#ffffff",fade,1)
-        return im
-    if name=="library":
-        z = 1.62+.24*u
-        im = im.resize((1920,1080),Image.Resampling.BICUBIC,box=(0,0,1920/z,1080/z))
-        type_on(im,915,445+16*(1-fade),"Fusion tool library",78,INK,fade,1)
-        type_on(im,919,547,"motion-library.json",45,GREEN,fade)
-        return im
+        return im.resize((w,1080),Image.Resampling.BICUBIC,box=(x,y,x+side,y+side))
     # Keep source proportions. Match the framing across the two tool choices.
     z, ax, ay = 1,.5,.5
+    if name=="library":
+        z,ax,ay = 1+.18*u,0,0
     if name=="distance":
         z,ax,ay = 1+.38*u,.03,.34
     if name in ("tool23","tool27"):
@@ -189,18 +134,11 @@ def frame(folder, groups, mark, shot, i, square):
         z,ax,ay = 1+.16*u,.28,.35
     box_w,box_h = im.width/z,im.height/z
     x,y = (im.width-box_w)*ax,(im.height-box_h)*ay
-    h = 890
+    h = 980
     size = (round(h*im.width/im.height),h)
     patch = im.resize(size,Image.Resampling.BICUBIC,box=(x,y,x+box_w,y+box_h))
     board = card().copy()
-    board.paste(patch,((1920-size[0])//2,28),clip(size))
-    group = ImageDraw.Draw(board)
-    tw = group.textlength(tag,font=font(37,1))
-    total = tw+64+group.textlength(title,font=font(43,10))
-    x,y = (1920-total)/2,1004+round(12*(1-fade))
-    type_on(board,x,y,tag,37,GREEN,fade,1)
-    type_on(board,x+tw+30,y,"·",44,"#797e82",fade)
-    type_on(board,x+tw+64,y,title,43,INK,fade)
+    board.paste(patch,((1920-size[0])//2,50),clip(size))
     return board
 
 

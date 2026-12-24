@@ -39,7 +39,7 @@ Only enter completed studies with permission. Use unique case-consistent aliases
 
 ## Reproducing the film
 
-*Six millimetres* is a silent, captioned edit of the Mac 0.16.1 project. The 44-second film and 15-second square cut use actual geometry, deliberate camera moves, time compression and a progressive reveal of the DXF outline. The slot test uses an extra fixture beside Slot 1. It stops on move 2. The Home comparison is a separate clamp job that stops on move 3.
+*Six millimetres* was captured in QCAM 0.16.1 on Mac. Both edits are silent and show the interface without added captions. The 44-second film and 15-second square cut use actual geometry, deliberate camera moves, time compression and a progressive reveal of the DXF outline. The slot test uses an extra fixture beside Slot 1. It stops on move 2. The Home comparison is a separate clamp job that stops on move 3.
 
 Work from the project root on macOS with Godot 4.8 stable, the [local reader](open-files.md#local-setup), Pillow, Helvetica Neue and FFmpeg. Use a disposable copy. The capture script and absolute paths must stay out of app builds. For example, run this in a terminal in a graphical session.
 

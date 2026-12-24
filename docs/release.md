@@ -55,7 +55,7 @@ The target is a local Mac application, downloadable source and a film made from 
 | Fit the desktop | Keep inputs and results reachable at 1024 × 680, 1440 × 900 and 2560 × 1440. Exercise keyboard row selection, replay and escape. | Inspect Mac captures and run the layout assertions. |
 | Reproduce | Run the desktop, geometry, file parser, JavaScript and Blender checks. Verify the extracted Mac package against the same public examples. | Use [the local loop](alpha.md#local-product-review). Report any absent optional corpus explicitly. Keep shop data out of the repository. |
 | Publish | GitHub must expose the reviewed source, license, third-party notices, build instructions, known limits and a working demo link. Verify the public links and clean checkout. | Compare the source manifest with the published revision. Exclude private jobs, local paths and generated build trees. |
-| Show it working | A fresh 1080p film must show real inputs, motion and the effect of changing a setup. Show at least three formats with accurate scope. Verify frame counts, video decode and captions. The preview films are silent. | Follow [film reproduction](alpha.md#reproducing-the-film). Show separate examples as separate examples. |
+| Show it working | A fresh 1080p film must show real inputs, motion and the effect of changing a setup. Show at least three formats with accurate scope. Verify frame counts, full video decode and interface legibility. The preview films are silent. | Follow [film reproduction](alpha.md#reproducing-the-film). Show separate examples as separate examples. |
 
 ## Outside this release
 
