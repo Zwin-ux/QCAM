@@ -67,8 +67,38 @@ func lens(angle:float,altitude:float,scale:float,xyz:Array):
 	model.focus=model.local_point(xyz)
 	model.update_view()
 
+func project_tour():
+	app.home.example(0)
+	await settle()
+	app.canvas.dismiss()
+	await settle()
+	await frame("plain")
+	app.suite.toggle()
+	app.suite.links.model.release_focus()
+	await settle()
+	if not app.suite.visible or not app.canvas.dismissed:
+		return fail("Project sidebar")
+	for i in 114:
+		var u:=smoothstep(0.0,1.0,i/113.0)
+		lens(-1.12+0.74*u,0.66+0.42*u,1.15-0.25*u,[0,0,8])
+		await frame("project")
+	app.select(1)
+	await settle()
+	for i in 42:
+		var u:=smoothstep(0.0,1.0,i/41.0)
+		lens(-0.38+0.16*u,1.08+0.09*u,0.90-0.18*u,[-15*u,0,8])
+		await frame("picked")
+	app.suite.details()
+	await settle()
+	await frame("faces")
+	app.suite.inspect()
+	app.suite.toggle()
+	app.home.start()
+	await settle()
+
 func production():
 	await frame("home")
+	await project_tour()
 	app.home.new_part()
 	var plate=app.home.plate
 	plate.select(true)

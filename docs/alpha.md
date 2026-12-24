@@ -39,9 +39,9 @@ Only enter completed studies with permission. Use unique case-consistent aliases
 
 ## Reproducing the film
 
-*Six millimetres* was captured in QCAM 0.16.1 on Mac. Both edits use the full application window in every frame. They are silent with no title cards or captions. The 44-second film and 15-second cut use actual geometry, deliberate camera moves, time compression and a progressive reveal of the DXF outline. The slot test uses an extra fixture beside Slot 1. It stops on move 2. The Home comparison is a separate clamp job that stops on move 3.
+*Six millimetres* was captured in QCAM 0.16.1 on Mac. The edit follows Home into Project and returns to the sensor plate. The app captures are silent. The pointer, Mac window frame and focus zooms are editorial additions. The 44-second film and 15-second cut use actual geometry, deliberate camera moves, time compression and a progressive reveal of the DXF outline. The slot test uses an extra fixture beside Slot 1. It stops on move 2. The Home comparison is a separate clamp job that stops on move 3.
 
-Work from the project root on macOS with Godot 4.8 stable, the [local reader](open-files.md#local-setup), FFmpeg and Python 3. Use a disposable copy. The capture script and absolute paths must stay out of app builds. For example, run this in a terminal in a graphical session.
+Work from the project root on macOS with Godot 4.8 stable, the [local reader](open-files.md#local-setup), FFmpeg, Python 3 and Pillow. Use a disposable copy. The capture script and absolute paths must stay out of app builds. For example, run this in a terminal in a graphical session.
 
 ~~~sh
 D=$(mktemp -d)
@@ -56,4 +56,4 @@ python3 art/trailer.py "$D/frames" "$D/QCAM-Showcase.mp4"
 python3 art/trailer.py "$D/frames" "$D/QCAM-Feed.mp4" --short
 ~~~
 
-The camera records 848 source frames. Allow the app to exit. Set FFMPEG to an executable path if needed. The edit checks capture counts and contact states. The STL shot shows the OpenPocket shell by TanskiSzymon under CERN-OHL-P-2.0. [Source and modification notice](../examples/openpocket/NOTICE.md) · [License](../examples/openpocket/LICENSE.txt)
+The camera records 1,006 source frames. Allow the app to exit. Set FFMPEG to an executable path if needed. The edit checks capture counts and contact states. The STL shot shows the OpenPocket shell by TanskiSzymon under CERN-OHL-P-2.0. [Source and modification notice](../examples/openpocket/NOTICE.md) · [License](../examples/openpocket/LICENSE.txt)
