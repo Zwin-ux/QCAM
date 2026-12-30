@@ -7,6 +7,7 @@ Sketch a part, export it as STEP and check a milling path against the model.
 - [`create/`](create/#desktop) — desktop CAD editor and STEP export
 - [`native/`](native/#run-from-source) — part inspection and Virtual Mill
 - [`connector/`](connector/#run-and-verify) — interactive modeling tools for MCP clients
+- [`discord/`](discord/) — create a part in chat and download its STL
 - [`demo/`](demo/) — sample parts and an offline viewer
 
 Run `python3 demo/build.py` and open `demo/index.html` to try the 36–44 mm slot comparison.

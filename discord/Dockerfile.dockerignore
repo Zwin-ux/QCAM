@@ -1,0 +1,14 @@
+**
+!connector/
+!connector/source/
+!connector/source/**
+!connector/widget/
+!connector/widget/mesh.js
+!discord/
+!discord/app.mjs
+!discord/pages.mjs
+!discord/parts.mjs
+!discord/model.py
+!discord/reviews.mjs
+!discord/review.html
+!LICENSE

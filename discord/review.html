@@ -1,0 +1,264 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'unsafe-inline'; style-src 'unsafe-inline'; base-uri 'none'; form-action 'none'">
+<title>QCAM · Part review</title>
+<style>
+  :root {
+    color-scheme: light dark;
+    --paper:#fff; --canvas:#edf2f5; --dot:#ced7df; --ink:#132234; --muted:#516477;
+    --rule:#dce3e9; --accent:#006c58; --tint:#def5ed; --active:#183447; --on-active:#fff;
+    font: 15px/1.45 -apple-system,BlinkMacSystemFont,"Segoe UI",sans-serif;
+  }
+  @media (prefers-color-scheme:dark) {
+    :root {
+      --paper:#152230; --canvas:#0e1925; --dot:#243644; --ink:#e9f0f6; --muted:#abbdcb;
+      --rule:#314454; --accent:#6ee4be; --tint:#153d3a; --active:#b5f3de; --on-active:#132234;
+    }
+  }
+  * { box-sizing:border-box }
+  [hidden] { display:none!important }
+  body,h1,p { margin:0 }
+  body { background:var(--paper); color:var(--ink); font-variant-numeric:tabular-nums }
+  header,.logo,.group,.bar,.data { display:flex; align-items:center }
+  header { height:68px; padding:0 26px; border-bottom:1px solid var(--rule); gap:20px }
+  .logo { gap:9px; font-weight:800; font-size:21px; letter-spacing:-.7px }
+  .logo svg { color:var(--accent); width:31px }
+  header span { padding-left:20px; border-left:1px solid var(--rule); color:var(--muted) }
+  button,a { font:inherit; font-size:14px; font-weight:550; cursor:pointer; border:none; color:inherit; border-radius:7px }
+  a { display:flex; align-items:center; gap:8px; padding:10px 16px; text-decoration:none; background:#006c58; color:white; margin-left:auto }
+  a:hover { background:#005343 }
+  button { background:none; min-height:38px; padding:0 13px }
+  button:hover { background:var(--canvas) }
+  button[aria-pressed=true] { background:var(--active); color:var(--on-active) }
+  button:focus-visible,a:focus-visible,canvas:focus-visible { outline:3px solid #249deb; outline-offset:2px }
+  main { display:grid; grid-template-columns:minmax(0,1fr) clamp(330px,28vw,412px) }
+  .stage {
+    position:sticky; top:0; height:calc(100svh - 68px); min-height:445px;
+    background:var(--canvas) radial-gradient(var(--dot) .9px,transparent 1px) center/19px 19px;
+    display:grid; grid-template-rows:auto minmax(0,1fr) auto; padding:24px; gap:12px;
+  }
+  .bar { justify-content:space-between; gap:10px; flex-wrap:wrap }
+  .group {
+    padding:4px; border:1px solid var(--rule); background:var(--paper);
+    border-radius:11px; gap:2px; box-shadow:0 3px 8px #122a4010;
+  }
+  #revisions button[aria-pressed=true] { background:#006c58; color:white }
+  canvas { display:block; width:100%; height:100%; min-width:0; min-height:0; cursor:grab; border-radius:12px }
+  canvas:active { cursor:grabbing }
+  .tools { justify-content:center; position:relative; min-height:55px }
+  #axes { position:absolute; left:0; bottom:0; width:78px; height:78px; pointer-events:none }
+  #axes text { font-weight:700; font-size:12px; text-anchor:middle; dominant-baseline:central }
+  #zoom { min-width:48px; font-size:13px; color:var(--muted); text-align:center }
+  #plus,#minus { font-size:20px; width:38px; padding:0 }
+  aside { padding:30px 26px; border-left:1px solid var(--rule); min-width:0 }
+  .tag { color:var(--accent); font-size:12px; text-transform:uppercase; font-weight:700; letter-spacing:1.4px }
+  h1 { font-size:clamp(24px,2vw,32px); letter-spacing:-.8px; line-height:1.15; margin:9px 0 }
+  #size { color:var(--muted); font-size:16px; overflow-wrap:anywhere }
+  table { border-collapse:collapse; width:100%; margin:25px 0 0; table-layout:fixed; font-size:14px }
+  td,th { text-align:right; padding:9px 5px; border-bottom:1px solid var(--rule); overflow-wrap:anywhere }
+  th { font-size:12px; color:var(--muted); font-weight:550 }
+  th:first-child,td:first-child { width:43%; text-align:left }
+  .changed { background:var(--tint); color:var(--accent); font-weight:600 }
+  .selected { font-weight:700; color:var(--ink) }
+  .data { margin-top:24px; justify-content:space-between; gap:8px; flex-wrap:wrap }
+  #volume { font-weight:650; font-size:16px }
+  #delta { margin-top:7px; text-align:right; color:var(--accent); font-size:14px }
+  .note { color:var(--muted); font-size:13px; margin-top:24px; border-top:1px solid var(--rule); padding-top:18px }
+  .note p+p { margin-top:10px }
+  @media (max-width:930px) {
+    .stage { padding:14px }
+    button { padding:0 9px }
+    #axes { width:54px; height:54px }
+    .tools { justify-content:flex-end }
+    aside { padding:24px 20px }
+  }
+  @media (min-width:741px) and (max-height:780px) {
+    aside { padding-top:20px }
+    table { margin-top:17px }
+    td,th { padding-block:7px }
+    .data { margin-top:16px }
+  }
+  @media (max-width:740px) {
+    main { display:block }
+    header { height:58px; padding:0 14px }
+    header span { display:none }
+    a { padding:10px 12px }
+    .stage { position:relative; height:57svh; min-height:370px; max-height:620px; padding:12px; gap:4px }
+    .bar { justify-content:center; gap:6px }
+    .tools { justify-content:flex-end }
+    #axes { left:-5px; width:48px; height:48px }
+    aside { border-left:0; border-top:1px solid var(--rule) }
+    table { margin-top:14px }
+  }
+  @media (max-width:365px) {
+    button { padding:0 7px }
+    #axes { display:none }
+    .tools { justify-content:center }
+  }
+</style>
+</head>
+<body>
+<header>
+  <div class="logo">
+    <svg aria-hidden="true" viewBox="0 0 32 32" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linejoin="round">
+      <path d="M16 2 29 9.5v13L16 30 3 22.5v-13Z M3 9.5 16 17 29 9.5M16 17v13"/>
+      <path d="m9.5 5.7 13 7.5v6.4"/>
+    </svg>QCAM
+  </div>
+  <span>Part review</span>
+  <a id="download" download="model.stl">
+    <svg width="16" height="16" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.6" aria-hidden="true">
+      <path d="M8 1v9m-4-4 4 4 4-4M2 11v3h12v-3"/>
+    </svg>Download STL
+  </a>
+</header>
+<main>
+  <section class="stage" aria-label="3D viewport">
+    <div class="bar">
+      <div class="group" role="group" id="revisions" aria-label="Revision" hidden>
+        <button>Before</button><button>After</button>
+      </div>
+      <div class="group" role="group" id="views" aria-label="Camera">
+        <button data-view="iso">Iso</button><button data-view="top">Top</button>
+        <button data-view="front">Front</button><button data-view="right">Right</button>
+      </div>
+    </div>
+    <canvas tabindex="0" aria-label="3D part. Drag or press the arrow keys to rotate. Use plus and minus to zoom."></canvas>
+    <div class="bar tools">
+      <svg id="axes" viewBox="-40 -40 80 80" aria-hidden="true">
+        <g color="#db6357"><path/><text>X</text></g><g color="#139a74"><path/><text>Y</text></g>
+        <g color="#4883dc"><path/><text>Z</text></g>
+      </svg>
+      <div class="group" role="group" aria-label="Display">
+        <button aria-label="Zoom out" id="minus">−</button><span id="zoom"></span>
+        <button aria-label="Zoom in" id="plus">+</button>
+        <button id="fit">Fit</button><button id="edges">Edges</button>
+      </div>
+    </div>
+  </section>
+  <aside>
+    <div aria-live="polite">
+      <p id="version" class="tag"></p>
+      <h1 id="title">Part review</h1>
+      <p id="size"></p>
+    </div>
+    <table aria-label="Part dimensions"><thead><tr id="head"></tr></thead><tbody id="rows"></tbody></table>
+    <div class="data"><span>Nominal volume</span><span id="volume"></span></div>
+    <p id="delta" hidden></p>
+    <div class="note">
+      <p>Drag or use the arrow keys to rotate. Pinch or scroll to zoom.</p>
+      <p>STL in millimetres. Check fit and tolerances before fabrication.</p>
+    </div>
+  </aside>
+</main>
+<noscript>Enable JavaScript in a browser to view the model.</noscript>
+<script type="application/json" id="models"><!-- versions --></script>
+<script>
+/* viewport */
+</script>
+<script>
+'use strict';
+const get = id => document.getElementById(id);
+const versions = JSON.parse(get('models').textContent);
+const comparing = versions.length === 2;
+const controls = [...get('revisions').children];
+const views = [...get('views').children];
+const format = new Intl.NumberFormat('en-US', { maximumFractionDigits: 3 });
+const pressed = (button, value) => button.setAttribute('aria-pressed', String(value));
+
+// Read only the checked binary STLs embedded by QCAM. There is no file input.
+function mesh(encoded) {
+  const bytes = Uint8Array.from(atob(encoded), c => c.charCodeAt(0));
+  const view = new DataView(bytes.buffer);
+  const count = view.getUint32(80, true);
+  if (!count || count * 50 + 84 !== bytes.length) throw new Error('Invalid STL size');
+  const points = new Map(), positions = [], indices = new Uint16Array(count * 3);
+  for (let i = 0; i < count; i++) {
+    for (let j = 0; j < 3; j++) {
+      const start = 96 + i * 50 + j * 12;
+      const point = [0, 4, 8].map(offset => view.getFloat32(start + offset, true));
+      const key = point.join(',');
+      if (!points.has(key)) {
+        if (points.size >= 65535 || !point.every(Number.isFinite)) throw new Error('Invalid vertex');
+        points.set(key, points.size);
+        positions.push(...point);
+      }
+      indices[i * 3 + j] = points.get(key);
+    }
+  }
+  return { positions: new Float32Array(positions), indices };
+}
+
+const meshes = versions.map(part => mesh(part.stl));
+const viewport = createViewport(document.querySelector('canvas'), state => {
+  views.forEach(button => pressed(button, button.dataset.view === state.view));
+  pressed(get('edges'), state.edges);
+  get('zoom').textContent = Math.round(state.zoom * 100) + '%';
+  state.axes.forEach(([x, y], index) => {
+    const group = get('axes').children[index];
+    group.style.opacity = Math.hypot(x, y) < 0.15 ? 0 : 1;
+    const line = group.firstElementChild, label = group.lastElementChild;
+    line.setAttribute('d', 'M0 0L' + x * 25 + ' ' + y * 25);
+    line.setAttribute('stroke', 'currentColor');
+    line.setAttribute('stroke-width', '2.5');
+    label.setAttribute('fill', 'currentColor');
+    label.setAttribute('x', x * 33);
+    label.setAttribute('y', y * 33);
+  });
+});
+
+function cell(row, value, selected = false) {
+  const element = document.createElement(row === get('head') ? 'th' : 'td');
+  element.textContent = value;
+  if (selected) element.className = 'selected';
+  row.append(element);
+}
+
+function select(index, keepView = true) {
+  const part = versions[index];
+  viewport.setMesh(meshes[index], part.spec.kind, keepView, meshes[1 - index]);
+  get('version').textContent = comparing ? (index ? 'After' : 'Before') : 'Checked mesh';
+  get('title').textContent = part.title;
+  get('size').textContent = part.size;
+  get('volume').textContent = format.format(part.volume) + ' mm³';
+  const file = get('download');
+  file.href = 'data:model/stl;base64,' + part.stl;
+  file.download = comparing ? (index ? 'after.stl' : 'before.stl') : 'model.stl';
+  controls.forEach((button, i) => pressed(button, i === index));
+  const head = get('head'), rows = get('rows');
+  head.replaceChildren();
+  rows.replaceChildren();
+  cell(head, 'Dimensions');
+  versions.forEach((_, i) => cell(head, comparing ? (i ? 'After' : 'Before') : 'Value', i === index));
+  for (const field of Object.keys(part.spec)) {
+    if (field === 'kind') continue;
+    const numbers = versions.map(v => v.spec[field]);
+    if (!numbers.some(Boolean)) continue;
+    const row = document.createElement('tr');
+    if (comparing && numbers[0] !== numbers[1]) row.className = 'changed';
+    const label = field[0].toUpperCase() + field.slice(1).replaceAll('_', ' ');
+    cell(row, label);
+    numbers.forEach((n, i) => cell(row, n + (field === 'bolt_count' ? '' : ' mm'), i === index));
+    rows.append(row);
+  }
+}
+
+if (comparing) {
+  get('revisions').hidden = false;
+  controls.forEach((button, i) => button.onclick = () => select(i));
+  const change = versions[1].volume - versions[0].volume;
+  get('delta').hidden = false;
+  get('delta').textContent = 'Before → after  ' + (change > 0 ? '+' : '') + format.format(change) + ' mm³';
+}
+views.forEach(button => button.onclick = () => viewport.view(button.dataset.view));
+get('minus').onclick = () => viewport.zoom(1 / 1.2);
+get('plus').onclick = () => viewport.zoom(1.2);
+get('edges').onclick = () => viewport.toggleEdges();
+get('fit').onclick = () => viewport.fit();
+select(versions.length - 1, false);
+</script>
+</body>
+</html>
