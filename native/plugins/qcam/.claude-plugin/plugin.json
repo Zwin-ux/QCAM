@@ -1,0 +1,12 @@
+{
+  "name": "qcam",
+  "version": "0.1.0",
+  "description": "Review QCAM feature counts, explain coverage gaps and compare virtual program results.",
+  "author": {
+    "name": "QCAM contributors"
+  },
+  "license": "MIT",
+  "network": {
+    "hosts": []
+  }
+}

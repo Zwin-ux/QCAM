@@ -1,0 +1,14 @@
+/private/
+/build/
+*.env
+.env*
+.venv*/
+__pycache__/
+*.py[co]
+.DS_Store
+.ruff_cache/
+node_modules/
+*.log
+*.stl
+*.step
+*.zip

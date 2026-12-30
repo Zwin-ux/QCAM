@@ -1,0 +1,6 @@
+target-version = "py312"
+line-length = 108
+extend-exclude = ["source", "private"]
+[lint.per-file-ignores]
+"parts.py" = ["E402"]
+"tests/*.py" = ["E402"]

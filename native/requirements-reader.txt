@@ -1,0 +1,2 @@
+# Separate reader environment, tested on CPython 3.9.6 (macOS arm64)
+cadquery-ocp==7.7.2

@@ -1,0 +1,102 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; style-src 'unsafe-inline'; script-src 'sha256-@DIGEST@'; img-src data: 'self' file:; base-uri 'none'; form-action 'none'">
+<meta name="referrer" content="no-referrer">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Engineering decisions · QCAM Create</title>
+<link rel="icon" href="data:image/png;base64,@ICON@">
+<style>@CSS@</style>
+</head>
+<body>
+<svg xmlns="http://www.w3.org/2000/svg" class="defs" aria-hidden="true">
+<symbol id="cube" viewBox="0 0 24 24"><path d="m12 2 9 5v10l-9 5-9-5V7Zm0 10v10m-9-15 9 5 9-5m-14-2 9 5"/></symbol>
+<symbol id="down" viewBox="0 0 24 24"><path d="M4 16v4h16v-4M12 3v12m-5-5 5 5 5-5"/></symbol>
+<symbol id="zoom" viewBox="0 0 24 24"><circle cx="10" cy="10" r="7"/><path d="m15 15 6 6"/></symbol>
+<symbol id="copy" viewBox="0 0 24 24"><rect x="8" y="8" width="12" height="13" rx="2"/><path d="M15 5V4a1 1 0 0 0-1-1H4a1 1 0 0 0-1 1v12a1 1 0 0 0 1 1h1"/></symbol>
+<symbol id="arrow" viewBox="0 0 24 24"><path d="m9 5 7 7-7 7"/></symbol>
+<symbol id="list" viewBox="0 0 24 24"><path d="M9 5h12M9 12h12M9 19h12M3 5h1m-1 7h1m-1 7h1"/></symbol>
+<symbol id="check" viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><path d="m8 12 3 3 5-6"/></symbol>
+</svg>
+<a class="skip" href="#brief">Skip to decision</a>
+<header>
+ <img src="data:image/png;base64,@ICON@" width="34" height="34" alt="">
+ <b>QCAM Create</b>
+ <span class="divider"></span>
+ <span class="sub">Engineering decisions</span>
+ <a href="PRDs.md" download id="handbook"><svg><use href="#down"/></svg>All 100 briefs</a>
+</header>
+<main>
+ <aside id="drawer" aria-label="Example browser">
+  <div class="filters">
+   <div class="line"><h2>Examples <span id="count" aria-live="polite">100</span></h2>
+    <button id="clear" class="flat">Reset</button><button id="close" class="flat narrow" aria-label="Back to decision">Done</button>
+   </div>
+   <div class="find"><svg><use href="#zoom"/></svg>
+    <input type="search" autocomplete="off" id="query" placeholder="Find a part or requirement" aria-label="Find a part or requirement">
+    <kbd id="hint">⌘K</kbd>
+   </div>
+   <div class="options">
+    <select id="family" aria-label="Part family">
+     <option value="">All parts</option>
+     <option value="plate">Plates</option><option value="flange">Flanges</option><option value="angle">Brackets</option>
+    </select>
+    <select id="stage" aria-label="PRD stage"><option value="">All stages</option></select>
+   </div>
+  </div>
+  <div class="scroll" id="results" role="navigation" aria-label="Decisions"></div>
+  <div id="empty" hidden><h3>No matching examples</h3><p>Try a shorter phrase or reset the filters.</p><button id="reset">See all examples</button></div>
+ </aside>
+ <article id="brief" aria-label="Selected engineering decision" tabindex="-1">
+  <div class="inside">
+   <div class="line breadcrumb">
+    <button id="open" class="narrow"><svg><use href="#list"/></svg>Examples</button>
+    <span id="ref"></span><span id="phase"></span><span id="role"></span>
+    <div class="arrows">
+     <button id="prev" title="Previous matching brief" aria-label="Previous matching brief"><svg><use href="#arrow"/></svg></button>
+     <button id="next" title="Next matching brief" aria-label="Next matching brief"><svg><use href="#arrow"/></svg></button>
+    </div>
+   </div>
+   <h1 id="title" tabindex="-1"></h1>
+   <p id="need"></p>
+   <div class="spread">
+    <section class="drawing" aria-label="Verified model files">
+     <a id="art" target="_blank" rel="noopener"><img id="render" width="960" height="720" alt=""></a>
+     <div class="dimension"><span id="dims"></span><span id="volume"></span></div>
+     <div class="files">
+      <a id="inspect" class="action" target="_blank" rel="noopener"><svg><use href="#cube"/></svg>Inspect in 3D</a>
+      <a id="step" class="action" download><svg><use href="#down"/></svg>STEP</a>
+      <a id="kit" class="action" download title="ZIP with the model, source, viewer and report">Part ZIP</a>
+     </div>
+     <p class="stamp"><svg><use href="#check"/></svg><span>One STEP solid reopened · STL closed</span></p>
+    </section>
+    <section class="request" aria-label="Copyable requests">
+     <div class="tabs" role="tablist" aria-label="Request type">
+      <button id="prd" role="tab" aria-selected="true" aria-controls="prompt">PRD prompt</button>
+      <button id="make" role="tab" aria-selected="false" aria-controls="prompt" tabindex="-1">Model prompt</button>
+     </div>
+     <p id="prompt" role="tabpanel" aria-labelledby="prd" tabindex="0"></p>
+     <div class="paste">
+      <button class="primary" id="clipboard"><svg><use href="#copy"/></svg><span>Copy PRD prompt</span></button>
+      <span role="status" id="feedback"></span>
+     </div>
+     <p class="fine" id="where">Paste this in your assistant to draft product requirements.</p>
+    </section>
+   </div>
+   <div class="decision">
+    <div><h2>Proposed decision</h2><p id="decision"></p></div>
+    <div><h2>Alternative considered</h2><p id="alternative"></p></div>
+   </div>
+   <div class="testing">
+    <h2>Acceptance check</h2><p id="checktext"></p>
+    <a id="recipe" download>Parameters</a><span aria-hidden="true">·</span><a id="report" download>Geometry report</a>
+    <span aria-hidden="true">·</span><a id="export" download>Brief in Markdown</a>
+   </div>
+   <footer>Illustrative product requirements. The model checks cover nominal geometry. Fit, tolerance, manufacturing and physical performance require separate review.</footer>
+  </div>
+ </article>
+</main>
+<script>@JS@</script>
+</body>
+</html>

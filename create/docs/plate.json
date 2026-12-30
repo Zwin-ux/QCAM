@@ -1,0 +1,642 @@
+[
+  {
+    "id": "P01",
+    "title": "Archive Mask Border Budget",
+    "stage": "Discovery",
+    "role": "Digitization technician",
+    "need": "I need to expose a postcard for overhead imaging while leaving room for the support ledges.",
+    "prompt": "Write an interview brief for a postcard imaging mask. The candidate sits within a 210 × 135 mm footprint and provides a centered 147 × 96 mm capsule opening along X. Find out which card sizes and crop losses the archive staff can accept, and which perimeter ledges they need for handling. Put nominal frame width into the acceptance criteria and identify the question that must be resolved before we commit to the opening.",
+    "decision": "Start discovery with the centered capsule and keep the frame unperforated so staff can evaluate how they would support it.",
+    "alternative": "A rectangular opening would expose more of the card corners. It would add an aperture shape outside this model family.",
+    "check": "Measure between the aperture and perimeter on the two centerlines. Expect 31.5 mm at each X end and 19.5 mm at each Y side.",
+    "spec": {
+      "kind": "plate", "units": "mm", "length": 210, "width": 135, "thickness": 5,
+      "corner_radius": 4, "hole_diameter": 0, "inset_x": 0, "inset_y": 0,
+      "slot_length": 147, "slot_width": 96
+    }
+  },
+  {
+    "id": "P02",
+    "title": "Exhibit Label Registration Edge",
+    "stage": "Discovery",
+    "role": "Exhibit preparator",
+    "need": "I need one reusable blank for trial exhibit labels and have a short straight fence for aligning the artwork.",
+    "prompt": "Draft a discovery checklist for a reusable exhibit label blank with a 118 × 72 mm outline, 3 mm thickness and 9 mm rounded corners. Installation staff currently register artwork against a straight fence. Ask how long a contact edge they actually need and how they expect to retain a blank with no mounting holes. Separate the measurable edge length from unanswered adhesive and handling questions.",
+    "decision": "Trial the rounded, undrilled blank with the existing fence and treat 100 mm of straight length as the fit hypothesis.",
+    "alternative": "A square-cornered blank would have 118 mm of available straight edge. Actual contact depends on the fence length. The display would have exposed right-angle corners.",
+    "check": "Measure either long outer line between its tangencies. Expect a 100 mm straight edge.",
+    "spec": {
+      "kind": "plate", "units": "mm", "length": 118, "width": 72, "thickness": 3,
+      "corner_radius": 9, "hole_diameter": 0, "inset_x": 0, "inset_y": 0,
+      "slot_length": 0, "slot_width": 0
+    }
+  },
+  {
+    "id": "P03",
+    "title": "Teaching Tray Viewing Band",
+    "stage": "Discovery",
+    "role": "Teaching lab designer",
+    "need": "I need a window to frame a row of colored counting tiles for a classroom imaging exercise.",
+    "prompt": "Write a short requirements discovery brief for a teaching tray mask over colored counting tiles. The 76 × 54 mm plate has a centered 46 × 16 mm viewing slot along X. Teachers are unsure whether their exercise needs the full slot length or only the band with constant width. Propose a question and simple paper-layout trial to resolve that, using the nominal 30 mm constant-width band as the reference.",
+    "decision": "Use the capsule to distinguish the constant-width region from the curved ends when comparing candidate tile layouts.",
+    "alternative": "A longer capsule would increase the uniform viewing band. It would also use more of the plate length reserved for support.",
+    "check": "Measure the straight section of either long slot wall between its tangencies. It runs from X = −15 mm to +15 mm and is 30 mm long.",
+    "spec": {
+      "kind": "plate", "units": "mm", "length": 76, "width": 54, "thickness": 4,
+      "corner_radius": 3, "hole_diameter": 0, "inset_x": 0, "inset_y": 0,
+      "slot_length": 46, "slot_width": 16
+    }
+  },
+  {
+    "id": "P04",
+    "title": "Connector Layout Interview Sample",
+    "stage": "Discovery",
+    "role": "Industrial designer",
+    "need": "I need an unpowered panel mockup to learn whether a compact two-row connector layout is easy to identify.",
+    "prompt": "Prepare an interview guide for an unpowered connector identification mockup. The 160 × 64 mm face has four Ø8 mm openings on a 124 × 38 mm pattern and no central cutout. Ask participants where they would place row labels, which connector pairs they would group and how they would tell similar leads apart. List the 38 mm nominal row spacing as a geometry assumption to carry into the session.",
+    "decision": "Use the four openings as stand-ins for connector locations and reserve the central strip for label trials.",
+    "alternative": "A single row would simplify left-to-right labeling. It would remove the two-row visual grouping the interview is designed to test.",
+    "check": "Measure between the two hole centers on either X end. Expect 38 mm along Y with zero X offset.",
+    "spec": {
+      "kind": "plate", "units": "mm", "length": 160, "width": 64, "thickness": 6,
+      "corner_radius": 2, "hole_diameter": 8, "inset_x": 18, "inset_y": 13,
+      "slot_length": 0, "slot_width": 0
+    }
+  },
+  {
+    "id": "P05",
+    "title": "Book Cover Marking Window",
+    "stage": "Discovery",
+    "role": "Bookbinding workshop lead",
+    "need": "I need to learn whether one border width works for positioning hand-drawn decoration on small covers.",
+    "prompt": "Draft a scope brief for a hand-marking guide used in a bookbinding workshop. Start with a square-cornered 96 × 68 × 2 mm plate and a 72 × 44 mm centered capsule. Ask which decorative shapes can share one opening and whether participants need different border widths. Define a geometry check that confirms the prototype has the same minimum nominal border along both centerlines.",
+    "decision": "Keep the X and Y centerline borders equal so the discovery trial isolates opening shape from unequal border width.",
+    "alternative": "A family of border widths could help compare layouts immediately. It would introduce several variants before the cover sizes are known.",
+    "check": "Measure the clear plate material between the opening and each outer side on the X and Y centerlines. Expect 12 mm at all four locations.",
+    "spec": {
+      "kind": "plate", "units": "mm", "length": 96, "width": 68, "thickness": 2,
+      "corner_radius": 0, "hole_diameter": 0, "inset_x": 0, "inset_y": 0,
+      "slot_length": 72, "slot_width": 44
+    }
+  },
+  {
+    "id": "P06",
+    "title": "Display Tile Graphic Keepout",
+    "stage": "Discovery",
+    "role": "Display product designer",
+    "need": "I need to find a common printable region for round graphics on a square tabletop display tile.",
+    "prompt": "Prepare a discovery plan for graphics on a 52 × 52 × 6 mm tabletop tile with 5 mm corner radii and an uninterrupted top. Assume a centered Ø44 mm candidate graphic. Elicit the artwork sizes that need to share the tile and identify whether placement aids can be printed on a removable overlay. Include a nominal geometry check for the minimum material margin around the graphic.",
+    "decision": "Keep a circular graphic envelope so artwork can rotate while the four-sided tile stays in its tray.",
+    "alternative": "A square graphic envelope would use more of the top face. It would make the available corner margin sensitive to artwork orientation.",
+    "check": "Overlay a concentric Ø44 mm construction circle on the top face and measure its minimum distance to the perimeter. Expect 4 mm at the middle of each side.",
+    "spec": {
+      "kind": "plate", "units": "mm", "length": 52, "width": 52, "thickness": 6,
+      "corner_radius": 5, "hole_diameter": 0, "inset_x": 0, "inset_y": 0,
+      "slot_length": 0, "slot_width": 0
+    }
+  },
+  {
+    "id": "P07",
+    "title": "Camera Target Carrier Interface",
+    "stage": "Interface",
+    "role": "Optics fixture designer",
+    "need": "I need two interchangeable camera focus targets to share one carrier interface.",
+    "prompt": "Write the mating interface requirements for an interchangeable camera focus target carrier. Specify a 142 × 88 × 6 mm plate and four Ø6 mm through holes on a 108 × 58 mm pattern centered on XY. Treat the upper face as the target contact plane. Include a drawing review step that catches a transposed pattern and distinguishes target graphic clearances from the shared mechanical interface.",
+    "decision": "Freeze the mounting pitch independently on X and Y so both target variants can use the same carrier drawing.",
+    "alternative": "A square bolt pattern would keep the hole positions aligned after a quarter-turn. This requires a matching hole layout and a separate clearance check for the rotated target.",
+    "check": "Measure the spacing of adjacent centers on each axis and the pattern midpoint relative to the plate midpoint. Expect 108 mm on X, 58 mm on Y and a 0 mm offset on both axes.",
+    "spec": {
+      "kind": "plate", "units": "mm", "length": 142, "width": 88, "thickness": 6,
+      "corner_radius": 5, "hole_diameter": 6, "inset_x": 17, "inset_y": 15,
+      "slot_length": 0, "slot_width": 0
+    }
+  },
+  {
+    "id": "P08",
+    "title": "Bench Cable Guide Travel",
+    "stage": "Interface",
+    "role": "Bench accessory designer",
+    "need": "I need to define the travel of a mock cable-guide bushing along an enclosure spacer.",
+    "prompt": "Write an interface agreement for a Ø14 mm cable-guide bushing moving along the centerline of a 62 × 15 mm through slot in an 8 mm thick bench enclosure spacer. The nominal spacer footprint is 126 × 70 mm. Document the geometric travel limits and minimum clearance at midstroke. List bushing retention and the effect of dimensional variation as open requirements for the mating design.",
+    "decision": "Use one continuous capsule so the guide can cover the nominal 48 mm center travel between geometric contacts.",
+    "alternative": "Separate circular ports would give repeatable positions. They would require withdrawing the guide to change position.",
+    "check": "Move a nominal Ø14 mm construction circle centered at Y = 0 until it touches each slot end. Expect X = −24 mm and +24 mm, with 0.5 mm side clearance per side at X = 0.",
+    "spec": {
+      "kind": "plate", "units": "mm", "length": 126, "width": 70, "thickness": 8,
+      "corner_radius": 6, "hole_diameter": 4.5, "inset_x": 12, "inset_y": 14,
+      "slot_length": 62, "slot_width": 15
+    }
+  },
+  {
+    "id": "P09",
+    "title": "Filter Mask Optical Orientation",
+    "stage": "Interface",
+    "role": "Imaging technician",
+    "need": "I need the geometry and image teams to refer to the same axes on a filter mask.",
+    "prompt": "Write a coordinate convention for a 186 × 108 mm imaging filter mask whose centered viewing slot measures 122 × 24 mm. The long axis of the slot follows the plate X datum. Specify what the CAD author and imaging technician each deliver and include a first-import check for a swapped X and Y. Keep any assumptions about the filter film outside the geometric interface.",
+    "decision": "Use the plate midpoint as the optical XY datum and make slot orientation an explicit interface requirement.",
+    "alternative": "Referencing image rows and columns alone would simplify the image instructions. Their display orientation can change independently of the CAD axes.",
+    "check": "Read the slot bounds in the same coordinates as the part. Expect X from −61 mm to +61 mm and Y from −12 mm to +12 mm.",
+    "spec": {
+      "kind": "plate", "units": "mm", "length": 186, "width": 108, "thickness": 4,
+      "corner_radius": 4, "hole_diameter": 5, "inset_x": 16, "inset_y": 13,
+      "slot_length": 122, "slot_width": 24
+    }
+  },
+  {
+    "id": "P10",
+    "title": "Subplate Datum Mapping",
+    "stage": "Interface",
+    "role": "Fixture drafter",
+    "need": "I need a hole table for a bench subplate that uses the drawing team's lower-left datum convention.",
+    "prompt": "Create a datum and hole-table section for the drawing of a 208 × 132 × 5 mm electronics bench subplate. All four Ø4 mm through holes use symmetric edge insets of 24 mm on X and 18 mm on Y. The CAD file is centered and the drawing uses the lower-left corner of the nominal envelope. Show the translation and how a reviewer can detect coordinates still expressed in the centered datum.",
+    "decision": "Keep the CAD centered and derive the drawing coordinates by translating the nominal lower-left envelope corner to zero.",
+    "alternative": "Moving the CAD origin to the drawing datum would remove the translation step. Existing center-referenced mates would need to be updated.",
+    "check": "Relative to the lower-left envelope corner, measure the four centers at X = 24 or 184 mm and Y = 18 or 114 mm, with one hole at each pairing.",
+    "spec": {
+      "kind": "plate", "units": "mm", "length": 208, "width": 132, "thickness": 5,
+      "corner_radius": 4, "hole_diameter": 4, "inset_x": 24, "inset_y": 18,
+      "slot_length": 0, "slot_width": 0
+    }
+  },
+  {
+    "id": "P11",
+    "title": "Print Carrier Corner Fit",
+    "stage": "Interface",
+    "role": "Mechanical designer",
+    "need": "I need the corner profile of a photographic print carrier to match a separately designed storage recess.",
+    "prompt": "Write the carrier side of an interface control note for a photographic print storage recess. The carrier is 110 × 90 × 3 mm with four R12 mm external corners and a centered XY datum. Define the nominal outline the recess designer can derive from the carrier. Include a check at the midpoint of the upper-right corner arc and leave working clearance to the recess designer.",
+    "decision": "Share the exact corner geometry and a check point so the two models can be compared before recess clearance is chosen.",
+    "alternative": "An envelope drawing would be quicker to send. It would leave the shape inside each corner of the pocket open to interpretation.",
+    "check": "Measure 45° from +X about the upper-right corner arc’s own center. At that midpoint, check model coordinates X = 51.485 mm and Y = 41.485 mm within 0.01 mm.",
+    "spec": {
+      "kind": "plate", "units": "mm", "length": 110, "width": 90, "thickness": 3,
+      "corner_radius": 12, "hole_diameter": 0, "inset_x": 0, "inset_y": 0,
+      "slot_length": 0, "slot_width": 0
+    }
+  },
+  {
+    "id": "P12",
+    "title": "Ribbon Bundle Passage Envelope",
+    "stage": "Interface",
+    "role": "Electronics enclosure designer",
+    "need": "I need to reserve a defined opening for a flat ribbon bundle while keeping the cover's mounting points.",
+    "prompt": "Write the geometric interface for a ribbon bundle passing through a 3 mm cover on a desktop electronics mockup. The slot is an 88 × 20 mm capsule and the nominal bundle envelope is a centered 70 × 12 mm rectangle. Require at least 3.5 mm planar clearance around the envelope. Include a check at the corners and leave bend radius, connector insertion, and retention as unresolved interface items.",
+    "decision": "Retain the capsule and measure its clearance to the full bundle envelope, including the points nearest the rounded ends.",
+    "alternative": "A rectangular opening would increase corner clearance for the same overall extents. It would require a different opening profile and model.",
+    "check": "Overlay the centered 70 × 12 mm rectangle. The shortest distance to the slot wall is 3.917 mm at its four corners, within 0.01 mm in CAD.",
+    "spec": {
+      "kind": "plate", "units": "mm", "length": 132, "width": 58, "thickness": 3,
+      "corner_radius": 4, "hole_diameter": 4, "inset_x": 13, "inset_y": 11,
+      "slot_length": 88, "slot_width": 20
+    }
+  },
+  {
+    "id": "P13",
+    "title": "Corner Trim Artwork Tradeoff",
+    "stage": "Trade study",
+    "role": "Packaging designer",
+    "need": "I need to choose a corner radius for a tabletop packaging insert without losing too much printable area.",
+    "prompt": "Write a two-option geometry trade study for a 160 × 96 × 4 mm packaging insert with no cutouts. Compare the R14 mm outline against square corners while keeping the bounding rectangle fixed. Set a maximum of 175 mm² of lost face area for the rounded option. Explain how to measure the area loss and identify which artwork position questions still need a separate layout review.",
+    "decision": "Carry the R14 mm model forward because the nominal corner trim stays within the proposed area budget.",
+    "alternative": "Square corners would recover the trimmed area. They would change the insert's outline at all four corner contacts.",
+    "check": "Subtract the measured top face area from 15,360 mm². Expect 168.25 mm² of removed corner area within 0.05 mm².",
+    "spec": {
+      "kind": "plate", "units": "mm", "length": 160, "width": 96, "thickness": 4,
+      "corner_radius": 14, "hole_diameter": 0, "inset_x": 0, "inset_y": 0,
+      "slot_length": 0, "slot_width": 0
+    }
+  },
+  {
+    "id": "P14",
+    "title": "Swatch Holder Volume Budget",
+    "stage": "Trade study",
+    "role": "Prototype planner",
+    "need": "I need to choose a swatch holder geometry under a modeled material volume allowance.",
+    "prompt": "Build a decision table for a 120 × 70 × 7 mm ink swatch holder with R8 mm corners and four Ø6 mm holes inset 15 mm on X and 13 mm on Y. Compare a closed center with a 58 × 18 mm inspection slot under an allowance of 52,000 mm³ of finished geometry. Keep stock consumption and material cost separate from the CAD volume criterion.",
+    "decision": "Use the slotted center for the trial since it offers viewing access and meets the finished-volume allowance.",
+    "alternative": "The closed center provides a continuous backing face. Its nominal volume is about 57,624 mm³, above the allowance.",
+    "check": "Read the volume of the slotted candidate in mm³. Expect 50,802.47 mm³ within 1 mm³, below the 52,000 mm³ allowance.",
+    "spec": {
+      "kind": "plate", "units": "mm", "length": 120, "width": 70, "thickness": 7,
+      "corner_radius": 8, "hole_diameter": 6, "inset_x": 15, "inset_y": 13,
+      "slot_length": 58, "slot_width": 18
+    }
+  },
+  {
+    "id": "P15",
+    "title": "Viewing Aperture Area Share",
+    "stage": "Trade study",
+    "role": "Display optics designer",
+    "need": "I need enough nominal viewing area to reveal a sample while retaining a consistent bezel footprint.",
+    "prompt": "Draft a geometry trade study for a 145 × 83 mm tabletop display bezel. Compare an X-aligned 95 × 37 mm capsule with a 95 × 30 mm capsule. Use 25% of the common rectangular envelope as the minimum open area for an initial layout. Describe how the result changes with slot width and leave lighting uniformity and optical finish as separate prototype questions.",
+    "decision": "Carry the 37 mm aperture width into layout review because it clears the 25% opening-area target.",
+    "alternative": "The 30 mm width would leave more bezel material along the sides. The opening would occupy less than a quarter of the envelope.",
+    "check": "Measure the closed slot profile area and divide by the 145 × 83 mm envelope area. Expect 3,221.21 mm² and 26.77% within 0.05 percentage points.",
+    "spec": {
+      "kind": "plate", "units": "mm", "length": 145, "width": 83, "thickness": 3,
+      "corner_radius": 4, "hole_diameter": 0, "inset_x": 0, "inset_y": 0,
+      "slot_length": 95, "slot_width": 37
+    }
+  },
+  {
+    "id": "P16",
+    "title": "Stencil Opening Bridge Margin",
+    "stage": "Trade study",
+    "role": "Stencil designer",
+    "need": "I need more stencil opening length without shrinking the nominal bridge to an adjacent mounting hole below the review target.",
+    "prompt": "Compare 60 mm and 64 mm total slot lengths for a 92 × 44 × 3 mm ink stencil. Keep slot width at 8 mm and four Ø6 mm mounts at insets of 18 mm on X and 14 mm on Y. Use a 1.2 mm minimum nominal bridge between each hole and the slot. Ask for a recommendation based on the closest curved boundaries and record the remaining process questions for the prototype.",
+    "decision": "Select the 60 mm slot because it leaves about 1.25 mm at the nearest curved boundaries.",
+    "alternative": "The 64 mm slot adds 4 mm of coverage. It reduces the hole-to-slot bridge to 1 mm.",
+    "check": "Measure the shortest distance between any bore edge and the slot edge in plan view. Expect 1.246 mm within 0.01 mm. The closest point is on a slot end arc.",
+    "spec": {
+      "kind": "plate", "units": "mm", "length": 92, "width": 44, "thickness": 3,
+      "corner_radius": 2, "hole_diameter": 6, "inset_x": 18, "inset_y": 14,
+      "slot_length": 60, "slot_width": 8
+    }
+  },
+  {
+    "id": "P17",
+    "title": "Proofing Strip Side Rails",
+    "stage": "Trade study",
+    "role": "Print proofing technician",
+    "need": "I need the widest usable window for a color proof while preserving both strips used to locate the mask.",
+    "prompt": "Write a short trade study for a narrow print proofing mask with a 174 × 48 × 2.5 mm body. Compare two 140 mm long centered slots of 36 mm and 40 mm width. The proposed edge support needs a 6 mm nominal rail at both Y sides through the middle of the mask. Identify the width that fits the geometric reservation and specify where to measure the rail.",
+    "decision": "Use the 36 mm slot to preserve the two 6 mm layout rails inside the same outer width.",
+    "alternative": "The 40 mm slot would expose a wider proof. It would reduce the two side rails to 4 mm each.",
+    "check": "Section across Y at X = 0. Expect two 6 mm material spans from Y = −24 to −18 mm and from +18 to +24 mm.",
+    "spec": {
+      "kind": "plate", "units": "mm", "length": 174, "width": 48, "thickness": 2.5,
+      "corner_radius": 7, "hole_diameter": 0, "inset_x": 0, "inset_y": 0,
+      "slot_length": 140, "slot_width": 36
+    }
+  },
+  {
+    "id": "P18",
+    "title": "Locator Bore Edge Reserve",
+    "stage": "Trade study",
+    "role": "Workbench fixture designer",
+    "need": "I need to select a bore size for a locator sample while retaining room for edge markings.",
+    "prompt": "Write a decision brief for choosing Ø8 mm or Ø10 mm locator bores in an 88 × 60 × 8 mm bench layout sample. Each center sits 12 mm from its adjacent nominal edges and the outline uses R3 mm corners. Require an 8 mm minimum nominal strip between each opening and the outer edge for identification marks. Compare the two options and keep pin fit as an open item.",
+    "decision": "Choose the Ø8 mm bores because their edge reserve matches the marking layout requirement.",
+    "alternative": "Ø10 mm bores would admit a larger candidate pin. They would leave only 7 mm between the bore and its nearest straight edge.",
+    "check": "Measure the minimum distance from each bore perimeter to the outside outline. Expect 8 mm for all four bores.",
+    "spec": {
+      "kind": "plate", "units": "mm", "length": 88, "width": 60, "thickness": 8,
+      "corner_radius": 3, "hole_diameter": 8, "inset_x": 12, "inset_y": 12,
+      "slot_length": 0, "slot_width": 0
+    }
+  },
+  {
+    "id": "P19",
+    "title": "Light Mask End Sampling",
+    "stage": "Prototype",
+    "role": "Imaging prototyper",
+    "need": "I need a light mask pilot that checks the narrower viewing span near the ends of a capsule.",
+    "prompt": "Draft a pilot work order for a 106 × 62 × 4 mm light mask with a centered 54 × 18 mm capsule window. A sample marker will be viewed at X = −23 mm and +23 mm, where the usable span along Y must reach 14.5 mm. Specify the CAD section check at both candidate stations and the separate observations to record when comparing images from the pilot.",
+    "decision": "Sample both curved-end stations to check geometry where the slot span has already narrowed from its center width.",
+    "alternative": "Sampling only at X = 0 would simplify the trial. It would miss the narrower aperture used when the marker moves near either end.",
+    "check": "Section at X = −23 mm and +23 mm. Each opening measures 14.967 mm along Y, within 0.01 mm.",
+    "spec": {
+      "kind": "plate", "units": "mm", "length": 106, "width": 62, "thickness": 4,
+      "corner_radius": 3, "hole_diameter": 0, "inset_x": 0, "inset_y": 0,
+      "slot_length": 54, "slot_width": 18
+    }
+  },
+  {
+    "id": "P20",
+    "title": "Diagonal Layout Gauge Trial",
+    "stage": "Prototype",
+    "role": "Fixture technician",
+    "need": "I need a diagonal reference distance for a two-pin layout gauge before trying it on a bench fixture.",
+    "prompt": "Write a prototype setup sheet for a 118 × 86 × 5 mm plate used to trial a two-pin reference gauge. The four Ø5 mm bores have 14 mm X and 13 mm Y edge insets. Use one opposed pair as the reference and require a separate axis spacing check during setup. Define what to record if the diagonal agrees but one axis measurement differs from the layout.",
+    "decision": "Use the diagonal as an independent layout cross-check after confirming the axis pitches of 90 mm and 60 mm.",
+    "alternative": "A diagonal measurement on its own would reduce setup steps. It could accept an incorrect pair of axis pitches with the same diagonal length.",
+    "check": "Measure 90 mm between centers along X and 60 mm along Y. Confirm both diagonals measure 108.167 mm. Use ±0.01 mm for each distance.",
+    "spec": {
+      "kind": "plate", "units": "mm", "length": 118, "width": 86, "thickness": 5,
+      "corner_radius": 3, "hole_diameter": 5, "inset_x": 14, "inset_y": 13,
+      "slot_length": 0, "slot_width": 0
+    }
+  },
+  {
+    "id": "P21",
+    "title": "Small Aperture Imaging Coupon",
+    "stage": "Prototype",
+    "role": "Machine vision prototyper",
+    "need": "I need a simple coupon to explore how a tabletop camera shows a narrow aperture.",
+    "prompt": "Prepare a prototype brief for a 23 × 17 × 1.2 mm coupon carrying a centered 9.5 × 1.5 mm capsule. Keep the coupon free of mounting holes so the imaging trial can focus on one cut boundary. Define how to confirm the two intended end radii in CAD and what image observations to log at the slot ends. Treat camera resolution as an outcome of the trial.",
+    "decision": "Use matching semicircular ends to give the pilot the same nominal shape at each end of the slot.",
+    "alternative": "A wider slot would be easier to resolve in the first trial. It would give less information about how the camera renders the intended 1.5 mm feature.",
+    "check": "Inspect the top slot wire. Expect two semicircular edges of radius 0.75 mm, each spanning 180°, and two straight edges of 8 mm.",
+    "spec": {
+      "kind": "plate", "units": "mm", "length": 23, "width": 17, "thickness": 1.2,
+      "corner_radius": 0.5, "hole_diameter": 0, "inset_x": 0, "inset_y": 0,
+      "slot_length": 9.5, "slot_width": 1.5
+    }
+  },
+  {
+    "id": "P22",
+    "title": "Swatch Tray Orientation Trial",
+    "stage": "Prototype",
+    "role": "Retail display prototyper",
+    "need": "I need a prototype that makes it clear how a small color swatch should be oriented in its tray.",
+    "prompt": "Draft a pilot plan for inserting a 33 × 21 × 2 mm undrilled swatch into a tray with a nominal 34 × 22 mm rectangular clear opening. The swatch has 8 mm outer corner radii so similar-looking ends may confuse users. Use a CAD overlay to confirm fit at the intended orientation and rejection at a quarter-turn. Ask the pilot to record how people identify the correct orientation.",
+    "decision": "Keep the unequal outline lengths as the orientation cue and observe whether a printed alignment mark is needed.",
+    "alternative": "A square swatch would permit either quarter-turn orientation. It would require a different tray opening or reduce the available swatch area.",
+    "check": "Center the plate in a 34 × 22 mm construction rectangle. At 0°, measure a 0.5 mm nominal minimum gap along each straight side. At 90°, the swatch exceeds the available Y span by 11 mm.",
+    "spec": {
+      "kind": "plate", "units": "mm", "length": 33, "width": 21, "thickness": 2,
+      "corner_radius": 8, "hole_diameter": 0, "inset_x": 0, "inset_y": 0,
+      "slot_length": 0, "slot_width": 0
+    }
+  },
+  {
+    "id": "P23",
+    "title": "Drawer Insert Clearance Mockup",
+    "stage": "Prototype",
+    "role": "Workshop organizer",
+    "need": "I need to check a parts drawer insert envelope before building a handling mockup.",
+    "prompt": "Write a prototype plan for a 183.5 × 91.5 × 3.2 mm drawer insert with a center finger slot. The holder's nominal interior is 185 × 94 × 3.5 mm. Register the insert against the bottom plane and center it in XY for the first overlay. Report residual space by axis and ask the handling trial to establish how much extra room is needed for removal.",
+    "decision": "Keep the initial insert centered to expose the nominal clearances before introducing locating offsets or pull features.",
+    "alternative": "An insert referenced to one corner would simplify placement. The opposite sides would carry the full clearance, which could hide a centering error.",
+    "check": "Overlay the two CAD envelopes with their bottom faces coincident and their XY midpoints aligned. Expect 0.75 mm per X end, 1.25 mm per Y side and 0.30 mm above the insert.",
+    "spec": {
+      "kind": "plate", "units": "mm", "length": 183.5, "width": 91.5, "thickness": 3.2,
+      "corner_radius": 1.5, "hole_diameter": 6.4, "inset_x": 12.7, "inset_y": 15.2,
+      "slot_length": 95.5, "slot_width": 17.6
+    }
+  },
+  {
+    "id": "P24",
+    "title": "Geometry Viewer Baseline Artifact",
+    "stage": "Prototype",
+    "role": "CAD tools tester",
+    "need": "I need a reference part for diagnosing geometric readout errors in a prototype CAD viewer.",
+    "prompt": "Draft a smoke-test card for the first geometry viewer prototype. Use an unperforated 125 × 97 × 12 mm plate with sharp corners as the reference. Require one solid, a top face with one boundary and a volume readout in cubic millimetres that agrees with a hand calculation. Describe what capture the tester should save if the displayed scale or volume differs.",
+    "decision": "Start with a plain rectangular solid so the viewer's base measurement path has a simple arithmetic reference.",
+    "alternative": "A perforated artifact would exercise more viewer behavior immediately. It would make the first scale or volume discrepancy harder to isolate.",
+    "check": "Read the volume of the one imported solid and count the top face wires. Expect 145,500 mm³ within 1 mm³ and one boundary wire.",
+    "spec": {
+      "kind": "plate", "units": "mm", "length": 125, "width": 97, "thickness": 12,
+      "corner_radius": 0, "hole_diameter": 0, "inset_x": 0, "inset_y": 0,
+      "slot_length": 0, "slot_width": 0
+    }
+  },
+  {
+    "id": "P25",
+    "title": "Panel Cut Area Audit",
+    "stage": "Verification",
+    "role": "CAD verification engineer",
+    "need": "I need to verify that the model and aperture area schedule for a small sample panel agree.",
+    "prompt": "Write a verification row for the internal cut area of a 136 × 80 × 7 mm sample display panel. The modeled openings are four Ø6 mm through holes and one 65 × 22 mm capsule. Use a mid-thickness section to compare the sum of the openings to the area schedule. Specify which boundaries to include and what discrepancy should send the model back for review.",
+    "decision": "Audit the five internal voids in a single section so mounting bores and the viewing opening contribute to the same geometric total.",
+    "alternative": "Auditing the slot alone would check the viewing aperture. It would leave the bore contribution and omitted-hole errors outside the area comparison.",
+    "check": "Section at Z = 3.5 mm. Sum the areas inside the five internal contours only. Expect 1,439.23 mm² within 0.05 mm².",
+    "spec": {
+      "kind": "plate", "units": "mm", "length": 136, "width": 80, "thickness": 7,
+      "corner_radius": 7, "hole_diameter": 6, "inset_x": 14, "inset_y": 14,
+      "slot_length": 65, "slot_width": 22
+    }
+  },
+  {
+    "id": "P26",
+    "title": "Slider Plate Volume Centroid",
+    "stage": "Verification",
+    "role": "Geometry verification analyst",
+    "need": "I need to confirm the placement of an adjustable display slider before mating it to a center-referenced assembly.",
+    "prompt": "Write a verification checklist for the nominal centroid of a 112 × 76 × 8 mm display slider plate. Its four Ø5 mm holes form a symmetric rectangular pattern and a 52 × 13 mm capsule lies on the X datum through the middle. Check the imported geometry against its intended XY plane and treat a center-of-volume offset as a reason to inspect the entire cut layout.",
+    "decision": "Record the volume centroid as a placement and symmetry check alongside the drawing dimensions.",
+    "alternative": "Checking the envelope midpoint alone would be quicker. An offset opening could leave the envelope unchanged while moving the centroid.",
+    "check": "Measure the volume centroid of the imported solid relative to the plate datum. Expect X = 0 mm, Y = 0 mm and Z = 4 mm, each within 0.01 mm.",
+    "spec": {
+      "kind": "plate", "units": "mm", "length": 112, "width": 76, "thickness": 8,
+      "corner_radius": 6, "hole_diameter": 5, "inset_x": 15, "inset_y": 13,
+      "slot_length": 52, "slot_width": 13
+    }
+  },
+  {
+    "id": "P27",
+    "title": "Assembly Support Plane Check",
+    "stage": "Verification",
+    "role": "Assembly CAD specialist",
+    "need": "I need to catch a vertical datum error before placing a demo plate on a shared CAD support plane.",
+    "prompt": "Specify a placement regression check for an 84 × 58 × 7.5 mm demo plate with a 45 × 14 mm central slot. The underside should coincide with the world Z = 0 mm support plane and the material should extend toward positive Z. Include checks of both broad faces in the import coordinate system. State how the reviewer should classify a centered-height import that has the correct thickness.",
+    "decision": "Require an explicit bottom-plane check so parts of the correct thickness still fail when vertically offset.",
+    "alternative": "A thickness check alone would be portable across viewers. It would also pass a model extruded symmetrically about Z = 0 mm.",
+    "check": "Read the world-coordinate Z values on the two broad faces. The underside is at 0 mm and the top at 7.5 mm within 0.01 mm.",
+    "spec": {
+      "kind": "plate", "units": "mm", "length": 84, "width": 58, "thickness": 7.5,
+      "corner_radius": 5, "hole_diameter": 0, "inset_x": 0, "inset_y": 0,
+      "slot_length": 45, "slot_width": 14
+    }
+  },
+  {
+    "id": "P28",
+    "title": "Through Bore Section Comparison",
+    "stage": "Verification",
+    "role": "Dimensional reviewer",
+    "need": "I need a CAD check that distinguishes continuous through bores from near-face recesses in a layout plate.",
+    "prompt": "Write a verification procedure for a 138 × 92 × 10 mm alignment plate with four nominal Ø7 mm holes running along Z. Compare contours near each end of each bore and confirm the cylindrical surface connects to both broad faces. Require matching diameters through the solid and describe how the reviewer should report a taper, blocked opening, or extra step.",
+    "decision": "Check two internal sections and the bore surfaces so the review covers size at depth and axial continuity.",
+    "alternative": "Measuring only the entry circles would be faster. A blind recess or a diameter change could pass that check.",
+    "check": "At Z = 0.5 mm and 9.5 mm, find four Ø7 mm internal contours within 0.01 mm. Each matching cylindrical wall runs from Z = 0 to 10 mm.",
+    "spec": {
+      "kind": "plate", "units": "mm", "length": 138, "width": 92, "thickness": 10,
+      "corner_radius": 4, "hole_diameter": 7, "inset_x": 19, "inset_y": 16,
+      "slot_length": 0, "slot_width": 0
+    }
+  },
+  {
+    "id": "P29",
+    "title": "Short Edge Topology Review",
+    "stage": "Verification",
+    "role": "CAD interoperability tester",
+    "need": "I need to know whether a nearly capsule-shaped blank retains its short straight faces after STEP import.",
+    "prompt": "Prepare an exchange-file regression case for a 96 × 35 × 4 mm undrilled blank with R17 mm corners. The design retains a short straight land at each X end. Specify which edges to inspect after STEP import and describe how to record a result when a viewer makes either land visually indistinguishable from the adjacent arcs. Use edge geometry for the acceptance decision.",
+    "decision": "Keep R17 mm and retain both 1 mm short lands as explicit edge features in the exchange check.",
+    "alternative": "A full capsule at R17.5 mm would eliminate both short straight lands. That profile falls outside the 1 mm straight-edge limit of the rounded-rectangle model.",
+    "check": "Inspect the outer top wire. Expect four circular arcs and four line segments, with the two segments at X = ±48 mm each measuring 1 mm.",
+    "spec": {
+      "kind": "plate", "units": "mm", "length": 96, "width": 35, "thickness": 4,
+      "corner_radius": 17, "hole_diameter": 0, "inset_x": 0, "inset_y": 0,
+      "slot_length": 0, "slot_width": 0
+    }
+  },
+  {
+    "id": "P30",
+    "title": "Adjacent Bore Web Boundary",
+    "stage": "Verification",
+    "role": "Geometry acceptance tester",
+    "need": "I need a compact reference part that exercises the lower nominal separation limit between through bores.",
+    "prompt": "Write a boundary verification case for a 41 × 27 × 1 mm layout coupon. Four Ø4 mm bores share X insets of 18.25 mm and Y insets of 5 mm, around a 15 × 8 mm capsule. Confirm that the tightest nominal bore web is 0.5 mm and that each opening remains independently traceable at mid-thickness. Keep fabrication capability outside this CAD test.",
+    "decision": "Use the 0.5 mm web as a geometry boundary test, with both close bore pairs represented in one model.",
+    "alternative": "A wider web would be easier to see in an overview. It would leave the intended separation boundary untested.",
+    "check": "At Z = 0.5 mm, measure along X between the two bore edges in each row of fixed Y. Expect 0.5 mm for both webs and five disjoint interior contours in the section.",
+    "spec": {
+      "kind": "plate", "units": "mm", "length": 41, "width": 27, "thickness": 1,
+      "corner_radius": 1, "hole_diameter": 4, "inset_x": 18.25, "inset_y": 5,
+      "slot_length": 15, "slot_width": 8
+    }
+  },
+  {
+    "id": "P31",
+    "title": "Annotation Window Width Revision",
+    "stage": "Change",
+    "role": "Document imaging designer",
+    "need": "I need to expose more of a trial annotation strip without changing the footprint of its mask.",
+    "prompt": "Write a change request for a 190 × 105 × 5 mm annotation mask. Increase the centered capsule width from 24 mm to 28 mm and retain its 126 mm length. Preserve both side bands at a nominal 38 mm or more. Identify the dimensional callouts to revise and state how to confirm the updated cut on the CAD model before replacing the prior drawing.",
+    "decision": "Widen the slot by 4 mm while preserving the envelope and retaining the proposed side-band allowance.",
+    "alternative": "Increasing the outside width as well would preserve the original side bands. It would change the mask footprint shared with the image stand.",
+    "check": "At X = 0, the opening extends to Y = ±14 mm and each side band measures 38.5 mm. Each band was 40.5 mm with the prior nominal slot width.",
+    "spec": {
+      "kind": "plate", "units": "mm", "length": 190, "width": 105, "thickness": 5,
+      "corner_radius": 3, "hole_diameter": 0, "inset_x": 0, "inset_y": 0,
+      "slot_length": 126, "slot_width": 28
+    }
+  },
+  {
+    "id": "P32",
+    "title": "Sample Insert Radius Update",
+    "stage": "Change",
+    "role": "Mechanical revision owner",
+    "need": "I need a sample insert to follow a revised pocket corner while retaining its existing mounting pattern.",
+    "prompt": "Draft the revision impact note for increasing the outside corner radius from 4 mm to 8 mm on a 156 × 100 × 5 mm sample insert. Preserve all four Ø5 mm through holes with X and Y edge insets of 17 mm and 14 mm. Quantify the change in top face area and identify which hole table and outline dimensions the reviewer must compare against the prior drawing.",
+    "decision": "Change the corner profile only so the mounting interface and envelope remain available to the existing pocket layout.",
+    "alternative": "Moving the bores inward too would create additional room between the holes and corners. It would also change the mating pattern.",
+    "check": "Measure the revised top face area. Expect 15,466.52 mm² within 0.05 mm², a 41.20 mm² decrease from the same envelope and bores with R4 mm corners.",
+    "spec": {
+      "kind": "plate", "units": "mm", "length": 156, "width": 100, "thickness": 5,
+      "corner_radius": 8, "hole_diameter": 5, "inset_x": 17, "inset_y": 14,
+      "slot_length": 0, "slot_width": 0
+    }
+  },
+  {
+    "id": "P33",
+    "title": "Artwork Margin Hole Relocation",
+    "stage": "Change",
+    "role": "Display revision coordinator",
+    "need": "I need to move two mounting rows inward so edge bands are available for printed graphics.",
+    "prompt": "Create a redline summary for moving the four Ø5 mm holes on an existing 132 × 86 × 3 mm display faceplate. Revise the Y inset from 12 mm to 18 mm while retaining the 15 mm X inset. Require a same-orientation overlay of the old and new hole tables. Identify the change needed in the mating component and where graphics staff can verify the nominal free band.",
+    "decision": "Move both rows inward by 6 mm to reserve additional face width along the upper and lower edges.",
+    "alternative": "Keeping the original pattern would avoid revising the mating component. The free band to each hole edge would remain 9.5 mm wide.",
+    "check": "Measure X pitch of 102 mm and Y pitch of 50 mm. The shortest distance from a bore edge to its adjacent Y boundary is 15.5 mm.",
+    "spec": {
+      "kind": "plate", "units": "mm", "length": 132, "width": 86, "thickness": 3,
+      "corner_radius": 4, "hole_diameter": 5, "inset_x": 15, "inset_y": 18,
+      "slot_length": 0, "slot_width": 0
+    }
+  },
+  {
+    "id": "P34",
+    "title": "Solid Face Artwork Revision",
+    "stage": "Change",
+    "role": "Exhibit graphics engineer",
+    "need": "I need to retire an old viewing cut while reusing the mounting geometry on an exhibit face.",
+    "prompt": "Write a revision record for closing the 64 × 20 mm centered aperture on a 104 × 66 × 4 mm exhibit faceplate with R3 mm corners. The four Ø4 mm bores inset 10 mm on each axis remain required. Identify the obsolete slot references to retire, and define checks for the restored continuous center area and increased solid volume before the revised artwork layout is approved.",
+    "decision": "Remove the slot and reuse the four-hole pattern so artwork can occupy the center without changing the mounting layout.",
+    "alternative": "An overlay could hide the opening on the original plate. It would add a separate piece and leave the underlying aperture and interface stack in place.",
+    "check": "Confirm the top face has four interior wires and none at the center. Expect a volume of 27,224.04 mm³ within 1 mm³, up 4,776.64 mm³ from the prior slot geometry.",
+    "spec": {
+      "kind": "plate", "units": "mm", "length": 104, "width": 66, "thickness": 4,
+      "corner_radius": 3, "hole_diameter": 4, "inset_x": 10, "inset_y": 10,
+      "slot_length": 0, "slot_width": 0
+    }
+  },
+  {
+    "id": "P35",
+    "title": "Camera Setup Height Revision",
+    "stage": "Change",
+    "role": "Bench setup designer",
+    "need": "I need to raise the top face of a camera setup plate while leaving the plan view layout intact.",
+    "prompt": "Draft a change-impact brief for a 116 × 69 mm camera setup plate that becomes 6.25 mm thick in place of 4.5 mm. Keep R5 mm corners, a 42 × 10 mm slot and four Ø6 mm bores at X and Y insets of 13 mm and 12 mm. Identify the changed interface dimensions. Require an XY overlay as well as a reference-volume check so that relocating a hole cannot pass undetected.",
+    "decision": "Update thickness with the underside still registered at Z = 0 mm, which moves the contact face up by 1.75 mm.",
+    "alternative": "A separate spacer would raise the original plate while leaving its drawing untouched. It would add a part and another mating interface to the setup.",
+    "check": "Register both models at the same XY origin. Overlay the outline, centered slot and four bore centers at (±45, ±22.5) mm. They must coincide. Measure Z = 0 at the base and 6.25 mm on top. Volume rises from 33,619.06 to 46,693.14 mm³ within 1 mm³.",
+    "spec": {
+      "kind": "plate", "units": "mm", "length": 116, "width": 69, "thickness": 6.25,
+      "corner_radius": 5, "hole_diameter": 6, "inset_x": 13, "inset_y": 12,
+      "slot_length": 42, "slot_width": 10
+    }
+  },
+  {
+    "id": "P36",
+    "title": "Demonstrator Plate Drawing Handoff",
+    "stage": "Handoff",
+    "role": "Drawing release coordinator",
+    "need": "I need a concise drawing note for a benchtop demonstrator plate whose edge room matters to the layout team.",
+    "prompt": "Write a handoff checklist for the drafter of a 152 × 96 × 5 mm benchtop demonstrator plate with R6 mm corners. The pattern uses four Ø6.5 mm through bores inset 17 mm on X and 14 mm on Y. Include the top-view annotations, through-feature callouts and a check of nominal material between the bores and both adjacent edges. Identify the information the reviewer should trace back to the CAD model.",
+    "decision": "Publish both inset directions and the derived edge margins so the drawing communicates the hole pattern and the available perimeter area.",
+    "alternative": "Providing only the hole center pitch would locate the bores relative to each other. It would leave their distance from the outline dependent on a separate centering note.",
+    "check": "For each corner bore, measure the normal distances from its edge to both adjacent straight outside edges. Expect 13.75 mm on X and 10.75 mm on Y.",
+    "spec": {
+      "kind": "plate", "units": "mm", "length": 152, "width": 96, "thickness": 5,
+      "corner_radius": 6, "hole_diameter": 6.5, "inset_x": 17, "inset_y": 14,
+      "slot_length": 0, "slot_width": 0
+    }
+  },
+  {
+    "id": "P37",
+    "title": "Mask Face Area Exchange",
+    "stage": "Handoff",
+    "role": "CAD data coordinator",
+    "need": "I need a repeatable area check for a decorative mask shared with a team using a different model viewer.",
+    "prompt": "Draft an exchange note for a square-cornered 134 × 72 × 2.75 mm decorative mask with an 88 × 24 mm capsule opening. List the STEP file and a top-view drawing among the handoff items. Record the net top-face area in square millimetres as a recipient-side scale and omission check. Specify which face to select and how the recipient records a disagreement.",
+    "decision": "Include exact top-face area as a single reference that accounts for both the envelope and the central opening.",
+    "alternative": "Sending a preview image would help with orientation. It would give the recipient no reliable way to measure the net face area.",
+    "check": "Measure the net material area of the upper planar face in the imported STEP. Expect 7,659.61 mm² within 0.1 mm².",
+    "spec": {
+      "kind": "plate", "units": "mm", "length": 134, "width": 72, "thickness": 2.75,
+      "corner_radius": 0, "hole_diameter": 0, "inset_x": 0, "inset_y": 0,
+      "slot_length": 88, "slot_width": 24
+    }
+  },
+  {
+    "id": "P38",
+    "title": "Capsule Slot Parameter Handoff",
+    "stage": "Handoff",
+    "role": "Mechanical data librarian",
+    "need": "I need the same slot dimensions to survive transfer between a CAD model and a template request form.",
+    "prompt": "Write a parameter dictionary and one receiving check for a template with a 164 × 93 × 5 mm carrier and an 87 × 19 mm centered capsule. The request form accepts total end-to-end length. Show how that value gives the distance between arc centers and the cap radius. Include an example of the dimensional error created by entering the 87 mm value as the arc-center separation.",
+    "decision": "Publish total length, center separation and radius together so the receiving team can map either capsule input convention.",
+    "alternative": "Publishing only the total slot length would make the note shorter. If entered as center separation, 87 mm would produce a 106 mm aperture at the stated width.",
+    "check": "Measure the opening along X and locate both cap centers in plan. Expect 87 mm overall, centers at X = ±34 mm and a 9.5 mm cap radius.",
+    "spec": {
+      "kind": "plate", "units": "mm", "length": 164, "width": 93, "thickness": 5,
+      "corner_radius": 6, "hole_diameter": 5, "inset_x": 16, "inset_y": 15,
+      "slot_length": 87, "slot_width": 19
+    }
+  },
+  {
+    "id": "P39",
+    "title": "Edge Masking Length Handoff",
+    "stage": "Handoff",
+    "role": "Finishing documentation specialist",
+    "need": "I need to communicate the nominal masking run around a rounded presentation blank.",
+    "prompt": "Write a finishing geometry sheet for an undrilled 214.4 × 98.6 × 3.75 mm blank with four R9.5 mm corners. The recipient needs the nominal traverse length for one pass around the top perimeter. Give them a drawing cue for the measured boundary and a model-based check of its length. Record overlap and any allowance for handling as separate values to be established by the finishing team.",
+    "decision": "Provide the length of the actual rounded boundary as the geometric input to the masking estimate.",
+    "alternative": "Using the rectangular envelope would be easy to calculate. It would give 626 mm, an overestimate of about 16.31 mm for one pass.",
+    "check": "Sum the four straight edges and four quarter arcs of the top perimeter wire. Expect 609.69 mm within 0.02 mm.",
+    "spec": {
+      "kind": "plate", "units": "mm", "length": 214.4, "width": 98.6, "thickness": 3.75,
+      "corner_radius": 9.5, "hole_diameter": 0, "inset_x": 0, "inset_y": 0,
+      "slot_length": 0, "slot_width": 0
+    }
+  },
+  {
+    "id": "P40",
+    "title": "Display Insert Center Section",
+    "stage": "Handoff",
+    "role": "Technical illustrator",
+    "need": "I need the cross-section drawing of a display insert to represent both end bridges around the viewing slot.",
+    "prompt": "Prepare a drawing handoff for a 206 × 123 × 4.5 mm display insert with a 148 × 41 mm capsule centered along X. Add an XZ section through Y = 0 to show the two material bridges and the opening between them. Give the illustrator a measurement reference for what is visible in that plane and explain how to distinguish it from the nearby off-plane mounting bores.",
+    "decision": "Use a true center section so the two end bridges and the full end-to-end slot length are explicit in a single view.",
+    "alternative": "An offset section through the mounting bores would show the mounting geometry directly. At that Y position it would miss the slot entirely.",
+    "check": "At Y = 0, the section contains two separate 29 × 4.5 mm material rectangles. Their combined area is 261 mm², and the clear X span is 148 mm.",
+    "spec": {
+      "kind": "plate", "units": "mm", "length": 206, "width": 123, "thickness": 4.5,
+      "corner_radius": 5, "hole_diameter": 5.5, "inset_x": 16, "inset_y": 21,
+      "slot_length": 148, "slot_width": 41
+    }
+  }
+]

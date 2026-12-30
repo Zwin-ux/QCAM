@@ -1,0 +1,36 @@
+{
+  "$schema": "https://agent-plugins.org/schemas/1.0.0/plugin.schema.json",
+  "name": "qcam",
+  "version": "0.1.0",
+  "description": "Review QCAM feature counts, explain coverage gaps and compare virtual program results.",
+  "author": {
+    "name": "QCAM contributors"
+  },
+  "license": "MIT",
+  "keywords": [
+    "cad",
+    "cam",
+    "virtual-mill",
+    "design-review"
+  ],
+  "extensions": {
+    "com.openai": {
+      "interface": {
+        "displayName": "QCAM",
+        "shortDescription": "Review a part, CAM coverage or a virtual mill program",
+        "longDescription": "Read the counts you explicitly share in QCAM. Find the first opening without full coverage or compare the original and working paths. No source files or program text are needed.",
+        "developerName": "QCAM contributors",
+        "category": "Productivity",
+        "capabilities": [
+          "Read"
+        ],
+        "defaultPrompt": [
+          "What should I check first in my shared QCAM review?",
+          "Where did my virtual program stop?",
+          "Compare these two QCAM summaries."
+        ],
+        "brandColor": "#103CF2"
+      }
+    }
+  }
+}

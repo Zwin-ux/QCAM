@@ -1,0 +1,231 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; style-src 'unsafe-inline'; script-src 'unsafe-inline'; base-uri 'none'; form-action 'none'">
+<title>QCAM review</title>
+<style>
+*{box-sizing:border-box}
+:root{color-scheme:light;--paper:#fff;--ink:#18202b;--dim:#505e70;--line:#d8dfe8;--fill:#f3f6fb;
+ --accent:#143cc5;--amber:#904908;--done:#006b66;--mark:#103cf2;--warm:#b9600c;--warn:#aa3926}
+:root[data-theme="dark"]{color-scheme:dark;--paper:#191e26;--ink:#f3f6fd;--dim:#bbc7d8;--line:#404955;
+ --fill:#212a36;--accent:#a4bbff;--amber:#ffc389;--done:#60e4ce;--mark:#8baaff;--warm:#ffb65a;--warn:#ff9a84}
+body{margin:0;font:14px/1.42 system-ui,sans-serif;color:var(--ink);background:var(--paper);overflow-wrap:anywhere}
+article{padding:clamp(12px,3vw,22px);border-radius:14px;border:1px solid var(--line)}
+header,.brand{display:flex;align-items:center;gap:7px}
+header{justify-content:space-between;flex-wrap:wrap}
+.brand{font-weight:780;font-size:15px;letter-spacing:.06em}
+#mode{color:var(--dim);font-size:13px;font-weight:600}
+h1{font-size:clamp(21px,4.5vw,28px);line-height:1.16;letter-spacing:-.035em;margin:19px 0 7px;font-weight:670}
+p{margin:5px 0 0;color:var(--dim)}
+#note{font-weight:570;color:var(--accent)}
+#note.issue{color:var(--amber)}
+#data{font-variant-numeric:tabular-nums}
+table{margin-top:12px;border-collapse:collapse;width:100%;table-layout:fixed}
+caption{text-align:left;font-weight:650;padding:5px 0}
+th,td{text-align:right;font-size:13px;padding:6px 0;border-bottom:1px solid var(--line);vertical-align:top}
+th:first-child{text-align:left;font-weight:490;color:var(--dim);width:42%;padding-right:6px}
+td{font-weight:620;padding-left:5px}
+.meter{display:flex;gap:2px;height:9px;border-radius:3px;overflow:hidden;margin-top:16px}
+.meter span,.key{background:var(--segment);min-width:2px}
+.key{width:9px;height:9px;display:inline-block;border-radius:2px;margin-right:7px}
+details{margin-top:12px}
+summary{width:fit-content;cursor:pointer;color:var(--accent);font-weight:610;padding:6px 0}
+summary:focus-visible{outline:2px solid currentColor;outline-offset:3px}
+details p{background:var(--fill);padding:12px;border-radius:6px;color:var(--ink)}
+footer{margin-top:8px;color:var(--dim);font-size:12px}
+[hidden]{display:none}
+@media(min-width:810px){
+ #data:has(table + table){display:grid;grid-template-columns:1fr 1fr;gap:24px}
+ #data:has(table + table) table{align-self:start}
+}
+@media(max-width:345px){th,td{font-size:12px}th:first-child{width:38%}.key{margin-right:4px}}
+@media(forced-colors:active){.meter,.key{display:none}}
+</style>
+</head>
+<body>
+<article>
+<header>
+<div class="brand"><svg aria-hidden="true" width="23" height="23" viewBox="0 0 100 100">
+<path fill="currentColor" fill-rule="evenodd" d="M30 4H68L94 30V68L68 94H30L4 68V30ZM38 23H60L75 38V60L60 75H38L23 60V38Z"/>
+<path fill="var(--paper)" d="M51 65L66 51L100 86L85 100Z"/><path fill="var(--mark)" d="M55 66L66 55L96 85L85 96Z"/></svg>QCAM</div>
+<span id="mode">Review</span>
+</header>
+<div id="main" aria-live="polite" aria-atomic="true">
+<h1 id="headline">Waiting for a review</h1>
+<p id="note">In QCAM, choose Code → Share review.</p>
+<div id="data"></div>
+</div>
+<details hidden><summary>Where to look in QCAM</summary><p id="next"></p></details>
+<footer>Only the shared summary is shown. No machine or production assessment.</footer>
+</article>
+<script>
+"use strict";
+/* QCAM_SUMMARY_SCHEMA */
+(() => {
+  const byId = (id) => document.getElementById(id);
+  const data = byId("data"), details = document.querySelector("details");
+  function element(tag, value) {
+    const item = document.createElement(tag);
+    if (value != null) item.textContent = String(value);
+    return item;
+  }
+  const countText = (n, single, plural = single + "s") => n.toLocaleString("en-US") + " " + (n===1 ? single : plural);
+  function reset(title, note) {
+    byId("mode").textContent = "Review";
+    byId("headline").textContent = title;
+    byId("note").textContent = note;
+    byId("note").className = "";
+    byId("next").textContent = "";
+    data.replaceChildren();
+    details.open = false;
+    details.hidden = true;
+  }
+  function table(headers, rows, name) {
+    const view = element("table");
+    if (name) view.append(element("caption", name));
+    if (headers) {
+      const top = view.createTHead().insertRow();
+      for (const text of headers) {
+        const th = element("th", text);
+        th.scope = "col";
+        top.append(th);
+      }
+    }
+    const body = view.createTBody();
+    for (const [label, values, color] of rows) {
+      const row = body.insertRow();
+      const field = element("th", label);
+      field.scope = "row";
+      if (color) {
+        const key = element("span");
+        key.className = "key";
+        key.style.setProperty("--segment","var(--"+color+")");
+        field.prepend(key);
+      }
+      row.append(field);
+      for (const v of values) row.append(element("td",typeof v==="number" ? v.toLocaleString("en-US") : v));
+    }
+    data.append(view);
+  }
+  function meter(summary, items) {
+    const track = element("div");
+    track.className = "meter";
+    track.setAttribute("aria-hidden","true");
+    for (const [key,,color] of items) if (summary[key] > 0) {
+      const segment = element("span");
+      segment.style.flexGrow = String(summary[key]);
+      segment.style.setProperty("--segment","var(--"+color+")");
+      track.append(segment);
+    }
+    if (track.children.length) data.append(track);
+  }
+  const endText = s => s.ended ? "Seen" : (s.blocker ? "Unassessed" : "Missing");
+  const blockText = s => s.blocker ? ("Line "+s.blocker.line+" · "+s.blocker.code.replaceAll("_"," ")) : "None";
+  function render(result) {
+    const value = result?.structuredContent;
+    const compare = value && Object.hasOwn(value,"before");
+    const after = compare ? value.after : value?.summary;
+    if (result?.isError || !validSummary(after) || Object.keys(value).length !== (compare ? 2 : 1) ||
+        (compare && (!validSummary(value.before) || value.before.kind!==after.kind))) {
+      reset("Review unavailable", "Check the shared summary in QCAM and try again.");
+      return;
+    }
+    reset("","");
+    const all = compare ? [value.before,after] : [after];
+    const names = {design:"Design",cam:"CAM",mill:"Virtual Mill"};
+    byId("mode").textContent = names[after.kind]+(compare ? " · Comparison" : " · Summary");
+    let title, note, tip, issue = false;
+    if (after.kind==="mill") {
+      const work = after.working;
+      issue = !!(work.blocker || !work.ended || work.warnings || work.unassessed_lines);
+      title = work.blocker ? "Working copy stopped at line "+work.blocker.line
+        : countText(work.motions,"motion")+" in the working copy";
+      note = [countText(work.warnings,"warning"),countText(work.unassessed_lines,"unassessed line")].join(" · ");
+      if (!work.ended && !work.blocker) note += " · End marker missing";
+      for (const [i, side] of all.entries()) {
+        const runs = [side.original, side.working];
+        const rows = [["Blocker",blockText],["Lines",s=>s.lines],["Last assessed",s=>s.last_line],
+          ["Events",s=>s.events],["Motions",s=>s.motions],["Warnings",s=>s.warnings],
+          ["Unassessed lines",s=>s.unassessed_lines],["End marker",endText]];
+        table(["Program","Original","Working"],rows.map(([key,read])=>[key,runs.map(read)]),
+              compare ? ["Before","After"][i] : "");
+      }
+      tip = "Open Program at the reported line or inspect Path review. Events include state changes. "
+        + "The summary leaves the source text, stock, setup and controller behavior unassessed.";
+    } else {
+      const cam = after.kind==="cam";
+      const items = cam
+        ? [["full","Full","done"],["partial","Partial","warm"],["unresolved","Unresolved","warn"],["unsupported","Unsupported","dim"]]
+        : [["through_holes","Through holes","mark"],["blind_holes","Blind holes","done"],["slots","Slots","warm"],["other_features","Other features","dim"]];
+      if (cam) {
+        title = after.features ? after.full+" of "+countText(after.features,"opening")+" fully covered" : "No openings assessed";
+        issue = Boolean(after.first_issue || !after.features);
+        note = after.first_issue ? "Inspect feature "+after.first_issue+" · "+after.first_status
+          : countText(after.unclassified_faces,"unclassified face")+" outside the opening study";
+        tip = "Open CAM and filter the coverage list. Choose Show feature to check the result on the part. "
+          + "Coverage applies to nominal openings only. Other faces and physical clearance remain unassessed.";
+      } else {
+        title = countText(after.features,"recognized feature");
+        note = countText(after.faces,"face")+" on the primary solid";
+        tip = "Open the Review brief in Design. Inspect recognized groups or browse individual faces. "
+          + "These counts do not establish dimensions, material or machinability.";
+      }
+      const rows = items.map(([k,label,color])=>[label,all.map(s=>s[k]),color]);
+      if (compare) rows.unshift(["Features",all.map(s=>s.features)]);
+      if (cam) {
+        rows.push(["Unclassified faces",all.map(s=>s.unclassified_faces)]);
+        if (compare) rows.push(["First issue",all.map(s=>s.first_issue ? s.first_issue+" · "+s.first_status : "None")]);
+      } else if (compare) rows.push(["Faces",all.map(s=>s.faces)]);
+      if (!compare) meter(after,items);
+      table(compare ? ["Measure","Before","After"] : null, rows);
+    }
+    byId("headline").textContent = (compare ? "After · " : "")+title;
+    byId("note").textContent = note;
+    byId("note").classList.toggle("issue",issue);
+    byId("next").textContent = tip+(compare ? " Check both sources in QCAM before attributing a difference to a revision." : "");
+    details.hidden = false;
+  }
+  if (window.parent===window) return;
+  const version="2026-01-26";
+  let origin, ready=false, closed=false, height=0;
+  const send = (message) => parent.postMessage({jsonrpc:"2.0",...message},origin && origin!=="null" ? origin : "*");
+  function theme(params) {
+    if (params?.theme==="dark" || params?.theme==="light") document.documentElement.dataset.theme=params.theme;
+  }
+  const observer = new ResizeObserver(() => {
+    const value = Math.ceil(document.body.getBoundingClientRect().height);
+    if (ready && !closed && value!==height && value>0) {
+      height=value;
+      send({method:"ui/notifications/size-changed",params:{height}});
+    }
+  });
+  window.addEventListener("message",(event)=>{
+    const msg=event.data;
+    if (closed || event.source!==parent || msg?.jsonrpc!=="2.0") return;
+    if (!ready) {
+      if (msg.id!==1 || msg.method || msg.result?.protocolVersion!==version) return;
+      ready=true;
+      origin=event.origin;
+      theme(msg.result.hostContext);
+      send({method:"ui/notifications/initialized",params:{}});
+      observer.observe(document.body);
+      return;
+    }
+    if (event.origin!==origin) return;
+    if (msg.method==="ui/resource-teardown") {
+      closed=true;
+      observer.disconnect();
+      reset("Review closed","");
+      if (typeof msg.id==="number" || typeof msg.id==="string") send({id:msg.id,result:{}});
+    } else if (msg.method==="ui/notifications/tool-result") render(msg.params);
+    else if (msg.method==="ui/notifications/tool-cancelled") reset("Review canceled","No new result received.");
+    else if (msg.method==="ui/notifications/tool-input") reset("Reading summary…","Waiting for the result.");
+    else if (msg.method==="ui/notifications/host-context-changed") theme(msg.params);
+  });
+  send({id:1,method:"ui/initialize",params:{protocolVersion:version,appInfo:{name:"qcam-review",version:"0.1.0"},appCapabilities:{}}});
+})();
+</script>
+</body>
+</html>

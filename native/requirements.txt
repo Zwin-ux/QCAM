@@ -1,0 +1,3 @@
+# GUI environment, tested on CPython 3.12.16 (macOS arm64)
+PySide6-Essentials==6.12.1
+shiboken6==6.12.1

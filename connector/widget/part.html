@@ -1,0 +1,103 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="color-scheme" content="light dark">
+<title>QCAM Create · Interactive part</title>
+<style><!-- part.css --></style>
+</head>
+<body>
+<main id="card" aria-busy="true">
+  <div id="loading" role="status"><span class="spinner"></span><span id="notice">Preparing the 3D view…</span></div>
+  <section id="work" aria-label="Model and dimensions" hidden>
+    <header>
+      <div class="identity">
+        <h1><span id="title">Part</span><small id="example" hidden></small></h1>
+        <p id="size"></p>
+      </div>
+      <div class="exports">
+        <button class="action" type="button" id="export" aria-expanded="false" aria-controls="files">
+          <svg viewBox="0 0 20 20" aria-hidden="true"><path d="M10 2v10m-4-4 4 4 4-4M3 12v4a1 1 0 0 0 1 1h12a1 1 0 0 0 1-1v-4"/></svg>Save
+          <svg class="tiny" viewBox="0 0 16 16" aria-hidden="true"><path d="m4 6 4 4 4-4"/></svg>
+        </button>
+        <div id="files" hidden>
+          <button type="button" data-file="stl">STL <span>Mesh in mm</span></button>
+          <button type="button" data-file="zip">ZIP <span>All five files</span></button>
+          <p>STL, OpenSCAD, dimensions, checks and PNG</p>
+        </div>
+      </div>
+    </header>
+    <div class="stage">
+      <nav aria-label="View direction">
+        <button type="button" data-view="iso" aria-pressed="true">Iso</button>
+        <button type="button" data-view="top" aria-pressed="false">Top</button>
+        <button type="button" data-view="front" aria-pressed="false">Front</button>
+        <button type="button" data-view="right" aria-pressed="false">Right</button>
+      </nav>
+      <button type="button" id="expand" class="square" aria-label="Full screen" title="Full screen" hidden>
+        <svg viewBox="0 0 20 20" aria-hidden="true"><path d="M3 8V3h5m4 0h5v5M3 12v5h5m4 0h5v-5"/></svg>
+      </button>
+      <canvas id="model" role="img" aria-label="Interactive 3D part" aria-describedby="guide" tabindex="0"></canvas>
+      <svg id="dimension-guide" role="img" hidden></svg>
+      <span id="ruler-note" hidden></span>
+      <svg viewBox="-39 -39 78 78" id="axes" aria-hidden="true"></svg>
+      <span id="guide" class="sr">Drag or use arrow keys to orbit. Plus and minus zoom. Home fits. Keys 1 to 4 set views.</span>
+      <span id="hint">Drag to orbit</span>
+      <div class="viewtools" role="group" aria-label="View controls">
+        <button type="button" id="ruler" class="square" aria-pressed="false" aria-label="Show dimension guide" title="Show dimension guide">
+          <svg viewBox="0 0 20 20" aria-hidden="true"><path d="M2 5.5h16v9H2zm3 0V9m3-3.5v5m4-5V9m3-3.5V9"/></svg>
+        </button>
+        <button type="button" id="edges" class="square" aria-pressed="true" aria-label="Show edges" title="Show edges">
+          <svg viewBox="0 0 20 20" aria-hidden="true"><path d="m10 1.8 7.3 4.1v8.2L10 18.2l-7.3-4.1V5.9zM2.7 5.9 10 10l7.3-4.1M10 10v8.2"/></svg>
+        </button>
+        <button type="button" id="minus" class="square" aria-label="Zoom out" title="Zoom out">
+          <svg viewBox="0 0 20 20" aria-hidden="true"><path d="M4 10h12"/></svg>
+        </button>
+        <button type="button" id="fit" aria-label="Fit part" title="Fit part">100%</button>
+        <button type="button" id="plus" class="square" aria-label="Zoom in" title="Zoom in">
+          <svg viewBox="0 0 20 20" aria-hidden="true"><path d="M4 10h12M10 4v12"/></svg>
+        </button>
+      </div>
+    </div>
+    <div class="controls">
+      <div id="compare" hidden>
+        <div role="group" aria-label="Compare models">
+          <button id="original" type="button" aria-pressed="false">Original</button>
+          <button id="revision" type="button" aria-pressed="true">Revised</button>
+        </div>
+        <span id="delta"></span>
+      </div>
+      <div id="revise" role="group" aria-label="Edit a dimension">
+        <div class="choice">
+          <select id="parameter" aria-label="Dimension to change"></select>
+          <svg viewBox="0 0 16 16" aria-hidden="true"><path d="m4 6 4 4 4-4"/></svg>
+        </div>
+        <div class="adjust">
+          <button id="decrease" aria-label="Decrease value" type="button">−</button>
+          <label><input type="text" id="amount" aria-label="New value" inputmode="decimal" maxlength="15" autocomplete="off" spellcheck="false"><span id="unit">mm</span></label>
+          <button id="increase" aria-label="Increase value" type="button">+</button>
+        </div>
+        <button class="primary" id="apply" type="button" disabled>Update</button>
+      </div>
+      <p id="message" role="status" hidden></p>
+      <details id="review">
+        <summary><span class="check"><svg viewBox="0 0 18 18" aria-hidden="true"><circle cx="9" cy="9" r="7"/><path d="m6 9 2 2 4-4"/></svg>Closed mesh</span>
+          <span id="volume"></span><span class="spacer"></span><span>Details</span>
+          <svg class="tiny" viewBox="0 0 16 16" aria-hidden="true"><path d="m4 6 4 4 4-4"/></svg>
+        </summary>
+        <dl id="dimensions"></dl><p class="scope">Nominal dimensions in millimetres. These checks cover geometry only.</p>
+      </details>
+    </div>
+  </section>
+</main>
+<script>
+(() => {
+"use strict";
+<!-- mesh.js -->
+<!-- dimensions.js -->
+<!-- app.js -->
+})();
+</script>
+</body>
+</html>

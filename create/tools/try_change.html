@@ -1,0 +1,251 @@
+<!doctype html>
+<html lang="en">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="color-scheme" content="light">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'sha256-__INTEGRITY__'; style-src 'unsafe-inline'; img-src data:; base-uri 'none'; form-action 'none'">
+<title>__TITLE__ · Component fit · QCAM Create</title>
+<style>
+  :root {
+    color-scheme: light;
+    --ink: #182339;
+    --muted: #56647b;
+    --hairline: #dce5ef;
+    --panel: #fff;
+    --paper: #f4f7fc;
+    --accent: #174bc7;
+    --selected: #eaf1ff;
+    --warning: #893815;
+    --warn-fill: #fff1e8;
+    font: 14px/1.5 -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
+    color: var(--ink);
+    font-variant-numeric: tabular-nums;
+  }
+  *, *::before, *::after { box-sizing: border-box; }
+  [hidden] { display: none !important; }
+  body, h1, h2, p, dd, dl, figure { margin: 0; }
+  body { min-height: 100vh; background: var(--panel); }
+  button, a { font: inherit; }
+  button, .download {
+    border: 1px solid transparent; color: var(--ink); background: transparent; text-decoration: none;
+    display: inline-flex; align-items: center; justify-content: center; cursor: pointer; font-weight: 600;
+    border-radius: 8px; min-height: 39px; padding: 6px 12px; white-space: nowrap;
+    -webkit-tap-highlight-color: transparent;
+  }
+  button[aria-pressed="true"] { border-color: #b7c9f0; color: var(--accent); background: var(--selected); }
+  button:hover:not(:disabled), .download:hover { background: var(--selected); color: var(--accent); }
+  button:disabled { color: #8a94a5; cursor: default; }
+  :focus-visible { outline: 2px solid var(--accent); outline-offset: 3px; }
+  .voice-only {
+    position: absolute; width: 1px; height: 1px; padding: 0; margin: -1px; overflow: hidden;
+    clip: rect(0, 0, 0, 0); white-space: nowrap; border: 0;
+  }
+  header {
+    height: 58px; display: flex; align-items: center; gap: 12px; padding: 0 23px;
+    border-bottom: 1px solid var(--hairline); background: var(--panel);
+  }
+  .identity { display: flex; align-items: center; gap: 8px; font-size: 15px; font-weight: 700; white-space: nowrap; }
+  .identity img { width: 27px; height: 27px; }
+  .workspace-label { color: var(--muted); border-left: 1px solid var(--hairline); padding-left: 13px; }
+  .download { margin-left: auto; border-color: #ccd8e8; padding-inline: 12px; }
+  main { display: grid; grid-template-columns: minmax(0, 1fr) clamp(310px, 25vw, 362px); }
+  .stage {
+    height: calc(100svh - 58px); min-height: 560px; min-width: 0; position: relative; overflow: hidden;
+    isolation: isolate; background: radial-gradient(ellipse at 50% 39%, #fff 4%, #f5f8fc 59%, #eaf0f7 100%);
+  }
+  .stage::before {
+    position: absolute; inset: 0; z-index: -1; content: ""; pointer-events: none;
+    background: radial-gradient(#7891b2 0.6px, transparent 1px) center / 23px 23px;
+    opacity: .31; mask-image: radial-gradient(ellipse at center, transparent 2%, black 84%);
+  }
+  .title {
+    position: absolute; top: 22px; left: 26px; pointer-events: none;
+    color: var(--ink);
+  }
+  h1 { font-size: clamp(28px, 3.4vw, 47px); letter-spacing: -.06em; font-weight: 675; line-height: 1.06; }
+  .title p { color: var(--muted); margin-top: 6px; font-size: 13px; font-weight: 550; }
+  #model { width: 100%; height: 100%; display: block; touch-action: none; cursor: grab; }
+  #model:active { cursor: grabbing; }
+  #model:focus-visible { outline-offset: -3px; }
+  .camera, .scopes {
+    display: flex; gap: 3px; align-items: center; padding: 3px; border: 1px solid #d3dfed;
+    border-radius: 11px; background: #fffffff0; box-shadow: 0 2px 9px #223e7310;
+  }
+  .camera { position: absolute; top: 26px; right: 25px; }
+  .camera button, .scopes button { min-height: 34px; font-size: 13px; padding-inline: 9px; }
+  .scopes { position: absolute; bottom: 21px; left: 50%; transform: translateX(-50%); }
+  .orientation {
+    position: absolute; width: 74px; height: 74px; bottom: 14px; left: 18px; pointer-events: none;
+  }
+  #model-note {
+    position: absolute; right: 24px; bottom: 29px; text-align: right;
+    max-width: 195px; color: var(--muted); pointer-events: none; font-size: 12px;
+  }
+  #model-note[data-tone="overlap"], #model-note[data-tone="centers"] {
+    padding: 5px 8px; border-radius: 6px; background: #ffffffe6; font-weight: 650;
+  }
+  #model-note[data-tone="overlap"] { color: var(--warning); }
+  #model-note[data-tone="centers"] { color: var(--accent); }
+  #view-label {
+    position: absolute; left: 28px; bottom: 91px; padding: 5px 8px; pointer-events: none;
+    border-radius: 6px; color: var(--muted); background: #ffffffe0; font-size: 12px; font-weight: 600;
+  }
+  #empty-view, #fallback {
+    position: absolute; top: 46%; left: 50%; transform: translate(-50%, -50%);
+    background: var(--panel); padding: 15px 20px; border: 1px solid var(--hairline);
+    border-radius: 12px; text-align: center; width: max-content; max-width: calc(100% - 40px);
+    box-shadow: 0 7px 23px #223e7310;
+  }
+  .marks { position: absolute; inset: 0; pointer-events: none; overflow: hidden; }
+  .marker {
+    position: absolute; width: 15px; height: 15px; border: 1.5px solid #2770dc; border-radius: 50%;
+    transform: translate(-50%, -50%); box-shadow: 0 0 0 2px #ffffffcb; color: #2365d3;
+  }
+  .marker::before, .marker::after { position: absolute; top: 50%; left: 50%; content: ""; background: currentColor; }
+  .marker::before { width: 8px; height: 1px; transform: translate(-50%, -50%); }
+  .marker::after { width: 1px; height: 8px; transform: translate(-50%, -50%); }
+  aside {
+    border-left: 1px solid var(--hairline); min-width: 0; background: var(--panel);
+    padding: 24px clamp(17px, 2vw, 28px); height: calc(100svh - 58px); min-height: 560px; overflow: auto;
+  }
+  .part-key { color: var(--accent); font-size: 12px; font-weight: 650; }
+  h2 { font-size: 28px; line-height: 1.1; letter-spacing: -.04em; margin-top: 4px; }
+  .part-spec { color: var(--muted); font-size: 13px; margin-top: 7px; }
+  .facts {
+    display: grid; grid-template-columns: 1fr 1fr; border: 1px solid var(--hairline);
+    border-radius: 10px; margin-top: 17px; padding: 9px 0;
+  }
+  .facts div { padding: 0 12px; }
+  .facts div + div { border-left: 1px solid var(--hairline); }
+  .facts dt { font-size: 11px; font-weight: 600; color: var(--muted); }
+  .facts dd { font-size: 19px; font-weight: 675; letter-spacing: -.04em; }
+  .edits { margin-top: 20px; border: 0; padding: 0; min-width: 0; }
+  .edits legend { font-size: 14px; font-weight: 650; margin-bottom: 7px; padding: 0; }
+  .examples { display: grid; gap: 7px; }
+  .example {
+    width: 100%; padding: 9px 11px; min-height: 53px; border-color: #d7e2f0; justify-content: space-between;
+    text-align: left; column-gap: 9px;
+  }
+  .example span:first-child { font-size: 13px; }
+  .example b { color: var(--accent); font-size: 13px; font-weight: 650; }
+  .control-line { display: flex; justify-content: space-between; gap: 8px; margin-top: 7px; }
+  .control-line button { font-size: 13px; padding-inline: 8px; min-height: 39px; }
+  .result {
+    border-top: 1px solid var(--hairline); margin-top: 12px; padding-top: 14px;
+    display: grid; gap: 5px;
+  }
+  .result-kind { color: var(--muted); font-size: 12px; font-weight: 660; }
+  .result-number { font-size: clamp(25px, 3vw, 32px); letter-spacing: -.045em; line-height: 1.15; font-weight: 675; }
+  .result-note { color: var(--muted); font-size: 12px; max-width: 27em; }
+  .result[data-tone="overlap"] .result-number { color: var(--warning); }
+  .result[data-tone="centers"] .result-number { color: var(--accent); }
+  .origin { border-top: 1px solid var(--hairline); margin-top: 16px; padding-top: 12px; font-size: 12px; color: var(--muted); }
+  .origin strong { font-weight: 650; color: var(--ink); }
+  @media (max-width: 800px) {
+    header { height: 49px; padding-inline: 13px; gap: 8px; }
+    .identity { font-size: 14px; }
+    .identity img { width: 23px; height: 23px; }
+    .workspace-label { display: none; }
+    .download { min-height: 38px; font-size: 12px; }
+    main { display: block; }
+    .stage { height: min(62svh, 510px); min-height: 330px; border-bottom: 1px solid var(--hairline); }
+    .title { top: 13px; left: 15px; }
+    .title h1 { font-size: 29px; }
+    .title p { font-size: 11px; margin-top: 3px; }
+    .camera { top: 71px; left: 15px; right: auto; }
+    .camera button, .scopes button { min-height: 40px; }
+    .orientation { width: 54px; height: 54px; bottom: 56px; left: 9px; }
+    #model-note { right: 13px; bottom: 65px; font-size: 11px; max-width: 185px; white-space: nowrap; }
+    #view-label { left: 14px; bottom: 109px; font-size: 11px; }
+    .scopes { bottom: 9px; }
+    aside { border-left: 0; height: auto; min-height: auto; padding: 14px 15px 18px; overflow: visible; }
+    aside h2 { font-size: 23px; }
+    .facts { display: flex; margin-top: 10px; padding: 6px 0; }
+    .facts div { flex: 1; display: flex; align-items: baseline; justify-content: space-between; }
+    .facts dd { font-size: 15px; }
+    .edits { margin-top: 13px; }
+    .examples { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+    .example { display: grid; justify-content: start; row-gap: 0; min-height: 51px; padding: 6px 9px; }
+    .example span:first-child, .example b { font-size: 12px; }
+    .origin { margin-top: 12px; }
+  }
+  @media (max-width: 355px) {
+    .scopes button { padding-inline: 7px; font-size: 12px; }
+    .part-spec { font-size: 12px; }
+  }
+</style>
+<body>
+<header>
+  <div class="identity"><img alt="" src="data:image/png;base64,__ICON__">QCAM Create</div>
+  <span class="workspace-label">Component fit</span>
+  <a class="download" id="download" download="handling-arm-flange-original.step">Download flange STEP</a>
+</header>
+<main>
+  <figure class="stage" aria-labelledby="drawing-heading">
+    <canvas id="model" tabindex="0" role="img" aria-label="Interactive view of the original Handling arm"
+      aria-describedby="keyboard"></canvas>
+    <div class="title">
+      <h1 id="drawing-heading">__TITLE__</h1>
+      <p id="drawing-state">Original assembly</p>
+    </div>
+    <div class="camera" role="group" aria-label="Camera">
+      <button id="hero" type="button" title="Main view (1)">3D</button>
+      <button id="top" type="button" title="Top view (2)">Top</button>
+      <button id="fit" type="button" title="Fit (Home)">Fit</button>
+      <button id="zoom-out" type="button" aria-label="Zoom out">−</button>
+      <button id="zoom-in" type="button" aria-label="Zoom in">+</button>
+    </div>
+    <p class="voice-only" id="keyboard">Drag or use arrow keys to orbit. Use plus or minus to zoom.
+      Press 1 for 3D, 2 for top or Home to fit.</p>
+    <div class="marks" id="marks" aria-hidden="true"></div>
+    <p id="view-label" hidden></p>
+    <canvas class="orientation" id="axis" aria-hidden="true"></canvas>
+    <p id="model-note" aria-hidden="true">Drag to orbit</p>
+    <div class="scopes" role="group" aria-label="Visible geometry">
+      <button type="button" data-scope="assembly">Assembly</button>
+      <button type="button" data-scope="flange">Flange</button>
+      <button type="button" data-scope="pair">Pair</button>
+      <button type="button" data-scope="section" hidden>Section</button>
+      <button type="button" data-scope="overlap" hidden>Overlap</button>
+    </div>
+    <p id="empty-view" hidden>No common volume in the original.</p>
+    <p id="fallback" hidden role="status"></p>
+    <noscript><p>The 3D study needs JavaScript.</p></noscript>
+  </figure>
+  <aside aria-label="Flange inspector">
+    <p class="part-key">Solid #001</p>
+    <h2>Base flange</h2>
+    <p class="part-spec" id="part-spec"></p>
+    <dl class="facts">
+      <div><dt>Thickness</dt><dd id="thickness">8 mm</dd></div>
+      <div><dt>Bolt holes</dt><dd id="bolts">12</dd></div>
+    </dl>
+    <fieldset class="edits">
+      <legend>Try a change</legend>
+      <div class="examples">
+        <button class="example" type="button" data-edit="thickness" aria-pressed="false">
+          <span>Thicker flange</span><b>8 → 10 mm</b>
+        </button>
+        <button class="example" type="button" data-edit="bolts" aria-pressed="false">
+          <span>Fewer bolt holes</span><b>12 → 8 holes</b>
+        </button>
+      </div>
+    </fieldset>
+    <div class="control-line">
+      <button type="button" id="compare" aria-pressed="false" disabled>Compare original</button>
+      <button type="button" id="undo" disabled>Undo</button>
+    </div>
+    <div class="result" id="result" aria-live="polite" aria-atomic="true">
+      <p class="result-kind" id="result-kind">Static fit · keyed bearing seat</p>
+      <p class="result-number" id="result-number">0 mm³</p>
+      <p class="result-note" id="result-note">The original flange and bearing meet at Z = 8 mm.</p>
+    </div>
+    <p class="origin"><strong>Datum Z = 0 mm</strong> · Fixed base mounting face<br>Two precomputed edits from the original.</p>
+  </aside>
+</main>
+<script id="manifest" type="application/json">__MANIFEST__</script>
+<script id="mesh" type="application/octet-stream">__MESH__</script>
+__STEPS__
+<script>__SCRIPT__</script>
+</body>
+</html>

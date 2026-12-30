@@ -1,0 +1,74 @@
+<!doctype html>
+<html lang="en">
+<meta charset="utf-8">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'sha256-__INTEGRITY__'; style-src 'unsafe-inline'; img-src data:; base-uri 'none'; form-action 'none'">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>__TITLE__ · QCAM Create</title>
+<style>
+*{box-sizing:border-box} :root{--blue:#184cdc;--edge:#d6dee9;--ink:#172239;--sub:#53637b;color:var(--ink);font:15px/1.4 -apple-system,BlinkMacSystemFont,"Segoe UI",sans-serif;font-variant-numeric:tabular-nums} body,h1,p,dl,dd{margin:0}
+body{min-height:100dvh;display:flex;flex-direction:column}
+header{display:flex;gap:12px;padding:14px 24px;align-items:center;border-bottom:1px solid var(--edge)}header strong{letter-spacing:-.45px;font-size:18px}header .u{margin-left:auto}
+.brand{position:static;color:var(--blue);width:30px;height:30px;flex-shrink:0}
+.u,small{color:var(--sub);font-size:13px}
+main{display:grid;flex:1;grid-template-columns:minmax(0,1fr) clamp(300px,26vw,380px)}
+section{display:flex;position:relative;flex-direction:column;background:#f2f5fa radial-gradient(ellipse at 50% 35%,#fff 0%,#f7f9fc 46%,#e7edf5 110%);min-height:490px;isolation:isolate}
+section:before{content:"";position:absolute;inset:0;background:radial-gradient(#9cabbc 0.72px,transparent 0.9px);background-size:20px 20px;opacity:.45;z-index:-1}
+nav{display:flex;gap:5px;justify-content:center;padding:18px 6px 4px;flex-wrap:wrap}
+button,a{display:inline-flex;align-items:center;justify-content:center;min-height:38px;min-width:43px;padding:7px 12px;font:inherit;font-size:14px;line-height:1.3;border:1px solid var(--edge);background:#fff;color:var(--ink);border-radius:7px;text-decoration:none;cursor:pointer;font-weight:500}
+button:hover,a:hover{border-color:#95abde;color:var(--blue)}button[aria-pressed=true]{color:var(--blue);background:#edf3ff;border-color:#86a5f0}button:disabled{cursor:default;color:#6e7991;background:#f5f7fb}
+:focus-visible{outline:3px solid var(--blue);outline-offset:2px}
+#frame{flex:1;position:relative;margin:0 9px;min-height:265px}canvas,img{position:absolute;width:100%;height:100%;object-fit:contain}
+canvas{touch-action:none;cursor:grab}canvas:active{cursor:grabbing}canvas:focus-visible{outline-offset:-4px;border-radius:9px}
+#axis{position:absolute;left:16px;bottom:6px;width:94px;height:94px;pointer-events:none;font-size:12px;font-weight:600}
+footer{display:flex;padding:10px 22px 17px;gap:12px;justify-content:space-between;align-items:center}
+#help{max-width:75%}
+#readout{color:var(--sub);font-size:13px;text-align:right}
+aside{border-left:1px solid var(--edge);padding:clamp(18px,2vw,30px);display:flex;flex-direction:column}
+h1{letter-spacing:-.85px;font-size:27px;font-weight:650;line-height:1.2}h2{margin:0 0 8px;font-size:14px;font-weight:620}
+#sizes{margin-top:7px;color:var(--sub);font-size:16px}
+.group{padding:20px 0;border-bottom:1px solid var(--edge)}
+dl{font-size:14px;display:grid;grid-template-columns:minmax(0,1fr) auto;gap:7px 12px}
+dt{color:var(--sub)}dd{font-weight:510;text-align:right}
+#save{margin-top:auto;padding-top:24px}
+#save div{display:flex;gap:7px;flex-wrap:wrap}
+#save a:first-child{background:var(--blue);color:#fff;border-color:var(--blue);font-weight:600}
+#save a:first-child:hover{background:#103bab}
+aside small{display:block;margin-top:14px;max-width:42ch}
+.assessed{display:flex;gap:6px;align-items:center;color:#136446;font-weight:540;margin-bottom:9px;font-size:14px}
+.assessed svg{width:16px;height:16px}
+[hidden]{display:none!important}
+@media(min-width:791px) and (max-height:900px){header{padding:9px 19px}aside{padding:18px 19px}h1{font-size:25px}.group{padding:15px 0}dl{gap:5px 9px}#save{padding-top:16px}aside small{margin-top:10px}}
+@media(min-width:791px) and (max-height:780px){aside{padding:14px 18px}.group{padding:10px 0}dl{gap:3px 7px}#save{padding-top:12px}#save a{padding:6px 11px;min-height:34px}#sizes{margin-top:3px}}
+@media(max-width:790px){header{padding:10px 14px}main{grid-template-columns:1fr}section{height:56dvh;min-height:405px}
+aside{border:0;border-top:1px solid var(--edge)}nav{padding-top:10px}button{padding:7px 9px}footer{padding:4px 13px 12px}#axis{left:0;bottom:0;width:68px;height:68px}#readout{font-size:12px}h1{font-size:23px}.group{padding:16px 0}}
+@media(max-width:370px){nav{gap:4px}button{padding:6px 7px;min-width:35px}header .u{font-size:12px}}
+</style>
+<header><img class="brand" width="30" height="30" src="data:image/png;base64,__ICON__" alt="">
+<strong>QCAM Create</strong><span class="u">Model review · mm</span></header>
+<main>
+<section aria-label="Model view">
+<nav aria-label="Camera">
+<button type="button" data-view="0" title="Isometric view (1)" aria-pressed="true">Iso</button>
+<button type="button" data-view="1" title="Top view (2)" aria-pressed="false">XY</button>
+<button type="button" data-view="2" title="Front view (3)" aria-pressed="false">XZ</button>
+<button type="button" data-view="3" title="Side view (4)" aria-pressed="false">YZ</button>
+<button type="button" id="fit" title="Fit the whole model in the current orientation (Home)">Fit</button>
+<button type="button" id="edges" aria-pressed="true" title="Toggle feature edges (E)">Edges</button>
+</nav>
+<div id="frame">
+<img src="data:image/png;base64,__PREVIEW__" alt="Preview of the __TITLE__">
+<canvas hidden tabindex="0" role="img" aria-label="__TITLE__ in three dimensions" aria-describedby="help"></canvas>
+<svg hidden id="axis" viewBox="-47 -47 94 94" aria-hidden="true"></svg>
+</div>
+<footer><small id="help">Static preview</small><span id="readout"></span></footer></section>
+<aside>
+<h1>__TITLE__</h1><p id="sizes">__SIZES__</p>
+<div class="group"><h2>Dimensions in mm</h2><dl>__PARAMS__</dl></div>
+<div class="group">
+<div class="assessed"><svg viewBox="0 0 18 18" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.7"><circle cx="9" cy="9" r="7.8"/><path d="m5 9 3 3 5-6"/></svg>__CHECKS__</div><dl>__MEASURES__</dl></div>
+<div id="save"><h2>Download files</h2><div>__FILES__</div>
+<small>Use millimetres when opening the STL. These checks cover geometry only. Review fit, material and tolerances before fabrication.</small></div>
+</aside>
+</main>
+<script>__SCRIPT__</script>
+</html>

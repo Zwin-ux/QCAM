@@ -1,0 +1,844 @@
+"""Offscreen desktop regression. Fresh private home, no installed clients or accounts."""
+
+import argparse
+import csv
+import hashlib
+import io
+import json
+import os
+from pathlib import Path
+import sys
+import tempfile
+import time
+from unittest.mock import patch
+
+parser = argparse.ArgumentParser(description=__doc__)
+parser.add_argument("--reader", type=Path, help="Python environment for the optional STEP kernel")
+parser.add_argument("--display", type=Path, help="Trusted compiled Display for development")
+parser.add_argument("--assemblies-only", action="store_true")
+parser.add_argument("--software", action="store_true", help="Exercise the CPU fallback")
+parser.add_argument("--captures", type=Path, help="New directory for screenshots")
+parser.add_argument("--bundle", type=Path, help="Use the staged macOS application resources")
+parser.add_argument("--width", type=int, choices=(1024, 1440), action="append")
+parser.add_argument(
+    "--libraries", type=Path, help="Public Denhac/Copenhagen fixture directory for a bundle test"
+)
+args = parser.parse_args()
+if args.libraries:
+    args.libraries = args.libraries.absolute()
+if not __debug__:
+    raise SystemExit("Run with assertions enabled.")
+os.umask(0o077)
+root = Path(__file__).resolve().parents[1]
+if args.bundle:
+    root = args.bundle.absolute() / "Contents/Resources/project"
+if args.captures:
+    args.captures = args.captures.absolute()
+    args.captures.mkdir(mode=0o700)
+reader = args.reader.absolute() if args.reader else Path(sys.executable)
+sys.path[:0] = [str(root), str(root / "engine"), str(Path(__file__).resolve().parent)]
+
+from studio import launch
+
+temp = tempfile.TemporaryDirectory(prefix="create-studio-check-")
+scratch = Path(temp.name)
+os.environ.clear()
+os.environ.update(
+    HOME=str(scratch),
+    TMPDIR=str(scratch),
+    PATH=os.defpath,
+    LANG="en_US.UTF-8",
+    QT_QPA_PLATFORM="offscreen",
+    XDG_CONFIG_HOME=str(scratch),
+    XDG_CACHE_HOME=str(scratch),
+)
+guard = launch.quiet_guard()
+
+from PySide6 import QtCore as C, QtWidgets as W
+from PySide6.QtCore import Qt
+from PySide6.QtTest import QTest
+import project
+from studio import conversation, inspection, handoff, language, transport
+from studio.window import Window
+from studio.review import fingerprint
+
+application = launch.setup()
+expects_step = bool(args.reader) or project.has_step()
+renderer = None if args.software else args.display.absolute() if args.display else launch.safe_renderer()
+exceptions = []
+
+
+def catch_error(kind, exc, tb):
+    sys.__excepthook__(kind, exc, tb)
+    exceptions.append(kind)
+
+
+sys.excepthook = catch_error
+
+
+def wait(condition, seconds=45):
+    start = time.monotonic()
+    while not condition() and time.monotonic() < start + seconds:
+        QTest.qWait(14)
+    assert condition(), "Timed out waiting for desktop"
+    QTest.qWait(90)
+    assert not exceptions
+
+
+def press(widget):
+    assert widget.isEnabled() and widget.isVisible(), widget.accessibleName()
+    QTest.mouseClick(widget, Qt.LeftButton)
+    QTest.qWait(65)
+
+
+def capture(widget, tag):
+    assert not exceptions
+    view = widget.grab()
+    assert not view.isNull()
+    if args.captures:
+        path = args.captures / f"{widget.width()}-{tag}.png"
+        assert not path.exists() and view.save(str(path))
+
+
+def loaded(ui):
+    return ui._pending is None and ui.opening is None and ui.canvas.ready
+
+
+def send(ui, text, by_button=False):
+    ui.chat.prefill(text)
+    assert ui.chat.prompt.hasFocus()
+    if by_button:
+        press(ui.chat.submit_button)
+    else:
+        QTest.keyClick(ui.chat.prompt, Qt.Key_Return)
+    wait(lambda: loaded(ui))
+
+
+def drag(canvas, button, delta):
+    start = canvas.rect().center()
+    end = start + delta
+    QTest.mousePress(canvas, button, Qt.NoModifier, start)
+    QTest.mouseMove(canvas, end, 14)
+    QTest.mouseRelease(canvas, button, Qt.NoModifier, end)
+    wait(lambda: canvas.ready)
+
+
+def ensure_last_reply(ui):
+    box = ui.chat.scroll.viewport()
+    block = ui.chat.messages[-1]
+    bottom = block.mapTo(box, block.rect().bottomRight())
+    assert 12 < bottom.y() <= box.height(), (bottom.y(), box.height())
+    assert block.height() > 20 and block.isVisible()
+
+
+def command(ui, query, expected, invoke=False):
+    seen = []
+
+    def search():
+        dialog = W.QApplication.activeModalWidget()
+        if not dialog:
+            return
+        try:
+            field = dialog.findChild(W.QLineEdit)
+            matches = dialog.findChild(W.QListWidget)
+            QTest.keyClicks(field, query)
+            seen.extend(matches.item(i).text() for i in range(matches.count()))
+            if invoke and matches.count():
+                QTest.keyClick(field, Qt.Key_Return)
+                return
+        finally:
+            if dialog.isVisible():
+                dialog.reject()
+
+    C.QTimer.singleShot(80, search)
+    QTest.keyClick(ui.focusWidget() or ui, Qt.Key_K, Qt.ControlModifier)
+    QTest.qWait(130)
+    assert not exceptions and seen == expected, (query, seen)
+    ui.activateWindow()
+    QTest.qWait(30)
+
+
+def enter_note(ui, action="add"):
+    completed = []
+
+    def fill():
+        dialog = W.QApplication.activeModalWidget()
+        if not dialog:
+            return
+        try:
+            entry = dialog.findChild(W.QLineEdit)
+            why = dialog.findChild(W.QPlainTextEdit)
+            kind = dialog.findChild(W.QComboBox)
+            box = dialog.findChild(W.QDialogButtonBox)
+            save = box.button(W.QDialogButtonBox.Save)
+            if action == "add":
+                assert not save.isEnabled() and not entry.text()
+                kind.setCurrentText("Open question")
+                QTest.keyClicks(entry, "Confirm the mating pattern")
+                why.setPlainText("x" * 1001)
+                assert not save.isEnabled()
+                why.setPlainText("Only four bolt positions carry over.\nCheck the other half.")
+                assert save.isEnabled()
+                capture(dialog, str(ui.width()) + "-note")
+                press(save)
+            elif action == "edit":
+                assert entry.text() == "Confirm the mating pattern"
+                entry.setText("Verify mating plate")
+                kind.setCurrentText("Decision")
+                press(save)
+            elif action == "cancel":
+                entry.setText("Draft")
+                dialog.reject()
+            else:
+                remove = next(
+                    b for b in box.buttons() if box.buttonRole(b) == W.QDialogButtonBox.DestructiveRole
+                )
+                press(remove)
+            completed.append(True)
+        finally:
+            if dialog.isVisible():
+                dialog.reject()
+
+    C.QTimer.singleShot(70, fill)
+    press(ui.reviewer.edit_note)
+    assert completed and not exceptions
+    ui.activateWindow()
+    QTest.qWait(65)
+
+
+def review_notes(ui):
+    rev = ui.reviewer
+    assert rev.n == 3 and not ui.notes and not ui.unsaved_note
+    original = rev.package()
+    enter_note(ui)
+    assert ui.unsaved_note and ui.notes[3]["type"] == "Open question"
+    assert rev.package() == original
+    capture(ui, "noted")
+    enter_note(ui, "cancel")
+    assert ui.notes[3]["text"] == "Confirm the mating pattern"
+    enter_note(ui, "edit")
+    assert ui.notes[3]["text"] == "Verify mating plate"
+    assert ui.notes[3]["type"] == "Decision"
+    ui.show_revision(2)
+    assert rev.edit_note.text().startswith("Add")
+    ui.show_revision(3)
+    assert rev.edit_note.text().startswith("Edit")
+    with patch.object(W.QMessageBox, "question", return_value=W.QMessageBox.Cancel):
+        ui.new_project()
+        assert not ui.safe_to_replace()
+        assert not ui.close() and ui.isVisible()
+    with (
+        patch.object(W.QMessageBox, "question", return_value=W.QMessageBox.Save),
+        patch.object(W.QFileDialog, "getSaveFileName", return_value=("", "")),
+    ):
+        assert not ui.confirm_note_exit()
+    assert ui.index == 2 and ui.unsaved_note and not ui._closing
+    assert rev.package() == original
+
+
+def verify_mounting(ui, work):
+    output = work / "mounting.json"
+    completed = []
+
+    def exercise():
+        dialog = W.QApplication.activeModalWidget()
+        if not dialog:
+            return
+        try:
+            assert len(dialog.report["shared"]) == 4 and len(dialog.report["left_only"]) == 4
+            assert len(dialog.report["right_only"]) == 8
+            assert dialog.report["center_bore"]["status"] == "same"
+            assert dialog.table.rowCount() == 16 and dialog.plot.active == 0
+            assert dialog.width() <= ui.width() and dialog.height() <= ui.height()
+            QTest.keyClick(dialog.table, Qt.Key_Down)
+            assert dialog.plot.active == 1
+            assert "Bolt hole 3" in dialog.explain.text() and "Bolt hole 4" in dialog.explain.text()
+            for bad in ("1.2.5", "0", "5 mm", "1e9", ".0000000001"):
+                dialog.pin.setText(bad)
+                assert not dialog.save.isEnabled() and dialog.report is None
+            dialog.pin.setText("6.1")
+            assert "exceeds" in dialog.result.text()
+            dialog.pin.setText("6")
+            assert "Line to line" in dialog.result.text()
+            dialog.pin.clear()
+            QTest.keyClicks(dialog.pin, "5.95")
+            assert "+0.05 mm" in dialog.result.text() and dialog.save.isEnabled()
+            capture(dialog, str(ui.width()) + "-mounts")
+            with patch.object(W.QFileDialog, "getSaveFileName", return_value=(str(output), "")):
+                press(dialog.save)
+            doc = json.loads(output.read_bytes())
+            assert doc["comparison"] == dialog.report
+            for n, key in [(2, "prior"), (3, "current")]:
+                assert doc[key]["revision"] == n and doc[key]["sha256"] == fingerprint(ui.revisions[n - 1])
+            completed.append(True)
+            press(dialog.done_button)
+        finally:
+            if dialog.isVisible():
+                dialog.reject()
+
+    C.QTimer.singleShot(90, exercise)
+    press(ui.reviewer.mounts)
+    assert completed and not exceptions
+    ui.activateWindow()
+    QTest.qWait(60)
+
+
+def verify_proposal(ui):
+    for accept in (False, True):
+        finished = []
+
+        def answer():
+            dialog = W.QApplication.activeModalWidget()
+            if not dialog:
+                return
+            try:
+                assert dialog.findChild(W.QPlainTextEdit).toPlainText() == "A longer plate. <b>100</b> mm"
+                bounds = {field.text(): field for field in dialog.findChildren(W.QLabel)}
+                for value in ("Thickness", "6 mm", "Width", "32 mm", "Length", "100 mm"):
+                    field = bounds[value]
+                    assert (
+                        not field.visibleRegion().isEmpty() and field.height() >= field.fontMetrics().height()
+                    )
+                    assert field.mapTo(dialog, field.rect().bottomRight()).y() < dialog.height()
+                box = dialog.findChild(W.QDialogButtonBox)
+                reject = next(b for b in box.buttons() if box.buttonRole(b) == W.QDialogButtonBox.RejectRole)
+                assert reject.isDefault()
+                if accept:
+                    capture(dialog, str(ui.width()) + "-proposal")
+                    press(
+                        next(b for b in box.buttons() if box.buttonRole(b) == W.QDialogButtonBox.AcceptRole)
+                    )
+                else:
+                    QTest.keyClick(dialog, Qt.Key_Escape)
+                finished.append(True)
+            finally:
+                if dialog.isVisible():
+                    dialog.reject()
+
+        C.QTimer.singleShot(80, answer)
+        choice = ui.review_proposal(
+            "codex", "A longer plate. <b>100</b> mm", language.parse("Make a 100 x 32 x 6 mm plate.")
+        )
+        assert finished and choice == accept and not exceptions
+    ui.activateWindow()
+    QTest.qWait(60)
+
+
+def run_stock(ui, work):
+    from studio.stock_panel import UNITS
+    import math
+
+    pane = ui.cutters
+    player = ui.stock
+    canvas = ui.canvas
+    assert len(pane.simulations) == 2
+    planned = ["Preview stock removal · Library A", "Preview stock removal · Library B"]
+    assert [name for name, _ in ui.action_list() if name.startswith("Preview stock")] == planned
+    old_spec = ui.revisions[2]["spec"].copy()
+    before = ui.reviewer.package()
+    command(ui, "preview stock removal", planned, invoke=True)
+    wait(lambda: canvas.ready)
+    assert ui.width() in (1024, 1440) and ui.height() in (680, 900)
+    assert player.isVisible() and player.plan and player.state["progress"] == 0
+    assert not ui.dimensions.isEnabled() and not ui.export.isEnabled() and not canvas.cam_focus
+    assert player.plan["steps"][0]["row"] == 15 and player.plan["omitted"][0]["bit"] == 0
+    assert player.plan["library_sha256"] == pane.pair["left_library_sha256"]
+    assert not any(title.startswith("Preview stock") for title, _ in ui.action_list())
+    assert math.isclose(player.plan["blank_mm3"], math.pi * 60**2 * 8)
+    assert player.slider.maximum() == UNITS * 12
+    capture(ui, "stock-blank")
+    player.slider.setFocus()
+    QTest.keyClick(player.slider, Qt.Key_Right)
+    assert math.isclose(player.state["progress"], 1 / UNITS)
+    player.slider.setValue(UNITS * 3 + UNITS // 2)
+    wait(lambda: canvas.ready)
+    assert player.state["active_depth_mm"] == 4 and "4 of 8 mm" in player.description.text()
+    assert math.isclose(player.state["removed_mm3"], math.pi * 9 * 8 * 3.5)
+    assert not player.state["mask"] & 1
+    press(ui.view_buttons["Iso"])
+    wait(lambda: canvas.ready)
+    capture(ui, "stock-partial")
+    saved = work / "stock.json"
+    with patch.object(W.QFileDialog, "getSaveFileName", return_value=(str(saved), "")):
+        press(player.save)
+    evidence = json.loads(saved.read_bytes())
+    assert evidence["frame"] == player.state and evidence["plan"] == player.plan
+    assert evidence["bundle_sha256"] == ui.revisions[2]["sha256"]["part.zip"]
+    assert bytes(str(Path.home()), "utf8") not in saved.read_bytes()
+    protected = saved.read_bytes()
+    # A source mismatch invalidates a save even when the display still has a valid snapshot.
+    model = ui.output / ui.revisions[2]["folder"] / "model.step"
+    original = model.read_bytes()
+    interrupted = work / "interrupted.json"
+
+    def invalidate_at_destination(*args, **kwargs):
+        model.write_bytes(b"Changed in save picker")
+        return str(interrupted), ""
+
+    try:
+        with patch.object(W.QFileDialog, "getSaveFileName", side_effect=invalidate_at_destination) as picker:
+            press(player.save)
+        picker.assert_called_once()
+        assert not interrupted.exists() and "recheck" in ui.statusBar().currentMessage().casefold()
+    finally:
+        model.write_bytes(original)
+    with patch.object(W.QFileDialog, "getSaveFileName", side_effect=AssertionError("Unverified save")):
+        try:
+            model.write_bytes(b"Invalid scratch fixture")
+            press(player.save)
+            assert "recheck" in ui.statusBar().currentMessage().casefold()
+        finally:
+            model.write_bytes(original)
+    assert saved.read_bytes() == protected
+    press(player.back)
+    assert player.state["progress"] == 3
+    press(player.forward)
+    assert player.state["progress"] == 4
+    player.slider.setFocus()
+    QTest.keyClick(player.slider, Qt.Key_End)
+    wait(lambda: canvas.ready)
+    assert player.state["completed"] == 12 and player.state["mask"] == 8190
+    assert math.isclose(player.state["excess_mm3"], math.pi * 30**2 * 8)
+    assert "22,619.467" in player.excess.text()
+    assert not player.end.isEnabled() and not player.forward.isEnabled()
+    capture(ui, "stock-finish")
+    QTest.keyClick(player.slider, Qt.Key_Space)
+    wait(lambda: player.state["progress"] > 0)
+    assert player.timer.isActive()
+    QTest.keyClick(player.slider, Qt.Key_Escape)
+    assert not player.timer.isActive() and player.plan
+    press(player.end)
+    press(player.start)
+    assert not player.state["mask"] and not player.state["removed_mm3"]
+    player.slider.setValue(UNITS * 12 - 4)
+    press(player.play)
+    wait(lambda: not player.timer.isActive() and canvas.ready)
+    assert player.state["completed"] == 12
+    press(player.exit)
+    wait(lambda: canvas.ready)
+    assert not player.plan and canvas.stock_plan is None and ui.deck.currentIndex() == 3
+    assert ui.export.isEnabled() and ui.dimensions.isEnabled() and not pane.task
+    assert ui.reviewer.package() == before and ui.revisions[2]["spec"] == old_spec
+    press(pane.simulations[1])
+    assert (
+        player.plan["steps"][0]["row"] == 10
+        and player.plan["library_sha256"] == pane.pair["right_library_sha256"]
+    )
+    press(player.play)
+    wait(lambda: player.state["progress"] > 0)
+    press(ui.panel)
+    assert not player.timer.isActive()
+    press(ui.panel)
+    press(player.play)
+    assert player.timer.isActive()
+    # Return to the caller while animating. The next revision must close this study.
+    print(
+        ui.width(),
+        "Stock blank, partial and final depth, keyboard, A/B, content binding and cancellation passed",
+        flush=True,
+    )
+
+
+def run_cam(ui, work):
+    if not args.libraries:
+        return
+    assert args.bundle and args.reader
+    root = args.libraries
+    lib1 = root / "Denhac.json"
+    lib2 = root / "Copenhagen.tools"
+    assert (
+        hashlib.sha256(lib1.read_bytes()).hexdigest()
+        == "2bffc78c02e28dd581cc141cf3337fce87a36f20fd639fcf8d6eb8096644853f"
+    )
+    assert (
+        hashlib.sha256(lib2.read_bytes()).hexdigest()
+        == "dd4aa45bdd576dd5026334f9a27d2fd197107aadc14aaea92fb8551e8d8aa473"
+    )
+    pane = ui.cutters
+    assert pane.available and ui.cam.isVisible() and ui.cam.isEnabled()
+    press(ui.cam)
+    assert pane.isVisible() and pane.library is None
+    with patch.object(W.QFileDialog, "getOpenFileName", return_value=(str(lib1), "")):
+        press(pane.load)
+    wait(lambda: not pane.task, 67)
+    assert pane.report and not pane.failure, pane.failure
+    findings = pane.report["features"]
+    assert len(findings) == 13 and sum(f["status"] == "full" for f in findings) == 12
+    assert pane.report["unclassified_faces"] == 3
+    item, button = pane.picks[0]
+    assert item["status"] == "unresolved" and item["diameter_mm"] == 60
+    press(button)
+    wait(lambda: ui.canvas.ready)
+    assert ui.canvas.view == "Top" and ui.canvas.cam_focus == item
+    capture(ui, "cam-bore")
+    second, button = pane.picks[1]
+    press(button)
+    assert ui.canvas.cam_focus == second and second["row"] == 15
+    out = work / "check.json"
+    with patch.object(W.QFileDialog, "getSaveFileName", return_value=(str(out), "")):
+        press(pane.save)
+    assert (
+        json.loads(out.read_bytes()) == pane.report
+        and bytes(str(Path.home()), "utf8") not in out.read_bytes()
+    )
+    press(ui.dimensions)
+    assert not button.isChecked() and not ui.canvas.cam_focus and ui.canvas.show_dimensions
+    capture(ui, "cam-measure")
+    press(ui.dimensions)
+    with patch.object(W.QFileDialog, "getOpenFileName", return_value=(str(lib1), "")):
+        press(pane.compare)
+        assert not pane.task and not pane.pair and "match byte" in pane.failure
+    with patch.object(W.QFileDialog, "getOpenFileName", return_value=(str(lib2), "")):
+        press(pane.compare)
+    wait(lambda: not pane.task, 70)
+    assert pane.pair and pane.report and not pane.failure, pane.failure
+    pair = pane.pair
+    assert pair["step_sha256"] == fingerprint(ui.revisions[2])
+    assert len(pair["rows"]) == 13
+    common = [r for r in pair["rows"] if r["left"]["status"] == "full"]
+    assert len(common) == 12 and all(r["left"]["row"] == 15 and r["right"]["row"] == 10 for r in common)
+    assert all(r["choice_changed"] and r["coverage"] == "unchanged" for r in common)
+    press(pane.picks[0][1])
+    assert ui.canvas.cam_focus == item
+    capture(ui, "cam-pair")
+    pair_file = work / "paired.json"
+    with patch.object(W.QFileDialog, "getSaveFileName", return_value=(str(pair_file), "")):
+        press(pane.save)
+    pair_data = json.loads(pair_file.read_bytes())
+    assert pair_data["rows"] == pair["rows"] and pair_data["revision"] == 3
+    assert b"Denhac.json" not in pair_file.read_bytes() and b"Copenhagen.tools" not in pair_file.read_bytes()
+    run_stock(ui, work)
+    press(ui.back)
+    assert not ui.stock.plan and not ui.stock.timer.isActive() and not ui.canvas.stock_plan
+    assert not pane.pair and not pane.other
+    assert ui.index == 1 and pane.task and pane.report is None
+    press(ui.back)
+    assert ui.index == 0 and pane.report is None
+    wait(lambda: not pane.task, 70)
+    assert pane.report and pane.report["sources_sha256"]["part"] == fingerprint(ui.revisions[0])
+    assert pane.picks[0][0]["diameter_mm"] == 48
+    with patch.object(W.QFileDialog, "getOpenFileName", return_value=(str(lib2), "")):
+        press(pane.load)
+    wait(lambda: not pane.task, 65)
+    assert pane.report and pane.picks[1][0]["row"] == 10
+    capture(ui, "cam-changed")
+    press(ui.next)
+    press(pane.stop_button)
+    wait(lambda: not pane.task)
+    assert pane.report is None and "cancel" in pane.failure
+    press(pane.forget)
+    assert pane.library is None and not pane.report
+    press(ui.next)
+    wait(lambda: ui.canvas.ready)
+    assert ui.index == 2 and pane.task is None
+    press(ui.talk)
+    assert ui.canvas.cam_focus is None
+    print(ui.width(), "CAM revision and library changes, pinned results and cancellation passed", flush=True)
+
+
+def run(width):
+    height = 680 if width == 1024 else 900
+    ui = Window(reader, renderer)
+    ui.resize(width, height)
+    ui.show()
+    ui.activateWindow()
+    wait(lambda: ui.chat.prompt.hasFocus())
+    try:
+        work = scratch / str(width)
+        work.mkdir()
+        c = ui.chat
+        v = ui.canvas
+        assert ui.width() == width and ui.height() == height
+        assert c.provider == "local" and not ui.review.isEnabled() and not ui.export.isEnabled()
+        assert not transport.available("grok", scratch) and not transport.available("codex", scratch)
+        if args.assemblies_only:
+            from projects_ui import run as check_projects
+
+            check_projects(ui, press, wait, capture, drag, command, work)
+            return
+        from clarify_ui import run as check_clarifications
+
+        check_clarifications(ui, send, press, wait, capture)
+        capture(ui, "new")
+        command(ui, "review note", [])
+        command(ui, "open conversation", ["Open conversation…"])
+        assert c.picker.trigger.text() == "LOCAL" and not c.picker.isVisible()
+        command(ui, "use codex", [])
+        command(ui, "change provider", ["Change provider"], invoke=True)
+        assert c.picker.isVisible()
+        QTest.keyClick(c.providers["local"], Qt.Key_Up)
+        assert c.providers["grok"].hasFocus()
+        QTest.keyClick(c.providers["grok"], Qt.Key_Escape)
+        assert not c.picker.isVisible() and c.provider == "local"
+        assert c.picker.trigger.hasFocus()
+        press(c.picker.trigger)
+        capture(ui, "providers")
+        assert c.picker.geometry().bottom() < c.picker.trigger.mapTo(c, C.QPoint()).y()
+        if (root / "assets/providers").is_dir():
+            assert all(c.providers[k].mark and not c.providers[k].mark.isNull() for k in ("codex", "grok"))
+        QTest.keyClick(c.providers["local"], Qt.Key_Home)
+        assert c.providers["codex"].hasFocus()
+        QTest.keyClick(c.providers["codex"], Qt.Key_Return)
+        assert c.provider == "codex" and c.prompt.hasFocus() and not c.picker.isVisible()
+        for key in ("grok", "codex", "local"):
+            press(c.picker.trigger)
+            assert c.picker.isVisible()
+            press(c.providers[key])
+            assert c.provider == key and not ui._pending and c.prompt.hasFocus()
+        assert not ui.revisions and not c.messages
+        press(c.tips[1])
+        assert c.prompt.toPlainText() == c.EXAMPLES[1][1]
+        QTest.keyClick(c.prompt, Qt.Key_Return, Qt.ShiftModifier)
+        assert "\n" in c.prompt.toPlainText() and not ui._pending
+        QTest.keyClick(c.prompt, Qt.Key_Return)
+        assert c.busy and not ui.keep_local.isEnabled()
+        assert all(not b.isEnabled() for b in c.providers.values())
+        wait(lambda: loaded(ui))
+        assert ui.index == 0 and ui.turns[-1]["base"] == 0
+        assert ui.revisions[0]["spec"]["bore_diameter"] == 48
+        assert bool(ui.revisions[0]["step"]) == expects_step
+        if renderer is not None:
+            assert v._proc and v.last_frame
+        ensure_last_reply(ui)
+        capture(ui, "flange")
+        original_revision = ui.revisions[0]
+        refused = work / "stale.zip"
+
+        def replace_in_picker(*args, **kwargs):
+            ui.revisions[0] = dict(original_revision)
+            return str(refused), ""
+
+        try:
+            with (
+                patch.object(W.QFileDialog, "getSaveFileName", side_effect=replace_in_picker) as picker,
+                patch.object(ui, "warn") as warning,
+            ):
+                ui.save_as("part.zip")
+            picker.assert_called_once()
+            warning.assert_called_once()
+            assert "changed" in warning.call_args.args[0] and not refused.exists()
+        finally:
+            ui.revisions[0] = original_revision
+        forbidden = "Make the bore 160 mm."
+        send(ui, forbidden)
+        assert c.prompt.toPlainText() == forbidden and ui.index == 0 and len(ui.turns) == 1
+        ensure_last_reply(ui)
+        press(c.picker.trigger)
+        press(c.providers["codex"])
+        assert c.prompt.toPlainText() == forbidden
+        send(ui, "Make the bore 61 mm.", True)
+        assert c.prompt.toPlainText() == "Make the bore 61 mm." and ui.index == 0 and len(ui.turns) == 1
+        ui.keep_local.trigger()
+        assert c.locked and not c.providers["grok"].isEnabled() and c.provider == "local"
+        assert not any(k == "Use Codex" for k, _ in ui.action_list())
+        ui.submit("codex", "Make the bore 68 mm.")
+        assert not ui._pending
+        c.prefill("Use 7 holes.")
+        QTest.keyClick(c.prompt, Qt.Key_Return)
+        assert ui._pending
+        QTest.keyClick(c.submit_button, Qt.Key_Escape)
+        wait(lambda: loaded(ui))
+        assert ui.index == 0 and c.prompt.toPlainText() == "Use 7 holes." and len(ui.turns) == 1
+        capture(ui, "preserved")
+        c.prompt.clear()
+        press(ui.props)
+        matches = [w for w in ui.inspect.findChildren(W.QPushButton) if w.text() == "48 mm"]
+        assert len(matches) == 1
+        press(matches[0])
+        assert c.prompt.textCursor().selectedText() == "48"
+        QTest.keyClicks(c.prompt, "60")
+        assert language.parse(c.prompt.toPlainText(), ui.revisions[0]["spec"])["bore_diameter"] == 60
+        QTest.keyClick(c.prompt, Qt.Key_Return)
+        wait(lambda: loaded(ui))
+        assert ui.index == 1 and ui.revisions[-1]["spec"]["bore_diameter"] == 60
+        send(ui, "Use 12 holes.", True)
+        assert ui.index == 2 and ui.turns[-1]["base"] == 2 and ui.revisions[2]["features"] == 13
+        assert not c.providers["grok"].isEnabled()
+        assert not c.picker.trigger.isEnabled() and not c.picker.isVisible()
+        assert c.impact.isVisible() and c.overlap.text() == "4 of 8 mounting centers match Rev 02"
+        for i in range(3):
+            QTest.keyClick(c.prompt, Qt.Key_Equal, Qt.ControlModifier)
+            QTest.qWait(90)
+            assert c.font_step == i + 1
+        ensure_last_reply(ui)
+        capture(ui, "zoom")
+        QTest.keyClick(c.prompt, Qt.Key_0, Qt.ControlModifier)
+        assert c.font_step == 0
+        ui.keep_local.trigger()
+        assert not c.locked and c.providers["grok"].isEnabled()
+        send(ui, "What is the minimum web between the bolt holes?")
+        assert len(ui.turns) == 4 and len(ui.revisions) == 3 and "18.32899" in ui.turns[-1]["reply"]
+        link = c.messages[-1].findChild(W.QPushButton, "revision")
+        press(ui.back)
+        assert ui.index == 1
+        press(link)
+        wait(lambda: loaded(ui))
+        assert ui.index == 2 and v.interval[0] == "Web" and v.view == "Top"
+        capture(ui, "measured")
+        press(ui.dimensions)
+        drag(v, Qt.LeftButton, C.QPoint(80, -42))
+        assert v.view == "" and v.camera.el < 90
+        drag(v, Qt.RightButton, C.QPoint(-17, 23))
+        assert v.camera.pan != (0.0, 0.0)
+        QTest.keyClick(v, Qt.Key_Plus)
+        wait(lambda: v.ready)
+        assert v.camera.zoom > 1
+        QTest.keyClick(v, Qt.Key_Home)
+        wait(lambda: v.ready)
+        assert v.camera.zoom == 1 and v.camera.pan == (0.0, 0.0)
+        QTest.keyClick(v, Qt.Key_2)
+        wait(lambda: v.ready)
+        assert v.view == "Top"
+        from drawing_ui import run as run_drawing
+
+        run_drawing(ui, work, press, wait, capture)
+        run_cam(ui, work)
+        command(ui, "review revision", ["Review revision"], invoke=True)
+        assert ui.review.isChecked()
+        command(ui, "review note", ["Review note…"])
+        rev = ui.reviewer
+        assert rev.base == 2 and rev.n == 3 and rev.overlay
+        press(rev.overlay)
+        assert v.comparison == ui.revisions[1]["spec"]
+        capture(ui, "review")
+        verify_mounting(ui, work)
+        verify_proposal(ui)
+        press(ui.panel)
+        assert v.comparison is None and not any(name.startswith("Use ") for name, _ in ui.action_list())
+        wait(lambda: v.ready)
+        assert v.width() == ui.width()
+        capture(ui, "full")
+        press(ui.panel)
+        wait(lambda: v.ready)
+        assert v.comparison == ui.revisions[1]["spec"]
+        rev.earlier.setCurrentIndex(rev.earlier.findData(1))
+        QTest.qWait(100)
+        assert rev.base == 1 and not v.comparison
+        revision = ui.revisions[2]
+        digest = fingerprint(revision)
+        first_pack = rev.package()
+        assert handoff.verify(first_pack, 3, digest)["prior"]["revision"] == 1
+        rev.earlier.setCurrentIndex(rev.earlier.findData(2))
+        QTest.qWait(100)
+        assert rev.base == 2
+        path = work / "review.zip"
+        with patch.object(W.QFileDialog, "getSaveFileName", return_value=(str(path), "")):
+            press(rev.save_zip)
+        assert path.read_bytes() == rev.package()
+        with patch.object(W.QFileDialog, "getOpenFileName", return_value=(str(path), "")):
+            press(rev.inspect_zip)
+            assert "All files match" in rev.zip_result.text()
+            path.write_bytes(first_pack)
+            press(rev.inspect_zip)
+            assert "comparison revision differs" in rev.zip_result.text()
+            path.write_bytes(b"wrong data")
+            press(rev.inspect_zip)
+            assert rev.zip_result.property("role") == "warning"
+        sheet = work / "diameters.csv"
+        with patch.object(W.QFileDialog, "getSaveFileName", return_value=(str(sheet), "")):
+            press(rev.save_sheet)
+        assert sheet.read_bytes() == inspection.template(revision["spec"], 3, digest)
+        with patch.object(W.QFileDialog, "getOpenFileName", return_value=(str(sheet), "")):
+            press(rev.read_sheet)
+            assert "13 incomplete" in rev.results.text()
+            rows = list(csv.reader(io.StringIO(sheet.read_text())))
+            rows[1][-3:] = ["60.02", "59.97", "60.03"]
+            rows[2][-3:] = ["5.90", "5.95", "6.05"]
+            output = io.StringIO(newline="")
+            csv.writer(output).writerows(rows[:-1])
+            sheet.write_text(output.getvalue())
+            press(rev.read_sheet)
+            assert "1 inside" in rev.results.text() and "1 outside" in rev.results.text()
+            assert "1 missing" in rev.results.text()
+            QTest.qWait(100)
+            capture(ui, "inspection")
+            from inspection_ui import check_return, more_families, open_with
+
+            saved_results = check_return(ui, work, sheet, first_pack, press, wait, capture)
+            sheet.write_bytes(inspection.template(ui.revisions[1]["spec"], 2, fingerprint(ui.revisions[1])))
+            press(rev.read_sheet)
+            assert rev.results.property("role") == "warning" and not rev.observations
+        review_notes(ui)
+        press(ui.talk)
+        assert ui.canvas.comparison is None
+        note = work / "chat.qcamchat"
+        with patch.object(W.QFileDialog, "getSaveFileName", return_value=(str(note), "")):
+            QTest.keyClick(ui.focusWidget() or ui, Qt.Key_S, Qt.ControlModifier)
+        assert not ui.unsaved_note
+        saved = note.read_bytes()
+        assert len(conversation.parse(saved)["models"]) == 3
+        with patch.object(W.QMessageBox, "question", return_value=W.QMessageBox.Yes):
+            press(ui.new)
+        assert ui.index == -1 and not ui.revisions and not ui.turns and not ui.notes
+        with patch.object(W.QFileDialog, "getOpenFileName", return_value=(str(note), "")):
+            ui.open_session()
+        assert ui.opening and not ui.keep_local.isEnabled()
+        wait(lambda: loaded(ui), 90)
+        assert len(ui.revisions) == 3 and ui.index == 2 and c.provider == "local" and len(ui.turns) == 4
+        assert conversation.encode(ui.revisions, ui.turns, 3, list(ui.notes.values())) == saved
+        assert ui.notes[3]["text"] == "Verify mating plate" and not ui.unsaved_note
+        capture(ui, "reopened")
+        press(ui.review)
+        assert not ui.reviewer.observations
+        open_with(saved_results, ui.reviewer.open_report, press)
+        assert "1 outside" in ui.reviewer.results.text()
+        press(ui.talk)
+        v = ui.canvas
+        ui.load_session(saved)
+        assert ui.opening
+        press(c.submit_button)
+        wait(lambda: loaded(ui))
+        assert ui.index == 2 and len(ui.turns) == 4 and not c.busy
+        before = list(ui.turns)
+        ui.load_session(b'{"format":"something else"}')
+        assert ui.turns == before
+        original = ui.output / ui.revisions[1]["folder"] / "model.stl"
+        original.write_bytes(b"Changed test input")
+        ui.load_session(saved)
+        wait(lambda: loaded(ui), 90)
+        assert ui.index == 2 and ui.turns == before and not c.busy
+        assert any("reopen" in word.text() for word in c.messages[-1].findChildren(W.QLabel))
+        press(ui.review)
+        enter_note(ui, "remove")
+        assert not ui.notes and ui.unsaved_note
+        assert "notes" not in conversation.parse(conversation.encode(ui.revisions, ui.turns, 3, []))
+        press(ui.talk)
+        ui.show_revision(1)
+        send(ui, "Make the bore 52 mm.")
+        assert ui.index == 3 and ui.reviewer.base == 1
+        assert ui.turns[-1]["base"] == 1 and ui.turns[-1]["revision"] == 4
+        assert ui.revisions[-1]["spec"]["bolt_count"] == 8
+        # Keep a long unbroken model label selectable without changing any characters.
+        text = "A" * 320
+        message = c.append("You", text)
+        QTest.qWait(130)
+        long = message.findChild(W.QTextEdit)
+        assert long.toPlainText() == text and long.height() > 100
+        assert not long.verticalScrollBar().maximum()
+        ensure_last_reply(ui)
+        capture(ui, "long")
+        more_families(ui, work, send, press, wait, capture)
+        assert not exceptions
+        print(
+            "Desktop passed",
+            width,
+            height,
+            "Metal" if v._proc else "CPU",
+            "STEP" if expects_step else "portable",
+            "with isolated offscreen input",
+            flush=True,
+        )
+    finally:
+        ui.unsaved_note = False
+        ui.close()
+        QTest.qWait(45)
+
+
+try:
+    os.chdir(scratch)
+    for size in args.width or [1024, 1440]:
+        run(size)
+finally:
+    os.chdir(root)
+    temp.cleanup()
+    os.close(guard)

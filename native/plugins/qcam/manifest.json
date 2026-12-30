@@ -1,0 +1,41 @@
+{
+  "manifest_version": "0.3",
+  "name": "qcam",
+  "version": "0.1.0",
+  "description": "Review QCAM feature counts, explain coverage gaps and compare virtual program results.",
+  "author": {
+    "name": "QCAM contributors"
+  },
+  "license": "MIT",
+  "display_name": "QCAM",
+  "long_description": "In QCAM, open Code and choose Share review. Approve the visible counts for up to ten minutes. Read only that summary or compare two summaries you supply. No model files, dimensions, credentials or program text are needed.",
+  "server": {
+    "type": "node",
+    "entry_point": "server/index.js",
+    "mcp_config": {
+      "command": "node",
+      "args": [
+        "${__dirname}/server/index.js"
+      ]
+    }
+  },
+  "tools": [
+    {
+      "name": "qcam_review",
+      "description": "Read a summary explicitly shared in the local QCAM app."
+    },
+    {
+      "name": "qcam_compare",
+      "description": "Compare two provided summaries of the same kind."
+    }
+  ],
+  "compatibility": {
+    "platforms": [
+      "darwin",
+      "linux"
+    ],
+    "runtimes": {
+      "node": ">=18.0.0"
+    }
+  }
+}

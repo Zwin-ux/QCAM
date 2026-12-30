@@ -1,0 +1,41 @@
+{
+  "format": "qcam.design/1",
+  "units": "mm",
+  "features": [
+    {
+      "op": "pad",
+      "shape": "rectangle",
+      "x": 0.0,
+      "y": 0.0,
+      "width": 100.0,
+      "height": 60.0,
+      "radius": 0.0,
+      "angle": 0.0,
+      "z": 0.0,
+      "depth": 8.0
+    },
+    {
+      "op": "through",
+      "shape": "circle",
+      "x": -40.0,
+      "y": -20.0,
+      "diameter": 6.0,
+      "pattern": {
+        "kind": "grid",
+        "columns": 2,
+        "rows": 2,
+        "dx": 80.0,
+        "dy": 40.0
+      }
+    },
+    {
+      "op": "through",
+      "shape": "slot",
+      "x": 0.0,
+      "y": 0.0,
+      "length": 41.0,
+      "width": 10.0,
+      "angle": 0.0
+    }
+  ]
+}

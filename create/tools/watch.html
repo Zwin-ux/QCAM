@@ -1,0 +1,194 @@
+<!doctype html>
+<html lang="en">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="color-scheme" content="light">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; media-src 'self' file:; style-src 'unsafe-inline'; img-src data:; script-src 'sha256-%%INTEGRITY%%'; base-uri 'none'; form-action 'none'">
+<title>QCAM · Build films</title>
+<style>
+:root{--ink:#13213b;--dim:#50627c;--blue:#174bdd;--sel:#e9f0ff;--line:#d6dfed;--paper:#f2f5fa;--mono:ui-monospace,SFMono-Regular,Consolas,monospace;color:var(--ink);background:var(--paper);font:15px/1.4 -apple-system,BlinkMacSystemFont,"Segoe UI",sans-serif;-webkit-font-smoothing:antialiased}
+*{box-sizing:border-box}
+body,h1,p{margin:0}
+a,button{color:inherit;font:inherit;cursor:pointer;-webkit-tap-highlight-color:transparent}
+button{background:none;border:0;border-radius:6px;font-weight:550}
+button:disabled{cursor:default}
+:focus-visible{outline:3px solid #4692fc;outline-offset:2px}
+a{font-weight:550;text-underline-offset:3px}
+button:hover{background:var(--paper)}
+[hidden]{display:none!important}
+svg{display:block;flex:none;width:19px;height:19px;stroke:currentColor;fill:none;stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round}
+header{background:white;border-bottom:1px solid var(--line)}
+.bar,main{width:96%;max-width:1800px;margin:auto}
+.bar,.brand,#parts,.toolbar,.cuts,#documents,.lead,.section,#meta,.row{display:flex;align-items:center}
+.bar{min-height:66px;gap:clamp(20px,4vw,72px)}
+.brand{font-size:19px;font-weight:830;gap:7px;letter-spacing:-.8px}
+.brand img{width:34px;height:34px}
+.brand span{font-size:15px;color:var(--dim);font-weight:500;border-left:1px solid var(--line);padding-left:16px;margin-left:9px;letter-spacing:-.3px}
+#parts{gap:4px;align-self:stretch}
+#parts button{position:relative;padding:0 clamp(10px,1.4vw,23px);align-self:stretch;color:var(--dim);border-radius:0}
+#parts [aria-pressed=true]{color:var(--blue)}
+#parts [aria-pressed=true]:after{content:"";position:absolute;inset:auto 10px -1px;height:3px;background:var(--blue)}
+#original{margin-left:auto;display:flex;align-items:center;gap:6px;font-size:13px;color:var(--dim);text-decoration:none}
+#original:hover,.lower a:hover{color:var(--blue)}
+main{padding:clamp(16px,2.6vw,42px) 0}
+.layout{display:grid;grid-template-columns:minmax(0,1fr) clamp(282px,22vw,358px);gap:clamp(16px,2vw,36px)}
+#player,.chapterbox{border:1px solid var(--line);background:white;border-radius:12px;overflow:hidden}
+#player{box-shadow:0 2px 3px #12275009,0 12px 36px -24px #16284744}
+#screen{position:relative;aspect-ratio:16 / 9;background:#f9fbff;overflow:hidden;cursor:pointer;isolation:isolate}
+video{width:100%;height:100%;display:block;transform-origin:0 0}
+#start{display:grid;place-items:center;position:absolute;top:50%;left:50%;transform:translate(-50%,-50%);width:62px;height:62px;background:#10203be8;color:#fff;border-radius:50%;box-shadow:0 3px 16px #20304b2b}
+#start svg{width:26px;height:26px}
+#start:hover,#play:hover{background:var(--blue);color:white}
+#invalidPress,#error{background:white;border-top:1px solid var(--line);padding:12px}
+.toolbar{gap:12px;min-height:64px;padding:9px 14px;border-top:1px solid var(--line);font-size:14px}
+#play,.single{min-width:36px;height:36px;display:grid;place-items:center;flex:none}
+#play{background:var(--ink);color:white}
+#play svg{width:17px;height:17px}
+#seek{width:100%;min-width:34px;accent-color:var(--blue);height:28px;cursor:pointer;margin:0}
+#clock{font:12px var(--mono);white-space:nowrap}
+.cuts{padding:3px;gap:1px;background:#eef2f8;border-radius:7px;flex:none}
+.cuts button{padding:6px 12px;font-size:13px;color:var(--dim);white-space:nowrap}
+.cuts button[aria-pressed=true]{background:#fff;color:var(--blue);box-shadow:0 1px 3px #0c1d4030}
+.single[aria-pressed=true]{color:var(--blue);background:var(--sel)}
+#lens{display:flex;gap:7px;justify-content:center;font-size:13px}
+#player:fullscreen{display:flex;justify-content:center;align-items:center;flex-flow:column;border:0;background:#0e192d;border-radius:0}
+#player:fullscreen #screen{width:min(100%,calc((100dvh - 116px) * 16/9))}
+#player:fullscreen .toolbar{background:white;width:100%;border:0}
+.lead{justify-content:space-between;align-items:flex-start;gap:20px;padding:22px 0 16px}
+h1{letter-spacing:-.045em;font-size:clamp(24px,2.15vw,36px);line-height:1.14}
+#meta{margin-top:9px;gap:9px;flex-wrap:wrap;font-size:13px;font-variant-numeric:tabular-nums;color:var(--dim)}
+#meta span+span::before{content:"·";padding-right:9px}
+#documents{gap:8px;flex:none;flex-wrap:wrap}
+#documents a{display:flex;align-items:center;gap:7px;min-height:38px;padding:0 14px;background:#fff;text-decoration:none;border:1px solid var(--line);border-radius:7px;font-size:14px}
+#documents a:first-child{background:var(--blue);color:white;border-color:var(--blue)}
+#documents a:hover{box-shadow:0 2px 8px #16357325;border-color:var(--blue)}
+#documents svg{width:16px;height:16px}
+#paired{margin-top:12px;min-height:38px;padding:0 4px;color:var(--blue);font-weight:620;text-align:left}
+#paired:hover{text-decoration:underline;text-underline-offset:4px}
+#story{max-width:75ch;font-size:16px;color:#354966}
+aside{min-width:0}
+.section{justify-content:space-between;min-height:48px;padding:0 16px;border-bottom:1px solid var(--line);font-weight:660;font-size:15px}
+.section span{color:var(--dim);font:12px var(--mono)}
+#chapterList{padding:6px}
+.row{gap:12px;text-align:left;line-height:1.25;width:100%;min-height:clamp(34px,2.85vw,47px);padding:8px 10px;font-size:14px;font-weight:500}
+.row .t{min-width:38px;font:12px var(--mono);color:var(--dim);flex:none}
+.row[aria-current=true]{background:var(--sel);color:#1445c1;font-weight:650}
+.row[aria-current=true] .t{color:var(--blue)}
+.lower{font-size:13px;color:var(--dim);line-height:1.55;margin:18px 4px}
+.lower b{font-weight:610;color:var(--ink)}
+details{border-top:1px solid var(--line);margin-top:15px;padding-top:12px}
+summary{font-weight:620;cursor:pointer;color:var(--ink)}
+details p{padding:9px 0}
+details a{display:inline-block;margin-right:10px;margin-bottom:5px;color:var(--blue)}
+#digest,#comparison-digest{overflow-wrap:anywhere;display:block;font:11px/1.5 var(--mono)}
+@media(min-width:1700px){.row{font-size:15px}}
+@media(max-width:1200px){.toolbar{gap:8px;padding:8px 10px}.cuts button{padding:6px 9px}.bar{gap:20px}#lens span{display:none}.section{min-height:42px}.row{font-size:13px}.lead{gap:12px}#documents a{padding:0 10px}}
+@media(max-width:950px){.layout{grid-template-columns:1fr}.brand span{display:none}.bar{gap:12px}.bar,main{width:95%}#parts button{font-size:14px}#original{font-size:12px}#lens span{display:inline}#chapterList{display:grid;grid-template-columns:1fr 1fr}.row{min-height:40px;font-size:14px}}
+@media(max-width:735px){.bar{flex-wrap:wrap;gap:0;padding-top:8px}.brand span{display:block}.brand img{width:29px;height:29px}#parts{order:3;width:100%;display:grid;grid-template-columns:repeat(auto-fit,minmax(17%,1fr))}#parts button{font-size:13px;min-height:43px;padding:0 2px}#parts [aria-pressed=true]:after{left:2px;right:2px}#original{gap:4px}#original svg{width:16px}.toolbar{flex-wrap:wrap;gap:6px 8px;padding:8px;min-height:auto}#seek{width:auto;flex:1}#clock{font-size:12px}.cuts{order:5;margin-right:auto}.cuts button{padding:8px 15px}#lens{order:6}#lens span{display:inline}.toolbar::after{content:"";flex-basis:100%;order:4;height:0;margin:-3px 0}#full{order:3}.lead{display:block;padding:16px 0 11px}#documents{margin-top:12px}#story{font-size:14px}#chapterList{grid-template-columns:1fr}.row{padding-left:12px;min-height:41px}#start{width:46px;height:46px}#meta{gap:5px;font-size:12px}#meta span+span::before{padding-right:5px}#player,.chapterbox{border-radius:8px}.lower{margin-top:12px}#player:fullscreen #screen{width:min(100%,calc((100dvh - 164px) * 16/9))}}
+@media(max-width:735px){#parts.six{grid-template-columns:repeat(3,minmax(0,1fr))}}
+@media(max-width:410px){.cuts button{padding:8px 11px}#lens span{display:none}#parts button{font-size:12px}.brand span{font-size:13px;padding-left:9px;margin-left:4px}}
+@media(max-width:350px){.brand span{display:none}#parts{gap:0}#parts button{min-height:42px;font-size:11px}#parts [aria-pressed=true]:after{height:2px}.cuts button{padding:8px 7px}}
+.inputs{display:flex;width:100%;align-items:center;gap:6px;background:#f9fbff;border-top:1px solid var(--line);padding:5px 14px;min-height:48px}
+.inputs label,#recordTime{font:12px var(--mono);color:var(--dim);white-space:nowrap}
+.inputs label{margin-right:4px}
+.inputs button{min-width:36px;height:36px;display:grid;place-items:center}
+.inputs button[aria-disabled=true]{opacity:.34;cursor:default;background:transparent}
+.inputs svg{width:16px;height:16px}
+.pressChoice{position:relative;flex:auto;min-width:0;width:0;max-width:32rem}
+#pressReadout{display:none}
+#inputList{border:1px solid var(--line);border-radius:6px;background:white;color:var(--ink);cursor:pointer;font:inherit;font-size:14px;font-weight:530;font-variant-numeric:tabular-nums;display:block;width:100%;height:34px;padding-inline:8px 4px;text-overflow:ellipsis}
+#recordTime{margin-left:auto}
+@media(max-width:735px){.inputs{gap:4px;min-height:52px;padding:4px 7px}.inputs button{min-width:40px;height:42px}#inputList{font-size:16px;height:40px}}
+@media(max-width:735px), (min-width:951px) and (max-width:1030px){
+ .inputs label,#recordTime{position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%)}
+ .pressChoice{margin-inline:auto;border-radius:6px}
+ .pressChoice:focus-within{outline:3px solid #4692fc;outline-offset:1px}
+ #inputList{position:absolute;inset:0;opacity:0;height:100%;padding:0;z-index:1}
+ #pressReadout{display:flex;flex-direction:column;justify-content:center;min-height:51px;gap:2px;padding:6px 26px 6px 10px;border:1px solid var(--line);background:#fff;border-radius:6px}
+ #pressReadout::after{content:"";position:absolute;right:11px;top:calc(50% - 5px);width:6px;height:6px;border-right:1.5px solid;border-bottom:1.5px solid;transform:rotate(45deg)}
+ #pressDetail{font:11px/14px var(--mono);color:var(--dim)}
+ #pressName{font:560 14px/17px -apple-system,BlinkMacSystemFont,"Segoe UI",sans-serif;overflow-wrap:anywhere}
+}
+@media(max-width:505px){#pressReadout{min-height:64px}}
+@media(max-width:410px){.inputs{gap:2px;padding-inline:3px}}
+@media(max-height:380px){#player:fullscreen .inputs{display:none}#player:fullscreen #screen{width:min(100%,calc((100dvh - 115px) * 16/9))}}
+@media(prefers-reduced-motion:reduce){*{scroll-behavior:auto}}
+@media(max-width:500px){.cuts:has([data-cut="Zoom"]:not([hidden])) button{padding:8px 9px}.toolbar:has([data-cut="Zoom"]:not([hidden])) #lens span{display:none}}
+@media(max-width:375px){.cuts:has([data-cut="Zoom"]:not([hidden])) button{padding:8px 6px;font-size:12px}#documents:has(#comparison:not([hidden])){display:grid;grid-template-columns:1fr 1fr}#documents a{justify-content:center}#documents:has(#comparison:not([hidden])) #design{grid-column:span 2}}
+</style>
+<header><div class="bar">
+  <div class="brand"><img alt="" src="data:image/png;base64,%%ICON%%">QCAM <span>Build films</span></div>
+  <nav id="parts" aria-label="Choose a recording"></nav>
+  <a id="original" target="_blank" rel="noopener" title="Open full recording in a new tab">Full recording <svg viewBox="0 0 24 24"><path d="M10 4H4v16h16v-6M10 14 20 4M13 4h7v7"/></svg></a>
+</div></header>
+<main>
+<div class="layout">
+ <section aria-label="Build recording">
+  <div id="player">
+   <div id="screen">
+    <video playsinline muted preload="metadata" aria-label="QCAM desktop recording" tabindex="0"></video>
+    <button id="start" aria-label="Play this build"><svg viewBox="0 0 24 24"><path fill="currentColor" d="M7 4l13 8L7 20Z"/></svg></button>
+   </div>
+   <div class="toolbar">
+    <button id="play" aria-label="Play" title="Play or pause (Space)"><svg viewBox="0 0 24 24"><path fill="currentColor" d="M7 4l13 8L7 20Z"/></svg></button>
+    <input id="seek" type="range" aria-label="Film position" value="0" min="0" step="1">
+    <div id="clock"></div>
+    <div class="cuts" role="group" aria-label="Playback length">
+     <button data-cut="18s">18 s</button>
+     <button data-cut="Zoom" hidden title="19.8 seconds with close-ups of the controls">Close-up</button>
+     <button data-cut="54s">54 s</button>
+     <button data-cut="Full">Real time</button>
+    </div>
+    <button class="single" id="lens" aria-label="Follow cursor" aria-pressed="false" title="Magnify around the recorded cursor (Z)"><svg viewBox="0 0 24 24"><circle cx="10" cy="10" r="7"/><path d="M15 15l6 6M10 7v6M7 10h6"/></svg><span>Follow</span></button>
+    <button class="single" id="full" aria-label="Full screen" title="Full screen (F)"><svg viewBox="0 0 24 24"><path d="M3 9V3h6M15 3h6v6M21 15v6h-6M9 21H3v-6"/></svg></button>
+   </div>
+   <div class="inputs" role="group" aria-label="Inspect recorded mouse presses">
+    <label for="inputList">Press</label>
+    <button id="previousInput" aria-label="Previous press" title="Previous press ([)" aria-keyshortcuts="["><svg aria-hidden="true" viewBox="0 0 24 24"><path d="m15 5-7 7 7 7"/></svg></button>
+    <div class="pressChoice">
+     <select id="inputList" aria-label="Pause on a recorded press" aria-describedby="recordTime" title="Pause on a recorded press"></select>
+     <span id="pressReadout" aria-hidden="true"><span id="pressDetail"></span><span id="pressName"></span></span>
+    </div>
+    <button id="nextInput" aria-label="Next press" title="Next press (])" aria-keyshortcuts="]"><svg aria-hidden="true" viewBox="0 0 24 24"><path d="m9 5 7 7-7 7"/></svg></button>
+    <span id="recordTime" title="Time of this press in the source recording"></span>
+   </div>
+   <p id="invalidPress" role="status" hidden>This recording, cut or press is unavailable. Choose a film or a numbered press.</p>
+   <p id="error" role="alert" hidden>Playback is unavailable. <a id="direct">Open the MP4</a> or check that the Speedpaints folder is next to this page.</p>
+  </div>
+  <div class="lead">
+   <div><h1 id="name"></h1><div id="meta"></div></div>
+   <div id="documents">
+    <a id="design" download><svg viewBox="0 0 24 24"><path d="M12 3v12m-5-5 5 5 5-5M4 16v5h16v-5"/></svg>Editable design</a>
+    <a id="step" download><svg viewBox="0 0 24 24"><path d="m12 2 9 5v10l-9 5-9-5V7z M3 7l9 5 9-5 M12 12v10"/></svg>STEP</a>
+    <a id="comparison" title="Download both design histories" download hidden><svg viewBox="0 0 24 24"><path d="M12 3v18M4 5h4v14H4zm12 0h4v14h-4z"/></svg>Comparison</a>
+   </div>
+  </div>
+  <p id="story"></p>
+  <button id="paired" hidden></button>
+ </section>
+ <aside>
+  <div class="chapterbox">
+   <div class="section"><span id="sequence">Build sequence</span><span id="position"></span></div>
+   <div id="chapterList"></div>
+  </div>
+  <div class="lower">
+   <p><b id="source">Recorded in QCAM Create.</b> Scripted Qt mouse and keyboard input drove the app offscreen. The pointer follows the recorded events.</p>
+   <details>
+    <summary>Recording and checks</summary>
+    <p id="proof"></p>
+    <div id="evidence"></div>
+    <p>STEP SHA-256</p>
+    <code id="digest"></code>
+    <div id="comparison-check" hidden>
+      <p>Comparison SHA-256</p>
+      <code id="comparison-digest"></code>
+    </div>
+   </details>
+  </div>
+ </aside>
+</div>
+<noscript>Open <a href="Speedpaints/Carrier/Carrier-Full.mp4">the uncut bearing carrier recording</a>. Local script playback is disabled.</noscript>
+</main>
+<script type="application/json" id="films">%%FILMS%%</script>
+<script>%%CODE%%</script>
+</html>

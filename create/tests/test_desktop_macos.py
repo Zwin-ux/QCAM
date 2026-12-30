@@ -1,0 +1,213 @@
+"""Test launch and bundle mode selection without Qt, a compiler or a real environment."""
+
+from contextlib import ExitStack
+import os
+from pathlib import Path
+import plistlib
+import stat
+import sys
+from tempfile import TemporaryDirectory
+from types import SimpleNamespace
+import unittest
+from unittest.mock import patch
+
+from studio import launch
+from tools import desktop_macos
+
+
+class BundleTests(unittest.TestCase):
+    def setUp(self):
+        scratch = TemporaryDirectory()
+        self.addCleanup(scratch.cleanup)
+        self.home = Path(scratch.name).resolve()
+        self.runtime = self.home / "Custom Build" / ".venv"
+        self.python = self.runtime / "bin/python"
+        self.python.parent.mkdir(parents=True)
+        self.python.write_bytes(b"test executable")
+        self.python.chmod(0o700)
+        self.config = self.runtime / "pyvenv.cfg"
+        self.config.write_text("include-system-site-packages = false\n")
+        self.packages = self.runtime / "lib/python3.12/site-packages"
+        self.packages.mkdir(parents=True)
+
+    def test_opted_in_smoke_must_check_the_same_venv_as_finder(self):
+        with (
+            patch.object(sys, "argv", ["launch.py", "--single-runtime", "--smoke"]),
+            patch.object(launch, "smoke") as smoke,
+            patch.object(launch, "single_runtime_python", side_effect=ValueError("bad venv")) as check,
+        ):
+            with self.assertRaisesRegex(SystemExit, "bad venv"):
+                launch.main()
+            check.assert_called_once_with()
+            smoke.assert_not_called()
+            check.side_effect = None
+            launch.main()
+            self.assertEqual(check.call_count, 2)
+            smoke.assert_called_once_with()
+            sys.argv = ["launch.py", "--smoke"]
+            launch.main()
+            self.assertEqual(smoke.call_count, 2)
+            self.assertEqual(check.call_count, 2)
+            for invalid in (["--smoke", "--single-runtime"], ["--single-runtime"] * 2, ["--unknown"]):
+                sys.argv = ["launch.py", *invalid]
+                with self.assertRaisesRegex(SystemExit, "Unexpected launch"):
+                    launch.main()
+            self.assertEqual(smoke.call_count, 2)
+
+    def test_runtime_pins_match_desktop_requirements(self):
+        requirements = Path(__file__).resolve().parents[1] / "requirements-desktop.txt"
+        declared = dict(line.split("==") for line in requirements.read_text().splitlines() if line)
+        self.assertEqual(launch._DESKTOP_PINS, declared)
+
+    def test_new_binding_is_home_relative_and_uses_both_existing_trust_checks(self):
+        # The fixtures reside under the OS temporary directory. Mock chain
+        # validation here and exercise the real ownership rules separately.
+        with (
+            patch.object(sys, "executable", str(self.python)),
+            patch.object(desktop_macos, "_trusted_chain", return_value=True) as trust,
+            patch.object(launch, "single_runtime_python", return_value=str(self.python)) as pins,
+        ):
+            binding = desktop_macos._single_runtime(self.home)
+        self.assertEqual(binding, {"Mode": "single-venv-1", "Venv": "Custom Build/.venv"})
+        self.assertEqual([args.args[0] for args in trust.call_args_list], [self.python, self.config])
+        self.assertTrue(all(args.args[2] == self.runtime for args in trust.call_args_list))
+        pins.assert_called_once_with()
+
+    def test_new_binding_refuses_untrusted_and_outside_environment(self):
+        with patch.object(sys, "executable", str(self.python)):
+            with patch.object(desktop_macos, "_trusted_chain", return_value=False):
+                with self.assertRaisesRegex(ValueError, "trusted"):
+                    desktop_macos._single_runtime(self.home)
+            with self.assertRaisesRegex(ValueError, "canonical account home"):
+                desktop_macos._single_runtime(self.home / "different")
+            with patch.object(desktop_macos.os, "getuid", return_value=-1):
+                with self.assertRaisesRegex(ValueError, "user-owned"):
+                    desktop_macos._single_runtime(self.home)
+            outside = self.home / "outside"
+            outside.write_bytes(b"test executable")
+            outside.chmod(0o700)
+            self.python.unlink()
+            self.python.symlink_to(outside)
+            with self.assertRaisesRegex(ValueError, "trusted"):
+                desktop_macos._single_runtime(self.home)
+
+    def test_legacy_binding_does_not_require_the_single_runtime_dependencies(self):
+        root = self.home / desktop_macos.RUNTIME
+        python = root / ".venv/bin/python"
+        python.parent.mkdir(parents=True)
+        python.touch()
+        python.chmod(0o700)
+        with (
+            patch.object(sys, "executable", str(python)),
+            patch.object(desktop_macos.pwd, "getpwuid", return_value=SimpleNamespace(pw_dir=str(self.home))),
+            patch.object(desktop_macos, "_trusted_chain", return_value=True),
+            patch.object(desktop_macos, "version", return_value=desktop_macos.QT_VERSION) as qt_version,
+            patch.object(launch, "single_runtime_python", side_effect=AssertionError("Selected new mode")),
+        ):
+            self.assertIsNone(desktop_macos.check_runtime())
+        qt_version.assert_called_once_with("PySide6-Essentials")
+
+    def test_trust_chain_requires_owners_modes_and_contained_symlinks(self):
+        root = Path("/safe/home/runtime")
+        binary = root / "bin/python"
+        target = root / "bin/python3.12"
+        owner = os.getuid()
+        metadata = {
+            path: SimpleNamespace(st_uid=owner, st_mode=stat.S_IFDIR | 0o755) for path in binary.parents
+        }
+        metadata[target] = SimpleNamespace(st_uid=owner, st_mode=stat.S_IFREG | 0o755)
+        metadata[binary] = SimpleNamespace(st_uid=owner, st_mode=stat.S_IFLNK | 0o777)
+        with (
+            patch.object(Path, "lstat", lambda path: metadata[path]),
+            patch.object(os, "readlink", return_value="python3.12") as readlink,
+        ):
+            self.assertTrue(desktop_macos._trusted_chain(binary, stat.S_ISREG, root))
+            readlink.return_value = "../bin/python3.12"
+            self.assertFalse(desktop_macos._trusted_chain(binary, stat.S_ISREG, root))
+            readlink.return_value = "/safe/home/outside/python"
+            self.assertFalse(desktop_macos._trusted_chain(binary, stat.S_ISREG, root))
+            readlink.return_value = "python3.12"
+            metadata[root.parent].st_mode = stat.S_IFDIR | 0o775
+            self.assertFalse(desktop_macos._trusted_chain(binary, stat.S_ISREG, root))
+            metadata[root.parent].st_mode = stat.S_IFDIR | 0o755
+            metadata[root.parent].st_uid = owner + 1
+            self.assertFalse(desktop_macos._trusted_chain(binary, stat.S_ISREG, root))
+
+    def test_assemble_records_binding_and_builds_metal_without_gallery_only_for_new_mode(self):
+        repository = self.home / "source"
+        for file in ("studio/Display.swift", "tools/desktop_main.swift", "studio/Assembly.swift"):
+            path = repository / file
+            path.parent.mkdir(parents=True, exist_ok=True)
+            path.touch()
+        binding = {"Mode": "single-venv-1", "Venv": "Custom Build/.venv"}
+        for single in (False, True):
+            target = self.home / f"Mode{single}.app"
+            with (
+                patch.object(sys, "platform", "darwin"),
+                patch.object(sys, "path", list(sys.path)),
+                patch.object(desktop_macos, "ROOT", repository),
+                patch.object(desktop_macos, "INVENTORY", ()),
+                patch.object(desktop_macos, "check_runtime", return_value=binding if single else None),
+                patch.object(desktop_macos, "_icon"),
+                patch.object(desktop_macos, "_native") as native,
+                patch.object(desktop_macos, "_rename_new", os.rename),
+            ):
+                desktop_macos.assemble(target, single_runtime=single)
+            metadata = plistlib.loads((target / "Contents/Info.plist").read_bytes())
+            self.assertEqual(metadata.get(desktop_macos.RUNTIME_KEY), binding if single else None)
+            self.assertNotIn(str(self.home).encode(), (target / "Contents/Info.plist").read_bytes())
+            compiled = [
+                Path(call.args[-1]).name for call in native.call_args_list if call.args[0] == "swiftc"
+            ]
+            types = ["Display", "QCAM Create", "Assembly"] if single else ["Display", "QCAM Create"]
+            self.assertEqual(compiled, types)
+
+    def mock_single_venv(self):
+        stack = ExitStack()
+        self.addCleanup(stack.close)
+        stack.enter_context(patch.object(sys, "executable", str(self.python)))
+        stack.enter_context(patch.object(sys, "prefix", str(self.runtime)))
+        stack.enter_context(patch.object(sys, "base_prefix", str(self.home / "base")))
+        stack.enter_context(patch.object(sys, "version_info", (3, 12, 16)))
+        versions = {"cadquery-ocp": "7.7.2", "PySide6-Essentials": "6.12.1", "shiboken6": "6.12.1"}
+
+        def metadata(name):
+            return SimpleNamespace(version=versions[name], locate_file=lambda *_: self.packages)
+
+        installed = stack.enter_context(patch.object(launch, "distribution", side_effect=metadata))
+        return versions, installed
+
+    def test_worker_prefers_the_declared_venv_only_in_single_runtime_mode(self):
+        _, installed = self.mock_single_venv()
+        with patch("desktop.local_python", return_value="/legacy/bin/python") as legacy:
+            self.assertEqual(launch.runtime_worker(True), str(self.python))
+            legacy.assert_not_called()
+            self.assertEqual(launch.runtime_worker(False), "/legacy/bin/python")
+            legacy.return_value = None
+            self.assertEqual(launch.runtime_worker(False), str(self.python))
+        self.assertEqual(
+            {call.args[0] for call in installed.call_args_list},
+            {"cadquery-ocp", "PySide6-Essentials", "shiboken6"},
+        )
+
+    def test_worker_refuses_wrong_pin_global_distribution_or_open_site_packages(self):
+        versions, installed = self.mock_single_venv()
+        versions["cadquery-ocp"] = "0.0"
+        with self.assertRaisesRegex(ValueError, "cadquery-ocp 7.7.2"):
+            launch.runtime_worker(True)
+        outside = self.home / "system-site"
+        outside.mkdir()
+        installed.side_effect = None
+        installed.return_value = SimpleNamespace(version="7.7.2", locate_file=lambda path: outside)
+        with self.assertRaisesRegex(ValueError, "inside"):
+            launch.runtime_worker(True)
+        self.config.write_text("include-system-site-packages = false\ninclude-system-site-packages = true\n")
+        with self.assertRaisesRegex(ValueError, "own pinned packages"):
+            launch.runtime_worker(True)
+        with patch.object(sys, "version_info", (3, 11)):
+            with self.assertRaisesRegex(ValueError, "3.12"):
+                launch.runtime_worker(True)
+
+
+if __name__ == "__main__":
+    unittest.main()

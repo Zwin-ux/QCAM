@@ -1,0 +1,15 @@
+target-version = "py39"
+line-length = 110
+
+[lint.per-file-ignores]
+# Source tools bootstrap the local engine. The UI probe selects its private
+# home and obtains the shared offscreen lock before importing Qt.
+"tools/package.py" = ["E402"]
+"tools/examples.py" = ["E402"]
+"tools/build_projects.py" = ["E402"]
+"tools/record_project.py" = ["E402"]
+"studio/rebuild.py" = ["E402"]
+"tests/stock_metal.py" = ["E402"]
+"tools/project_viewer.py" = ["E402"]
+"tests/studio_ui.py" = ["E402"]
+"tests/design_ui.py" = ["E402"]

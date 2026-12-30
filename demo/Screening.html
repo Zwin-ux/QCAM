@@ -1,0 +1,116 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'sha256-!SCRIPT!'; style-src 'sha256-!STYLE!'; img-src data:; media-src data: blob:; connect-src 'none'; frame-src 'none'; object-src 'none'; base-uri 'none'; form-action 'none'">
+<title>QCAM · The 8 mm revision</title>
+<link rel="icon" href="data:image/png;base64,!ICON!">
+<style>!CSS!</style>
+</head>
+<body>
+<header><div class="brand"><img alt="" width="37" height="37" src="data:image/png;base64,!ICON!"><b>QCAM</b></div><i class="separator"></i><span class="file">The 8 mm revision</span>
+<button class="action" id="watch" disabled><svg viewBox="0 0 18 18" width="18" height="18" aria-hidden="true"><path fill="currentColor" d="M5 2.9a.7.7 0 0 1 1.08-.6l9.2 6.1q.7.6 0 1.2l-9.2 6.1A.7.7 0 0 1 5 15Z"/></svg>Play films</button></header>
+<main>
+ <section class="bench" aria-label="Plate viewer">
+  <div class="strip">
+    <div class="switch" role="group" aria-label="Workspace">
+      <button id="design" aria-pressed="true">Design</button>
+      <button id="stock" aria-pressed="false">Stock check</button>
+    </div>
+    <span class="marker" id="marker">100 × 60 × 8 mm</span>
+  </div>
+  <div class="scene" id="scene">
+    <canvas id="model" tabindex="0" aria-label="Slotted plate model" aria-describedby="keyboard"></canvas>
+    <div class="stock-field" id="map" hidden>
+     <canvas id="section" width="400" height="240" role="img" aria-label="Material remaining on the 0.25 mm grid"></canvas>
+     <div class="key"><span><i></i>Remaining</span><span><i></i>Cleared</span><span><i></i>Plate</span></div>
+    </div>
+    <div class="axis" id="axes"><svg viewBox="-40 -40 80 80" aria-hidden="true"></svg></div>
+    <span class="hint" id="orbit">Drag to orbit</span>
+  </div>
+  <div class="under">
+    <div role="group" aria-label="Orientation" class="views" id="views">
+      <button data-cam="iso" aria-pressed="true">Iso</button><button data-cam="top" aria-pressed="false">Top</button><button data-cam="front" aria-pressed="false">Front</button><button data-cam="right" aria-pressed="false">Right</button>
+    </div>
+    <div class="zoom" role="group" aria-label="Zoom controls" id="zoom">
+      <button id="minus" title="Zoom out" aria-label="Zoom out">−</button>
+      <button id="fit" title="Fit part" aria-label="Fit part">100%</button>
+      <button id="plus" title="Zoom in" aria-label="Zoom in">+</button>
+    </div>
+    <div id="baseline" hidden>Old path · 36 mm slot · No drilling</div>
+  </div>
+  <span class="sr" id="keyboard">Arrow keys orbit. Use plus or minus to zoom and Home to fit. Keys 1 to 4 select the view.</span>
+ </section>
+ <section class="measure" aria-labelledby="title">
+   <div class="name"><h1 id="title">Slotted plate</h1><div class="spec">Four Ø6 through holes · 10 mm slot width</div></div>
+   <div class="field">
+    <label for="slot">Slot length</label>
+    <div class="read"><button id="less" aria-label="Shorten slot by one millimetre">−</button>
+     <output id="mm" for="slot" aria-live="off">44 <span>mm</span></output>
+     <button id="more" aria-label="Extend slot by one millimetre">+</button></div>
+    <input type="range" id="slot" min="36" max="44" step="1" value="44" aria-describedby="rangeHint">
+    <div class="ends"><button id="orig">36 · Original</button><button id="rev">44 · Revised</button></div>
+   </div>
+   <div class="metrics" role="status" aria-atomic="true">
+     <div class="hero"><span id="quantity">Material removed</span><b><span id="change">640</span> mm³</b></div>
+     <dl id="details"><dt id="name1">Nominal volume</dt><dd id="num1"></dd>
+     <dt id="name2">Slot extension</dt><dd id="num2"></dd></dl>
+   </div>
+   <p id="finding"></p>
+   <div class="bottom">
+    <button id="save" class="save" disabled aria-haspopup="dialog" aria-controls="exports"><svg aria-hidden="true" viewBox="0 0 20 20"><path d="M4 13v3h12v-3M10 3v9M6.5 8.5 10 12l3.5-3.5"/></svg><span id="saveLabel">Save 44 mm part</span><small>STEP · QCAM · ZIP</small></button>
+    <span id="feedback" role="status"></span>
+   </div>
+ </section>
+</main>
+<footer><span id="rangeHint">Nine checked models · 1 mm steps</span><span id="scope">Offline beta · Nominal geometry only</span></footer>
+<dialog id="exports" aria-labelledby="exportTitle" aria-describedby="exportSpec">
+ <div class="exportHead">
+  <div>
+   <h2 id="exportTitle">Save slotted plate</h2>
+   <p id="exportSpec"></p>
+  </div>
+  <button type="button" id="cancelSave" aria-label="Close file choices" title="Close">×</button>
+ </div>
+ <div class="formats">
+  <button type="button" id="step" autofocus>
+   <span><b>STEP solid</b><small>Open the 3D part in a CAD tool.</small></span>
+   <code>.step</code>
+  </button>
+  <button type="button" id="qdesign">
+   <span><b>Editable design</b><small>Change the plate, holes or slot in QCAM.</small></span>
+   <code>.qdesign</code>
+  </button>
+  <button type="button" id="qcompare">
+   <span><b>Compare with 36 mm</b><small id="deltaNote"></small></span>
+   <code>.qcompare</code>
+  </button>
+  <button type="button" id="zip">
+   <span><b>Portable files</b><small>STL, OpenSCAD, dimensions, checks and preview.</small></span>
+   <code>.zip</code>
+  </button>
+ </div>
+ <p class="exportNote">Design files only. No toolpaths or machine instructions.</p>
+</dialog>
+<dialog id="screen" aria-label="QCAM beta film">
+ <div class="framehead"><div class="choose" role="group" aria-label="Film">
+  <button id="wideFilm" type="button" aria-pressed="true">Showcase</button>
+  <button id="slotFilm" type="button" aria-pressed="false">Slot edit</button>
+  </div><span>19.8 s</span>
+  <button type="button" id="slow" aria-pressed="false" aria-label="Half speed" title="Half speed">½×</button>
+  <button type="button" id="dismiss" autofocus aria-label="Back to part" title="Back to part">×</button></div>
+ <div class="picture"><video controls playsinline preload="auto" id="movie" aria-label="The 8 mm revision in QCAM"><track label="English" kind="captions" srclang="en" id="cc"></video></div>
+ <div class="filmfoot"><span>Time compressed. Simulated stock. Native chat availability depends on provider review.</span>
+ <button type="button" id="inspect">Inspect the slot →</button></div>
+</dialog>
+<div id="failure" role="alert" hidden>Couldn’t verify the part. Open the original preview in a current browser, or use the files in the Parts folder.</div>
+<noscript>JavaScript is needed for the offline viewer. The MP4 and both reference parts are also supplied separately.</noscript>
+<script id="samples" type="application/json">!MODELS!</script>
+<script id="showreel" type="application/octet-stream">!REEL!</script>
+<script id="showreelCC" type="text/plain">!REELCC!</script>
+<script id="filmBytes" type="application/octet-stream">!FILM!</script>
+<script id="captions" type="text/plain">!CC!</script>
+<script>!JS!</script>
+</body>
+</html>

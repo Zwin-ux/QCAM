@@ -1,0 +1,23 @@
+.DS_Store
+__pycache__/
+*.py[cod]
+.venv*/
+.ruff_cache/
+.pytest_cache/
+node_modules/
+.env
+.env.*
+*.pem
+*.key
+*.log
+*.app/
+*.dmg
+*.qcamchat
+private/
+build/
+dist/
+
+# Local demo builds
+/demo/index.html
+/check.html
+/demo/check.html

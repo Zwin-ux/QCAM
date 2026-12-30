@@ -1,0 +1,20 @@
+{
+  "name": "qcam-local",
+  "interface": {
+    "displayName": "QCAM"
+  },
+  "plugins": [
+    {
+      "name": "qcam",
+      "source": {
+        "source": "local",
+        "path": "./plugins/qcam"
+      },
+      "policy": {
+        "installation": "AVAILABLE",
+        "authentication": "ON_INSTALL"
+      },
+      "category": "Productivity"
+    }
+  ]
+}

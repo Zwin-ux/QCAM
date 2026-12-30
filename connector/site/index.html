@@ -1,0 +1,100 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="description" content="Generate dimensional plates, flanges and angle brackets with the hosted QCAM Create MCP service.">
+  <meta name="color-scheme" content="light">
+  <title>QCAM Create · Hosted MCP</title>
+  <link rel="icon" type="image/png" href="/assets/icon.png">
+  <link rel="stylesheet" href="/qcam.css">
+  <script src="/qcam.js" defer></script>
+</head>
+<body>
+  <a class="skip-link" href="#main">Skip to content</a>
+  <header class="site-header">
+    <div class="site-wrap header-row">
+      <a class="brand" href="/">
+        <img src="/assets/icon.png" alt="" width="32" height="32">
+        <span>QCAM Create</span>
+      </a>
+      <nav class="site-nav" aria-label="Site">
+        <a href="/privacy">Privacy</a>
+        <a href="/terms">Terms</a>
+        <a href="/support">Support</a>
+      </nav>
+    </div>
+  </header>
+
+  <main class="site-wrap" id="main">
+    <section class="hero" aria-labelledby="title">
+      <div class="intro">
+        <p class="service">Hosted MCP service</p>
+        <h1 id="title">Create a 3D model from dimensions</h1>
+        <p class="intro-text">Describe a plate, flange or angle bracket, then inspect the generated 3D model in a chat that supports MCP Apps.</p>
+      </div>
+
+      <figure class="model">
+        <img class="preview" src="/assets/p08.png" width="960" height="720" alt="Isometric view of a rectangular mounting plate with four corner holes and a centered through slot.">
+        <figcaption>
+          <span><strong>P08</strong> Mounting plate</span>
+          <span>Illustration · 62 mm slot</span>
+        </figcaption>
+      </figure>
+
+      <div class="connect">
+        <p class="field-label" id="address-label">MCP server address</p>
+        <div class="address">
+          <code id="mcp-address" aria-labelledby="address-label" tabindex="0">__ORIGIN__/mcp</code>
+          <button type="button" id="copy-address" aria-label="Copy address" hidden>Copy address</button>
+        </div>
+        <p class="sr-only" id="copy-status" role="status"></p>
+        <p class="connect-note">Use nonconfidential dimensions only. QCAM charges nothing and requires no sign-in. Client plans may vary.</p>
+      </div>
+    </section>
+
+    <section class="revision" aria-labelledby="revision-title">
+      <div class="prompt">
+        <h2 id="revision-title">Try a revision</h2>
+        <blockquote><p>Make P08. Then change only the slot from 62 to 66 mm.</p></blockquote>
+      </div>
+      <div class="revision-details">
+        <dl class="measurements">
+          <div>
+            <dt>Plate</dt>
+            <dd>126 × 70 × 8&nbsp;mm</dd>
+          </div>
+          <div>
+            <dt>Slot length</dt>
+            <dd>62 → 66&nbsp;mm</dd>
+          </div>
+          <div>
+            <dt>Nominal volume change</dt>
+            <dd class="delta">−480&nbsp;mm³</dd>
+          </div>
+        </dl>
+        <p class="revision-note">The 15 mm slot width, R6 corners and four Ø4.5 mm mounting holes stay fixed.</p>
+      </div>
+    </section>
+
+    <section class="service-details" aria-label="Tools, model controls and files">
+      <div>
+        <h2>Available tools</h2>
+        <dl class="tools">
+          <div><dt><code>qcam_prd</code></dt><dd>Look up one of 100 authored examples.</dd></div>
+          <div><dt><code>qcam_create</code></dt><dd>Generate a model from dimensions.</dd></div>
+        </dl>
+      </div>
+      <div>
+        <h2>Inspect in chat</h2>
+        <p>Orbit or choose a view using the model already in the chat. Change a dimension to generate a revision and compare the results in the same conversation.</p>
+      </div>
+      <div>
+        <h2>Save model files</h2>
+        <p>Where the host supports saving, keep an STL or a ZIP with STL, OpenSCAD, parameters, a report and a PNG preview.</p>
+        <p>Basic MCP clients receive a dimensional summary and can read the ZIP in tool result metadata.</p>
+      </div>
+    </section>
+  </main>
+</body>
+</html>

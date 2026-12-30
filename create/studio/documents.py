@@ -1,0 +1,73 @@
+"""Bounded, explicit document I/O shared by Create workspaces."""
+
+import os
+from pathlib import Path
+import stat
+from hashlib import sha256
+from PySide6 import QtWidgets as W
+from studio import transport
+
+
+def read_document(filename, limit):
+    flags = os.O_RDONLY | getattr(os, "O_NOFOLLOW", 0) | getattr(os, "O_NONBLOCK", 0)
+    with os.fdopen(os.open(filename, flags), "rb") as file:
+        info = os.fstat(file.fileno())
+        if not stat.S_ISREG(info.st_mode) or not 0 < info.st_size <= limit:
+            raise ValueError("Choose a regular, nonempty file within the size limit.")
+        data = file.read(limit + 1)
+        if len(data) != info.st_size:
+            raise ValueError("Couldn’t read an unchanged file.")
+        return data
+
+
+def new_document(parent, description, filename, data, *, before_write=None):
+    """Create a new file after the chooser and optional freshness validation."""
+    suffix = Path(filename).suffix.lower()
+    selected, _ = W.QFileDialog.getSaveFileName(
+        parent,
+        description,
+        str(Path.home() / filename),
+        f"{description} (*{suffix})",
+        options=W.QFileDialog.DontConfirmOverwrite,
+    )
+    if not selected:
+        return False
+    dest = Path(selected)
+    if dest.suffix.lower() != suffix:
+        dest = dest.with_name(dest.name + suffix)
+    if before_write is not None:
+        before_write()
+    try:
+        with dest.open("xb") as file:
+            file.write(data)
+    except FileExistsError:
+        raise ValueError("There is already a file with that name. Choose a new name.") from None
+    return True
+
+
+def pick_document(parent, description, suffix, limit):
+    selected, _ = W.QFileDialog.getOpenFileName(
+        parent, description, str(Path.home()), f"{description} (*{suffix})"
+    )
+    return read_document(selected, limit) if selected else None
+
+
+def checked_file(base, revision, key):
+    # Only the fixed, previously validated inventory is eligible for export.
+    parent = base / revision["folder"]
+    if (
+        not transport.FOLDER.fullmatch(revision["folder"])
+        or not transport.check_private(base)
+        or not transport.check_private(parent)
+        or key not in revision["sha256"]
+        or Path(key).name != key
+    ):
+        raise ValueError("Couldn’t verify the model folder.")
+    data = transport.checked_bytes(parent, key)
+    if sha256(data).hexdigest() != revision["sha256"][key]:
+        raise ValueError("The files changed since this revision was checked.")
+    return parent / key, data
+
+
+def checked_set(base, revision):
+    return {name: checked_file(base, revision, name)[1] for name in revision["sha256"]}
