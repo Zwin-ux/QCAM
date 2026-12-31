@@ -23,6 +23,7 @@ class SessionActions:
         self.opening = None
         self.stop_opening = False
         self.new_menu.addSeparator()
+        self.open_part = self.new_menu.addAction(icon("folder"), "Open part…", self.import_part)
         self.open_saved = self.new_menu.addAction(icon("folder"), "Open conversation…", self.open_session)
         self.save_saved = self.new_menu.addAction(icon("export"), "Save conversation…", self.save_session)
         self.note_action = self.new_menu.addAction("Review note…", self.edit_note)

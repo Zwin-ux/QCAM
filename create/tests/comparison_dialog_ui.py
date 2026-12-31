@@ -175,7 +175,7 @@ def adjacent_dialogs(ready_review, page, seat_view):
                     review.inspect_seat()
                 assert called == ([] if owner_teardown else [1])
             else:
-                accepted = review._confirm_step_export("A Baseline", "Plate 36", "b" * 64)
+                accepted = review._confirm_step_export("A Baseline", "Plate 36", "b" * 64, None, 100)
                 assert accepted is not owner_teardown
             timer.stop()
             C.QCoreApplication.sendPostedEvents(None, C.QEvent.DeferredDelete)

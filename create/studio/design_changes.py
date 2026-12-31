@@ -447,6 +447,27 @@ def summarize(before_plan, after_plan) -> tuple[Change, ...]:
     return tuple(rows)
 
 
+def export_dimension(selected, other) -> Optional[str]:
+    """Name a single nominal edit only when all other history is unchanged."""
+    current, alternate = selected["features"], other["features"]
+    if len(current) != len(alternate):
+        return None
+    changed = [(n, a, b) for n, (a, b) in enumerate(zip(current, alternate), 1) if a != b]
+    if len(changed) != 1:
+        return None
+    step, feature, previous = changed[0]
+    fields = {key for key in feature.keys() | previous.keys() if feature.get(key) != previous.get(key)}
+    for key, name, unit in _FIELDS:
+        if fields == {key} and key in feature and key in previous:
+            profile = _PROFILES[feature["shape"]]
+            label = "length" if key == "length" else name[0].lower() + name[1:]
+            if key in ("x", "y"):
+                label = name
+            value = _value(feature[key], unit).replace("-", "−")
+            return f"{profile} {label} {value} · Step {step:02d}"
+    return None
+
+
 def history(plan):
     """Return every nominal dimension and vertex in feature order, including unpaired steps."""
     rows = []

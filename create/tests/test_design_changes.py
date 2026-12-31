@@ -59,6 +59,27 @@ def stacked_carrier(boss_depth, *, lug_x=27, lug_z=21, lug_depth=1, seat_start=2
 
 
 class DesignChangesTests(unittest.TestCase):
+    def test_export_identifies_the_selected_dimension_in_either_direction(self):
+        a, b = plan(blank(), slot()), plan(blank(), slot(length=44))
+        self.assertEqual(design_changes.export_dimension(a, b), "Slot length 36 mm · Step 02")
+        self.assertEqual(design_changes.export_dimension(b, a), "Slot length 44 mm · Step 02")
+        shifted = plan(blank(), slot(x=-1.25))
+        self.assertEqual(design_changes.export_dimension(shifted, a), "Slot X position −1.25 mm · Step 02")
+
+    def test_export_omits_uncertain_or_partial_dimension_labels(self):
+        a = plan(blank(), slot())
+        for other in (
+            a,
+            plan(blank()),
+            plan(blank(), circle()),
+            plan(blank(), slot(length=40, width=8)),
+            plan(blank(width=150), slot(length=41)),
+            plan(blank(), slot(pattern=dict(kind="radial", count=3))),
+        ):
+            with self.subTest(other=other):
+                self.assertIsNone(design_changes.export_dimension(a, other))
+                self.assertIsNone(design_changes.export_dimension(other, a))
+
     def test_all_rows_are_immutable_and_inputs_unchanged(self):
         old, new = carrier(diameter=36), carrier()
         snapshots = deepcopy((old, new))

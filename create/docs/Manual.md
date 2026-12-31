@@ -77,7 +77,9 @@ Shortcuts need an unchanged circular pocket aligned with a single identified bos
 
 ### Hand a revision to CAM
 
-Choose **A Baseline** or **B Revision**, then **Export STEP…**. Check the side, name and full STEP digest. Choose a new location or cancel. Both live and saved comparisons can export the selected solid. The editable design behind the review can be different. **Added** and **Removed** are differences and have no part export. QCAM reads and checks the STEP again before saving and refuses a changed selection or file. Exporting a part does not create or approve a toolpath.
+Choose **A Baseline** or **B Revision**, then **Export STEP (A)…** or **Export STEP (B)…**. Check the selected side, filename, solid volume and full STEP digest. When a single nominal dimension changes, the confirmation also shows its value on the selected side and its history step. Choose a new location or cancel.
+
+Both live and saved comparisons can export the selected solid. The editable design behind the review can be different. **Added** and **Removed** are differences and have no part export. QCAM reads and checks the STEP again before saving and refuses a changed selection or file. Exporting a part does not create or approve a toolpath.
 
 The optional test command `python -IB tests/design_ui.py --source --comparison-only --retain-exports NEW_DIRECTORY` keeps three synthetic comparisons and the STEP files exported from both sides of each one. Each window size uses its own folder. At the top level, the slot length changes from 36 to 44 mm. In `keep-depth` and `keep-floor` the starting bearing is the same. The revised seat floors are Z 18 and Z 17 mm respectively. Check A and B against the full hashes printed by the test. The matching filenames make a mixed-up revision easy to reproduce.
 

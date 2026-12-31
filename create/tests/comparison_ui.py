@@ -119,18 +119,26 @@ def step_exports(review, folder, wait, press, capture, after_dialog, *, checks=T
             press(review.views[key])
         wait(lambda: review.canvas.ready)
         assert review.current == key and _pose(review.canvas) == pose
+        mark = {"before": "A", "after": "B"}.get(key)
+        label = f"Export STEP ({mark})…" if mark else "Export STEP…"
+        assert action.text() == action.accessibleName() == label
 
     def inspect(dialog, key, *, accept, record):
         assert isinstance(dialog, W.QMessageBox) and dialog.objectName() == "comparisonStepConfirmation"
         side = "A Baseline" if key == "before" else "B Revision"
         digest = report[key]["step"]
         assert side in dialog.text()
+        if checks:
+            length = 36 if key == "before" else 44
+            assert f"Slot length {length} mm · Step 02" in dialog.text(), dialog.text()
+        assert "mm³" in dialog.informativeText()
+        assert dialog.width() <= review.window().width() and dialog.height() <= review.window().height()
         assert getattr(owner, key).name in dialog.informativeText()
         assert digest in dialog.informativeText()
         assert dialog.defaultButton() is dialog.button(W.QMessageBox.Cancel)
         if record:
             # The modal can be the same size in both owner windows.
-            capture(dialog, f"comparison-step-confirmation-{review.window().width()}")
+            capture(dialog, f"comparison-step-confirmation-{key}-{review.window().width()}")
         if accept:
             choose = next(b for b in dialog.buttons() if b.text() == "Choose location…")
             QTest.mouseClick(choose, Qt.LeftButton)
@@ -179,7 +187,7 @@ def step_exports(review, folder, wait, press, capture, after_dialog, *, checks=T
             invoke(
                 key,
                 via_commands=checks and wide and key == "before" and not review.saved,
-                record=checks and key == "before" and not review.saved,
+                record=checks and not review.saved,
             )
         picker.assert_called_once()
         digest = report[key]["step"]
@@ -473,7 +481,7 @@ def run(ui, d, folder, wait, press, capture, ready, fill, *, seat_only=False):
         press(d.apply)
         ready(len(d.features))
 
-    def inspect(review, tag, before, after, *, via_commands=False):
+    def inspect(review, tag, before, after, *, via_commands=False, keyboard=False):
         action = review.seat_button
         assert action and action in [w for _, w in review.action_list()]
         assert action.accessibleName() == "Inspect seat section…"
@@ -554,7 +562,12 @@ def run(ui, d, folder, wait, press, capture, ready, fill, *, seat_only=False):
                     _check(control)
             assert dialog.width() <= width and dialog.height() <= height
             capture(dialog, "seat-" + tag + "-full")
-            press(dialog.views["Readings"])
+            if keyboard:
+                QTest.keyClick(dialog.views["Full section"], Qt.Key_Tab)
+                assert dialog.views["Readings"].hasFocus()
+                QTest.keyClick(dialog.views["Readings"], Qt.Key_Space)
+            else:
+                press(dialog.views["Readings"])
             assert dialog.text.hasFocus() and dialog.text.isReadOnly()
             data = dialog.text.toPlainText()
             assert "Full section material intervals" in data
@@ -569,6 +582,11 @@ def run(ui, d, folder, wait, press, capture, ready, fill, *, seat_only=False):
             QTest.qWait(45)
             assert scroll.value() == 0
             capture(dialog, "seat-" + tag + "-readings")
+            if keyboard:
+                QTest.keyClick(dialog.text, Qt.Key_Tab)
+                assert dialog.done_button.hasFocus()
+                QTest.keyClick(dialog.done_button, Qt.Key_Space)
+                return
             press(dialog.views["Seat"])
             if tag == "corrected":
                 measure_carrier(dialog, press, capture)
@@ -596,7 +614,12 @@ def run(ui, d, folder, wait, press, capture, ready, fill, *, seat_only=False):
             follow[0]()
         else:
             done = _dialog(read)
-            press(action)
+            if keyboard:
+                action.setFocus()
+                assert action.hasFocus()
+                QTest.keyClick(action, Qt.Key_Space)
+            else:
+                press(action)
             done()
         after_dialog("Inspect seat section")
         assert review.seat_button.hasFocus()
@@ -677,6 +700,10 @@ def run(ui, d, folder, wait, press, capture, ready, fill, *, seat_only=False):
             assert review.request.before.design() == design_plan.validate(a)
             assert review.request.after.design() == design_plan.validate(b)
             return review
+
+        review = open_pair(carrier(), carrier(13, 22), "offset")
+        inspect(review, "offset", "open", "overhead", keyboard=True)
+        press(review.back)
 
         review = open_pair(carrier(13, 22), carrier(13, 23), "bearing")
         inspect(review, "corrected", "overhead", "open", via_commands=True)

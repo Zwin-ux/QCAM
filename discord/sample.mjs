@@ -1,5 +1,5 @@
 import { mkdir, writeFile } from 'node:fs/promises';
-import { command, readCommand, render, review } from './parts.mjs';
+import { command, partFile, readCommand, render, review } from './parts.mjs';
 import { edit } from './reviews.mjs';
 
 // Accept the same slash-command examples locally. Never contact Discord.
@@ -43,7 +43,10 @@ async function sample(text, target, changes) {
     return false;
   }
   await mkdir(target, { mode: 0o700 });
-  const files = [['preview.png', result.png], ['model.stl', result.stl], ['review.html', review(result)]];
+  const files = [
+    ['preview.png', result.png], ['model.stl', result.stl],
+    ['review.html', review(result)], ['model.qpart', partFile(result)],
+  ];
   for (const [name, data] of files) {
     await writeFile(target + '/' + name, data, { mode: 0o600, flag: 'wx' });
   }

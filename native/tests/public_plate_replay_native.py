@@ -393,6 +393,8 @@ def failed_opens(window, archive, alternate, views, width):
     command_open(window, "open", window.open_button, archive)
     wait(lambda: not window.job)
     retained(prior, "same fusion library")
+    assert "Plate not opened" in window.alert.text() and "unchanged" in window.alert.text()
+    assert alternate.name in sim.lib.accessibleName()
     capture(window, views, "library-refusal", width)
 
 

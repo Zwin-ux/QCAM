@@ -24,6 +24,8 @@ python3.12 -m venv .venv
 .venv/bin/python -IB studio/launch.py
 ```
 
+To edit a part from [Discord](../discord/), download **model.qpart** and choose **Create → Open part…**. QCAM rebuilds the dimensions locally as a new revision. For example, type `Set slot_length=70 units=mm` to change the slot in P08.
+
 Choose **Sketch a part** to draw in millimetres, edit the feature history and export STEP. The source desktop can display a single solid in software without Metal or a sample project. With just Qt installed, **Set up sketching…** explains how to add STEP support. The app never installs it on your behalf. See [manual drawing and the optional Mac build](docs/Manual.md), [chat behavior](docs/Studio.md) and the [parameter contract](kit/parameters.md).
 
 [Check a pocket after raising a boss](docs/Manual.md#change-a-pocket-after-raising-a-boss) or [export the selected STEP revision](docs/Manual.md#hand-a-revision-to-cam).

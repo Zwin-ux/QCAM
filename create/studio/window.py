@@ -12,7 +12,7 @@ from PySide6.QtCore import Qt
 import project
 import schema
 import viewer
-from studio import transport, measure, documents, interface, angle_review, marks, clarify
+from studio import transport, measure, documents, interface, angle_review, marks, clarify, language
 from studio.workspace import SessionActions
 from studio.review import ReviewPane
 from studio.cam_panel import CutterPane
@@ -449,6 +449,7 @@ class Window(SessionActions, W.QMainWindow):
         for preview in self.cutters.simulations:
             preview.setEnabled(idle)
         self.open_saved.setEnabled(idle)
+        self.open_part.setEnabled(idle and not self.stock.plan and not self.project_key)
         self.keep_local.setEnabled(idle)
         self.enlarge.setEnabled(self.chat.font_step < 3)
         self.reduce.setEnabled(self.chat.font_step > 0)
@@ -868,7 +869,41 @@ class Window(SessionActions, W.QMainWindow):
         env.insert("PATH", os.defpath)
         return env
 
-    def submit(self, provider, text):
+    def import_part(self):
+        def available():
+            return (
+                self.pages.currentIndex() == 0
+                and not self.opening
+                and self._pending is None
+                and not self.stock.plan
+                and not self.project_key
+                and not self._closing
+            )
+
+        if not available():
+            return
+        if self.chat.prompt.toPlainText().strip():
+            self.warn("Send or clear your draft before opening a part.")
+            return
+        token = self._token
+        revision = self.revisions[self.index] if self.index >= 0 else None
+        try:
+            data = documents.pick_document(self, "Open part", ".qpart", 8192)
+            if data is None or not available() or self.chat.prompt.toPlainText().strip():
+                return
+            active = self.revisions[self.index] if self.index >= 0 else None
+            if token != self._token or active is not revision:
+                return
+            spec = language.part_file(data)
+        except (ValueError, OSError):
+            self.warn("Couldn’t open this part. Choose a complete .qpart file in millimetres.")
+            return
+        self.focus_prompt()
+        self.chat.choose("local")
+        size = viewer.size_text(schema.expected(spec)["bounds_mm"])
+        self.submit("local", json.dumps(spec, allow_nan=False), caption=f"Open part · {title(spec)} · {size}")
+
+    def submit(self, provider, text, *, caption=None):
         if self.opening or self._pending is not None or provider not in transport.NAMES:
             return
         if provider != self.chat.provider or (provider != "local" and self.chat.locked):
@@ -905,7 +940,8 @@ class Window(SessionActions, W.QMainWindow):
         worker = C.QProcess(self)
         self._pending = (worker, provider, token)
         self._request = text
-        self.chat.append("You", text)
+        self._caption = caption or text
+        self.chat.append("You", self._caption)
         self.chat.prompt.clear()
         self.chat.waiting(True)
         self.controls()
@@ -1010,7 +1046,7 @@ class Window(SessionActions, W.QMainWindow):
                         if proposal:
                             check_result(data, self.output)
                         turn = dict(
-                            request=self._request,
+                            request=self._caption,
                             provider=provider,
                             base=self.index + 1,
                             revision=ident,
@@ -1034,6 +1070,7 @@ class Window(SessionActions, W.QMainWindow):
         if not accepted:
             self.chat.prefill(self._request)
         self._request = ""
+        self._caption = ""
         self.controls()
         self.settled.emit()
 
@@ -1112,6 +1149,7 @@ class Window(SessionActions, W.QMainWindow):
         visible.append(("Change provider", self.chat.picker.trigger))
         visible.extend(("Use " + transport.NAMES[key], w) for key, w in self.chat.providers.items())
         actions = (
+            self.open_part,
             self.open_saved,
             self.browse_action,
             self.design_action,

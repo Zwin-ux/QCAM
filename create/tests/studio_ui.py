@@ -16,6 +16,7 @@ parser = argparse.ArgumentParser(description=__doc__)
 parser.add_argument("--reader", type=Path, help="Python environment for the optional STEP kernel")
 parser.add_argument("--display", type=Path, help="Trusted compiled Display for development")
 parser.add_argument("--assemblies-only", action="store_true")
+parser.add_argument("--part-sample", type=Path, help="Check a local P08 sample edited to a 66 mm slot")
 parser.add_argument("--software", action="store_true", help="Exercise the CPU fallback")
 parser.add_argument("--captures", type=Path, help="New directory for screenshots")
 parser.add_argument("--bundle", type=Path, help="Use the staged macOS application resources")
@@ -24,6 +25,8 @@ parser.add_argument(
     "--libraries", type=Path, help="Public Denhac/Copenhagen fixture directory for a bundle test"
 )
 args = parser.parse_args()
+if args.part_sample:
+    args.part_sample = args.part_sample.absolute()
 if args.libraries:
     args.libraries = args.libraries.absolute()
 if not __debug__:
@@ -536,6 +539,60 @@ def run_cam(ui, work):
     print(ui.width(), "CAM revision and library changes, pinned results and cancellation passed", flush=True)
 
 
+def check_part(ui, work):
+    part = work / "model.qpart"
+    expected = dict(language.parse("Build P08."), slot_length=66)
+    raw = (args.part_sample / part.name).read_bytes() if args.part_sample else json.dumps(expected).encode()
+    part.write_bytes(raw)
+    c = ui.chat
+    c.choose("codex")
+    with patch.object(W.QFileDialog, "getOpenFileName", return_value=("", "")):
+        ui.open_part.trigger()
+    assert c.provider == "codex" and not c.messages
+    with patch.object(W.QFileDialog, "getOpenFileName", return_value=(str(part), "")):
+        command(ui, "open part", ["Open part…"], invoke=True)
+    assert c.provider == "local" and not ui.open_part.isEnabled()
+    wait(lambda: loaded(ui))
+    assert ui.index == 0 and ui.revisions[0]["spec"] == expected
+    assert ui.turns[0]["provider"] == "local" and ui.turns[0]["request"].startswith("Open part ·")
+    assert ui.revisions[0]["step"] == expects_step
+    if args.part_sample:
+        mesh = (args.part_sample / "model.stl").read_bytes()
+        assert ui.revisions[0]["sha256"]["model.stl"] == hashlib.sha256(mesh).hexdigest()
+    capture(ui, "imported-part")
+    ui.focus_prompt()
+    send(ui, "Set slot_length=70 units=mm")
+    assert ui.index == 1 and ui.revisions[1]["spec"] == dict(expected, slot_length=70)
+    assert ui.revisions[0]["spec"] == expected and part.read_bytes() == raw
+    capture(ui, "edited-part")
+    c.prefill("Keep my draft")
+    with patch.object(W.QFileDialog, "getOpenFileName") as picker:
+        ui.open_part.trigger()
+        picker.assert_not_called()
+    assert c.prompt.toPlainText() == "Keep my draft"
+    c.prompt.clear()
+    with patch.object(W.QFileDialog, "getOpenFileName", return_value=(str(part), "")):
+        for bad in (b"{}", b"x" * 8193):
+            part.write_bytes(bad)
+            ui.open_part.trigger()
+            assert ui.index == 1 and len(ui.revisions) == 2 and ui._pending is None
+    part.write_bytes(raw)
+
+    def change_revision(*_):
+        ui.show_revision(1)
+        return str(part), ""
+
+    with patch.object(W.QFileDialog, "getOpenFileName", side_effect=change_revision):
+        ui.open_part.trigger()
+    assert ui.index == 0 and ui._pending is None and len(ui.revisions) == 2
+    with patch.object(W.QMessageBox, "question", return_value=W.QMessageBox.Yes):
+        press(ui.new)
+    assert ui.index == -1 and not c.messages
+    print(
+        ui.width(), "Local part import, slot edit, draft, cancellation and stale selection passed", flush=True
+    )
+
+
 def run(width):
     height = 680 if width == 1024 else 900
     ui = Window(reader, renderer)
@@ -556,9 +613,15 @@ def run(width):
 
             check_projects(ui, press, wait, capture, drag, command, work)
             return
+        check_part(ui, work)
+        if args.part_sample:
+            return
         from clarify_ui import run as check_clarifications
 
         check_clarifications(ui, send, press, wait, capture)
+        QTest.qWait(100)
+        assert not c.messages and c.start.isVisible()
+        assert c.scroll.verticalScrollBar().value() == c.scroll.verticalScrollBar().minimum()
         capture(ui, "new")
         command(ui, "review note", [])
         command(ui, "open conversation", ["Open conversation…"])

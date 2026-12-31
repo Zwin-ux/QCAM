@@ -47,6 +47,7 @@ export function publicPages(app) {
 <p><a class="install" href="https://discord.com/oauth2/authorize?client_id=${app}">Add to Discord</a></p>
 <h2>Try a design change</h2>
 <p>Choose <strong>Edit features</strong> on example P08. Change the slot length from 62 to 66 mm and open <strong>review.html</strong>. Compare both versions at the same scale. The longer slot removes 480 mm³ of material.</p>
+<p>Download <strong>model.qpart</strong> to keep editing. In QCAM Create choose <strong>Create → Open part</strong>. The model rebuilds locally from its dimensions.</p>
 <h2>Review together</h2>
 <p>Replies start private. Share a comparison to let people in the channel vote. Discord receives the dimensions and files either way. Use only non-confidential designs.</p>`)],
     ['/privacy', page('Privacy policy', `
@@ -77,6 +78,7 @@ export function publicPages(app) {
 <h2>Edit and compare</h2>
 <p>Use <strong>Edit size</strong> or <strong>Edit features</strong> for a private copy. Enter millimetres and use zero for omitted features. Use <strong>Turn 90°</strong> for a different preview. Download <strong>review.html</strong> and open it in a browser for interactive rotation and comparison.</p>
 <h2>When a button stops working</h2>
+<p>Download <strong>model.qpart</strong> for the latest version. For an earlier version, choose <strong>Before</strong> in the viewer and download the editable part. Open it with <strong>Create → Open part</strong> in QCAM Create. On older versions, paste the file contents into Local chat.</p>
 <p>Run the command again after 15 minutes or after a service restart. If QCAM is busy, wait a minute. The service accepts three model jobs per user per minute and twelve in total.</p>
 <h2>Get help</h2>
 <p>${contact} privately for account, privacy or security questions. Report reproducible bugs on ${project} with a public sample ID. Leave out personal information, private designs and credentials.</p>`)],

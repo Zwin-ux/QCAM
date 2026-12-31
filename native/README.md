@@ -57,6 +57,8 @@ The angle between the infinite planes can differ from the angle between their ou
 
 ## Automatic CAM
 
+**Modeled coverage** shows the result beside the active Fusion library. The machine reference remains unverified. If a saved plate requires a different library, reconnect the original library and open the plate again. A failed match leaves the current workspace unchanged.
+
 For automatic simulation, choose **CAM setup → Connect Fusion library**, then open a STEP solid. QCAM finds supported openings and shows the simulated cutter coverage automatically. Use Play, Space, the timeline or the arrow buttons. Click any highlighted opening to inspect its result. Inspect cutters and holders lists the eligible records, exact ties and exclusions. Select a row to see its own embedded holder dimensions and exterior. Browsing leaves the automatic assignment intact. Inspect returns to the unchanged design.
 
 On macOS, **Startup library** → **Remember current** stores the absolute path and the SHA-256 fingerprint in the private N51 profile. A later launch can use that library only if the bytes still match. An explicit launch library takes precedence. If the file changed, reconnect it and review the new coverage before replacing the preference. **Forget** removes the preference and leaves the current study open. The default lasts one session.
@@ -136,6 +138,8 @@ No AI model has been trained. These geometric comparisons cannot establish machi
 **N51** is a native Python and Qt 6 preview. It opens your files and keeps local drafts separate. This checkout launches without Godot, a cloud account, an external example folder or a machine connection.
 
 ## Virtual Mill in N51
+
+If interpretation stops before there is a path to draw, the empty plot shows the blocking line, the reason and how far QCAM got through the program.
 
 Open **Mill** with ⌘4. Use **Program** (⌘1 inside Mill) to open an existing local program, check the interpretation assumptions, and choose **Path review** (⌘2). An unrecognized file defaults to **From program**, which requires explicit units and distance mode. **Absolute · XY** starts with absolute XYZ and the XY plane. The optional **Absolute · XY · M30** profile also recognizes a standalone M30 as an end marker. QCAM does not simulate the machine effects listed in the [LinuxCNC manual](https://linuxcnc.org/docs/2.9/html/gcode/m-code.html). Earlier profiles keep their interpretation and saved positions. Older readers may reject reviews using the additional profile. The two CAMotics modes concern specific producer output and project examples. A producer declaration does not change the interpretation. Diagnostics report the first unsupported line and leave the rest unassessed.
 

@@ -398,6 +398,15 @@ def _structured(text, start, prior):
     return _finish(dict(values, units=units))
 
 
+def part_file(raw):
+    """Read only a complete, explicit millimetre parameter set from a .qpart."""
+    spec = schema.parse(raw)
+    fields = json.loads(raw)
+    if fields.get("units") != "mm" or fields.keys() != spec.keys() | {"units"}:
+        raise schema.Invalid("Choose a complete QCAM part in millimetres.")
+    return dict(spec, units="mm")
+
+
 def parse(text, prior=None):
     """Return a fresh, validated millimetre parameter dictionary."""
     if type(text) is not str or not text.strip() or len(text) > 8192:

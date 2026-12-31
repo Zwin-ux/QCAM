@@ -63,6 +63,10 @@ export function render(spec, { turn = 0, before } = {}) {
 const template = readFileSync(new URL('./review.html', import.meta.url), 'utf8');
 const viewport = readFileSync(new URL('../connector/widget/mesh.js', import.meta.url), 'utf8');
 
+export function partFile({ spec }) {
+  return JSON.stringify({ ...spec, units: 'mm' });
+}
+
 export function review(model) {
   const versions = [model.before, model].filter(Boolean).map(({ spec, title, size, volume, stl }) =>
     ({ spec, title, size, volume, stl: stl.toString('base64') }));
@@ -94,20 +98,26 @@ export function message(model, components = [], turn = 0) {
       { name: 'Through features', value: String(model.openings), inline: true },
     ],
     image: { url: 'attachment://preview.png' },
-    footer: { text: 'QCAM · Buttons last 15 min · Open review.html offline for 3D · Verify fit before fabrication' },
+    footer: { text: 'QCAM · Buttons last 15 min · Verify fit before fabrication' },
   }];
   if (model.before) {
     payload.embeds[0].fields.push({ name: 'Before → after', value: comparison(model) });
   }
+  payload.embeds[0].fields.push({
+    name: 'Continue on desktop',
+    value: 'Open **review.html** for 3D. To edit, download **model.qpart** and choose **Create → Open part** in QCAM Create.',
+  });
   payload.attachments = [
     { id: 0, filename: 'preview.png', description: model.title + ' · ' + model.size },
     { id: 1, filename: 'model.stl', description: 'Binary STL in millimetres' },
     { id: 2, filename: 'review.html', description: 'Download and open in a browser for interactive 3D' },
+    { id: 3, filename: 'model.qpart', description: 'Editable dimensions for QCAM Create in millimetres' },
   ];
   const body = new FormData();
   body.set('payload_json', JSON.stringify(payload));
   body.set('files[0]', new Blob([model.png], { type: 'image/png' }), 'preview.png');
   body.set('files[1]', new Blob([model.stl], { type: 'model/stl' }), 'model.stl');
   body.set('files[2]', new Blob([review(model)], { type: 'text/html' }), 'review.html');
+  body.set('files[3]', new Blob([partFile(model)], { type: 'application/json' }), 'model.qpart');
   return { body };
 }

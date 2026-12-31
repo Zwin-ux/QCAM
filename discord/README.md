@@ -1,10 +1,12 @@
 # QCAM for Discord
 
-Type `/qcam example` for a slotted plate, or choose **plate**, **flange** or **bracket**. Each result includes an inline PNG, a checked binary STL in millimetres and a self-contained 3D viewer.
+Type `/qcam example` for a slotted plate, or choose **plate**, **flange** or **bracket**. Each result includes a PNG preview, a checked binary STL, an offline 3D viewer and an editable **model.qpart**.
+
+To keep editing, download **model.qpart** and choose **Create → Open part…** in [QCAM Create](../create/#desktop). For a comparison, **model.qpart** contains the latest version. To take either side, select **Before** or **After** in the viewer and download the editable part. The file contains only dimensions in millimetres and the part type. On older builds, paste the JSON into Local chat.
 
 - **Edit size** or **Edit features** opens a form with the current values. Use zero to omit optional features. A valid edit makes a private copy and compares it with the version you edited. The original stays available.
 - **Turn 90°** makes a private PNG preview from a different angle. The STL stays in its original coordinates.
-- Download **review.html** and open it in a browser. Drag or use the arrow keys to rotate, pinch or scroll to zoom. **Before** and **After** keep the same camera and scale, centering each part separately. **Download STL** saves the selected version. The viewer works offline.
+- Download **review.html** and open it in a browser. Drag or use the arrow keys to rotate, pinch or scroll to zoom. **Before** and **After** keep the same camera and scale, centering each part separately. In a comparison, **Download Before STL** or **Download After STL** shows the selected version and either the changed value or the number of changes. The viewer works offline.
 - **Share for review** posts to this channel. **Share both versions** includes both designs and their dimensions. Each member can vote **Looks good** or **Needs changes** and change their vote. A new shared copy starts a fresh tally.
 
 Replies start private unless you choose `share:True`. Discord receives the dimensions and attachments either way. Use non-confidential parts only. Buttons expire after 15 minutes or a service restart. This does not delete messages or downloads. Check fit, tolerances and safety separately.
@@ -29,10 +31,20 @@ From the project root, use Node 26 and Python 3.12.16. Set `QCAM_PYTHON` to the 
 node --test discord/app.test.mjs
 node discord/register.mjs
 node discord/sample.mjs P08 ../qcam-sample
+node discord/check-review.mjs ../qcam-review-check.html
 node discord/sample.mjs "/qcam plate length:100 width:60 thickness:8 slot_length:36 slot_width:10" ../qcam-plate "slot_length:64"
 ```
 
-The registration preview prints the command definition offline. The sample command creates `preview.png`, `model.stl` and `review.html` in a new directory. The optional last argument supplies edits for comparison. Use a fresh destination outside the checkout for personal work. Run `QCAM_CHECK_CATALOG=1 node --test discord/app.test.mjs` to render and check all 100 examples, including the outgoing file attachments.
+The registration preview prints the command definition offline. The sample command creates `preview.png`, `model.stl`, `model.qpart` and `review.html` in a new directory. The optional last argument supplies edits for comparison. Use a fresh destination outside the checkout for personal work. Run `QCAM_CHECK_CATALOG=1 node --test discord/app.test.mjs` to render and check all 100 examples, including the outgoing file attachments.
+
+To verify an actual transfer with the [desktop environment](../create/#desktop), run these from the project root. The check compares the rebuilt STL with the attachment, changes the slot to 70 mm and checks both desktop layouts.
+
+```sh
+node discord/sample.mjs P08 ../qcam-edited slot_length:66
+create/.venv/bin/python -IB create/tests/studio_ui.py --software --part-sample ../qcam-edited
+```
+
+Open `qcam-review-check.html` in a browser to verify the download label, filename, STL data and layout at 320, 390 and 1024 pixels. The check runs offline.
 
 ## Deploy for user and server installs
 

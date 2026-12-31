@@ -26,7 +26,9 @@
   header { height:68px; padding:0 26px; border-bottom:1px solid var(--rule); gap:20px }
   .logo { gap:9px; font-weight:800; font-size:21px; letter-spacing:-.7px }
   .logo svg { color:var(--accent); width:31px }
-  header span { padding-left:20px; border-left:1px solid var(--rule); color:var(--muted) }
+  header > span { padding-left:20px; border-left:1px solid var(--rule); color:var(--muted) }
+  #download { min-width:0; padding-block:7px }
+  #download small { display:block; font-size:12px; font-weight:450; overflow-wrap:anywhere }
   button,a { font:inherit; font-size:14px; font-weight:550; cursor:pointer; border:none; color:inherit; border-radius:7px }
   a { display:flex; align-items:center; gap:8px; padding:10px 16px; text-decoration:none; background:#006c58; color:white; margin-left:auto }
   a:hover { background:#005343 }
@@ -55,6 +57,9 @@
   #plus,#minus { font-size:20px; width:38px; padding:0 }
   aside { padding:30px 26px; border-left:1px solid var(--rule); min-width:0 }
   .tag { color:var(--accent); font-size:12px; text-transform:uppercase; font-weight:700; letter-spacing:1.4px }
+  #editable { margin-top:18px; justify-content:center; background:var(--tint); color:var(--accent) }
+  #editable:hover { text-decoration:underline }
+  #edit-help { margin-top:7px; font-size:13px; color:var(--muted) }
   h1 { font-size:clamp(24px,2vw,32px); letter-spacing:-.8px; line-height:1.15; margin:9px 0 }
   #size { color:var(--muted); font-size:16px; overflow-wrap:anywhere }
   table { border-collapse:collapse; width:100%; margin:25px 0 0; table-layout:fixed; font-size:14px }
@@ -84,7 +89,7 @@
   @media (max-width:740px) {
     main { display:block }
     header { height:58px; padding:0 14px }
-    header span { display:none }
+    header > span { display:none }
     a { padding:10px 12px }
     .stage { position:relative; height:57svh; min-height:370px; max-height:620px; padding:12px; gap:4px }
     .bar { justify-content:center; gap:6px }
@@ -94,6 +99,8 @@
     table { margin-top:14px }
   }
   @media (max-width:365px) {
+    header { gap:8px; padding-inline:10px }
+    #download svg { display:none }
     button { padding:0 7px }
     #axes { display:none }
     .tools { justify-content:center }
@@ -112,7 +119,8 @@
   <a id="download" download="model.stl">
     <svg width="16" height="16" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.6" aria-hidden="true">
       <path d="M8 1v9m-4-4 4 4 4-4M2 11v3h12v-3"/>
-    </svg>Download STL
+    </svg>
+    <span aria-live="polite" aria-atomic="true"><span id="file-label">Download STL</span><small id="file-detail"></small></span>
   </a>
 </header>
 <main>
@@ -145,6 +153,8 @@
       <h1 id="title">Part review</h1>
       <p id="size"></p>
     </div>
+    <a id="editable" download="model.qpart" aria-describedby="edit-help">Download editable part</a>
+    <p id="edit-help">In QCAM Create, choose <strong>Create → Open part</strong> and select the .qpart file.</p>
     <table aria-label="Part dimensions"><thead><tr id="head"></tr></thead><tbody id="rows"></tbody></table>
     <div class="data"><span>Nominal volume</span><span id="volume"></span></div>
     <p id="delta" hidden></p>
@@ -164,6 +174,10 @@
 const get = id => document.getElementById(id);
 const versions = JSON.parse(get('models').textContent);
 const comparing = versions.length === 2;
+const changed = comparing ? Object.keys(versions[0].spec).filter(field =>
+  field !== 'kind' && versions[0].spec[field] !== versions[1].spec[field]) : [];
+const fieldName = field => field[0].toUpperCase() + field.slice(1).replaceAll('_', ' ');
+const fieldValue = (field, value) => value + (field === 'bolt_count' ? '' : ' mm');
 const controls = [...get('revisions').children];
 const views = [...get('views').children];
 const format = new Intl.NumberFormat('en-US', { maximumFractionDigits: 3 });
@@ -220,13 +234,25 @@ function cell(row, value, selected = false) {
 function select(index, keepView = true) {
   const part = versions[index];
   viewport.setMesh(meshes[index], part.spec.kind, keepView, meshes[1 - index]);
-  get('version').textContent = comparing ? (index ? 'After' : 'Before') : 'Checked mesh';
+  const side = index ? 'After' : 'Before';
+  get('version').textContent = comparing ? side : 'Checked mesh';
   get('title').textContent = part.title;
   get('size').textContent = part.size;
   get('volume').textContent = format.format(part.volume) + ' mm³';
   const file = get('download');
   file.href = 'data:model/stl;base64,' + part.stl;
-  file.download = comparing ? (index ? 'after.stl' : 'before.stl') : 'model.stl';
+  file.download = comparing ? side.toLowerCase() + '.stl' : 'model.stl';
+  const editable = get('editable');
+  editable.download = file.download.replace(/\.stl$/, '.qpart');
+  editable.href = 'data:application/json;charset=utf-8,' + encodeURIComponent(JSON.stringify({ ...part.spec, units: 'mm' }));
+  editable.textContent = comparing ? 'Download editable ' + side + ' part' : 'Download editable part';
+  if (comparing) {
+    get('file-label').textContent = 'Download ' + side + ' STL';
+    const field = changed[0];
+    get('file-detail').textContent = changed.length === 1
+      ? fieldName(field) + ' ' + fieldValue(field, part.spec[field])
+      : changed.length + ' changes';
+  }
   controls.forEach((button, i) => pressed(button, i === index));
   const head = get('head'), rows = get('rows');
   head.replaceChildren();
@@ -239,9 +265,8 @@ function select(index, keepView = true) {
     if (!numbers.some(Boolean)) continue;
     const row = document.createElement('tr');
     if (comparing && numbers[0] !== numbers[1]) row.className = 'changed';
-    const label = field[0].toUpperCase() + field.slice(1).replaceAll('_', ' ');
-    cell(row, label);
-    numbers.forEach((n, i) => cell(row, n + (field === 'bolt_count' ? '' : ' mm'), i === index));
+    cell(row, fieldName(field));
+    numbers.forEach((n, i) => cell(row, fieldValue(field, n), i === index));
     rows.append(row);
   }
 }

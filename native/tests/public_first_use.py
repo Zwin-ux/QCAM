@@ -311,6 +311,12 @@ def first_use(window, plate, library, views, width, height):
     wait(lambda: badge.width() >= badge.sizeHint().width())
     visible(badge)
     assert badge.width() > badge.fontMetrics().horizontalAdvance(badge.text())
+    for control in (sim.summary, sim.machine_scope, sim.lib):
+        visible(control)
+    assert sim.machine_scope.text() == "Machine reference unverified"
+    assert sim.summary.accessibleName() == "Modeled coverage. 21 of 21 features covered. Machine reference unverified"
+    assert sim.summary.y() < sim.machine_scope.y() < sim.lib.y() < sim.groups.y()
+    assert library.name in sim.lib.accessibleName()
     check_cam_layout(window, views, width, height)
     capture(window, views, "cam")
 

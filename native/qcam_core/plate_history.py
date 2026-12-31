@@ -368,7 +368,8 @@ def restore(data: bytes, library: CutterLibrary, reader, cancel) -> History:
         plate_project._source_fields(meta, len(data) - end - 1)
         core.require(_digest_field(header["library"]) and isinstance(library, CutterLibrary)
                      and header["library"] == library.sha256,
-                     "Connect the same Fusion library before opening this plate.")
+                     "Plate not opened. Reconnect the same Fusion library used to save it. "
+                     "The workspace is unchanged.")
         steps, cursor = header["steps"], header["cursor"]
         core.require(type(steps) is list and 1 <= len(steps) <= MAX_EDITS
                      and type(cursor) is int and 0 <= cursor <= len(steps),

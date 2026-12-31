@@ -346,7 +346,8 @@ class Chat(W.QWidget):
 
     def scroll_end(self):
         scrollbar = self.scroll.verticalScrollBar()
-        scrollbar.setValue(scrollbar.maximum())
+        # A queued follow can fire after a reset, once the greeting is visible again.
+        scrollbar.setValue(scrollbar.maximum() if self.messages else scrollbar.minimum())
 
     def follow(self):
         # Let Qt recompute wrapped message heights before scrolling.
@@ -397,6 +398,7 @@ class Chat(W.QWidget):
         for block in list(self.messages):
             self.remove(block)
         self.start.show()
+        self.scroll.verticalScrollBar().setValue(self.scroll.verticalScrollBar().minimum())
         self.impact.hide()
         self.prompt.clear()
         self.choose("local")

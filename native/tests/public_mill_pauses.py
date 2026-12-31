@@ -501,6 +501,10 @@ def exercise(win,base,width,height,views,*,font_probe=None):
         assert p.line==2 and p.index==1
         QTest.keyClick(p.view,Qt.Key_Right)
         assert p.line==3 and p.index==1
+        p.view.repaint()
+        assert "Stopped at L3" in p.view.accessibleDescription()
+        assert "Assessed through L2" in p.view.accessibleDescription()
+        assert p.problem.reason in p.view.accessibleDescription()
         capture("blocker")
         m.program.click()
         assert "Stopped at L3" in e.simulation.text() and "2 events" in e.simulation.text()

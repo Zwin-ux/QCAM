@@ -836,8 +836,12 @@ class Player(W.QWidget):
             self.go_line.setPrefix("L ")
             mode_label = MODES[self.study.mode][0]
             self.context.setText(f"Rev {review.revision}    ·    {mode_label}    ·    {review.sha256[:10]}")
-            self.view.bind(self.run.plot, self.run.issue or "No assessed motion in this copy.",
-                           keep_view=not first)
+            empty = self.run.issue or "No assessed motion in this copy."
+            if self.problem and not self.run.issue:
+                scope = (f"Assessed through L{review.last_line:,}" if review.last_line
+                         else "No assessed lines")
+                empty = f"Stopped at L{self.problem.line:,}   ·   {scope}\n{self.problem.reason}"
+            self.view.bind(self.run.plot, empty, keep_view=not first)
             if self.study.comparison:
                 self.view.frame_plot = (self.study.working if name=="original" else self.study.original).plot
         self._review_context = self.context.text()

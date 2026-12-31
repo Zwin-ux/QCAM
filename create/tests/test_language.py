@@ -37,6 +37,28 @@ def expected(spec):
 
 
 class LanguageTests(unittest.TestCase):
+    def test_part_file_matches_every_example_and_rejects_partial_or_ambiguous_data(self):
+        for record in library.examples():
+            spec = expected(record["spec"])
+            self.assertEqual(language.part_file(json.dumps(spec).encode()), spec)
+        part = expected(PLATE)
+        raw = json.dumps(part)
+        for invalid in (
+            json.dumps(dict(PLATE, units="mm")),
+            json.dumps(dict(part, units="in")),
+            json.dumps(dict(part, slot_length=501)),
+            json.dumps(dict(part, path="model.step")),
+            json.dumps(dict(part, provider="external")),
+            json.dumps({k: v for k, v in part.items() if k != "units"}),
+            raw[:-1] + ', "width": 50}',
+            raw + " " * 8192,
+            b"\xff",
+            "Build P08.",
+            "[]",
+        ):
+            with self.subTest(invalid=str(invalid)[:50]), self.assertRaises(schema.Invalid):
+                language.part_file(invalid)
+
     def assert_invalid(self, text, prior=None):
         with self.assertRaises(schema.Invalid) as result:
             language.parse(text, prior)

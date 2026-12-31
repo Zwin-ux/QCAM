@@ -27,7 +27,9 @@ _ERRORS = (
     RecursionError,
     TypeError,
 )
-_VIEWS = {"before": "A   Baseline", "after": "B   Revision", "added": "Added", "removed": "Removed"}
+_EXPORT_SIDES = {"before": "A Baseline", "after": "B Revision"}
+_VIEWS = {key: title.replace(" ", "   ") for key, title in _EXPORT_SIDES.items()}
+_VIEWS.update(added="Added", removed="Removed")
 _BAD_FILE = "Choose a valid .qdesign as the baseline. The current design is unchanged."
 _STALE = "The part changed during review. Return to the design and compare again."
 _MESH = "Couldn’t verify the 3D view. Retry or return to the design."
@@ -532,11 +534,15 @@ class Comparison(W.QWidget):
         )
         solid = self.current in comparison.SIDES
         self.step_export.setEnabled(enabled and solid)
+        side = _EXPORT_SIDES.get(self.current)
+        label = f"Export STEP ({side[0]})…" if side else "Export STEP…"
+        self.step_export.setText(label)
+        self.step_export.setAccessibleName(label)
         hint = "Wait for the checked 3D view before exporting."
         if not solid:
             hint = "Select A Baseline or B Revision to export a STEP solid."
         elif enabled:
-            hint = "Export the selected checked STEP solid."
+            hint = f"Export the checked STEP solid for {side}."
         self.step_export.setToolTip(hint)
         self.step_export.setAccessibleDescription(hint)
 
@@ -558,13 +564,14 @@ class Comparison(W.QWidget):
             self.mark_camera(key)
             self.frame()
 
-    def _confirm_step_export(self, side, name, digest):
+    def _confirm_step_export(self, side, name, digest, dimension, volume):
         confirm = W.QMessageBox(self)
         confirm.setObjectName("comparisonStepConfirmation")
         confirm.setWindowTitle("Export verified STEP")
         confirm.setTextFormat(Qt.PlainText)
-        confirm.setText(f"Export {side} as STEP?")
-        confirm.setInformativeText(f"{name}\nSTEP SHA-256\n{digest}")
+        title = f"Export {side} as STEP?"
+        confirm.setText(f"{title}\n{dimension}" if dimension else title)
+        confirm.setInformativeText(f"{name}\nSolid volume  {_amount(volume)} mm³\n\nSTEP SHA-256\n{digest}")
         confirm.setTextInteractionFlags(Qt.TextSelectableByMouse | Qt.TextSelectableByKeyboard)
         choose = confirm.addButton("Choose location…", W.QMessageBox.AcceptRole)
         cancel = confirm.addButton(W.QMessageBox.Cancel)
@@ -582,7 +589,7 @@ class Comparison(W.QWidget):
             return
         displayed = self.canvas.meta
         entry = getattr(requested, key)
-        side = "A Baseline" if key == "before" else "B Revision"
+        side = _EXPORT_SIDES[key]
         mark = side[0]
 
         def current():
@@ -619,7 +626,10 @@ class Comparison(W.QWidget):
             ):
                 raise ValueError
             raw = checked()
-            if not self._confirm_step_export(side, entry.name, digest):
+            other = requested.after if key == "before" else requested.before
+            dimension = design_changes.export_dimension(entry.design(), other.design())
+            volume = receipt["geometry"]["volume_mm3"]
+            if not self._confirm_step_export(side, entry.name, digest, dimension, volume):
                 return
             current()
             filename = f"Comparison-{mark}-{digest[:12]}.step"

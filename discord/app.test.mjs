@@ -201,6 +201,8 @@ test('checks all 100 sample previews and attachments', { skip: !process.env.QCAM
       const [version] = embedded(await form.get('files[2]').text());
       assert.deepEqual(Buffer.from(version.stl, 'base64'), model.stl);
       assert.deepEqual(version.spec, model.spec);
+      assert.equal(form.get('files[3]').name, 'model.qpart');
+      assert.deepEqual(JSON.parse(await form.get('files[3]').text()), { ...version.spec, units: 'mm' });
       assert.equal(model.stl.length, 84 + 50 * model.stl.readUInt32LE(80));
     }
   }
@@ -246,6 +248,11 @@ function session() {
     const mesh = Buffer.from(await delivery.get('files[1]').arrayBuffer());
     const png = Buffer.from(await delivery.get('files[0]').arrayBuffer());
     assert.deepEqual(Buffer.from(versions.at(-1).stl, 'base64'), mesh);
+    const file = delivery.get('files[3]');
+    assert.equal(file.name, 'model.qpart');
+    assert.equal(card.attachments[3].filename, file.name);
+    assert.deepEqual(JSON.parse(await file.text()), { ...versions.at(-1).spec, units: 'mm' });
+    assert.match(card.embeds[0].fields.at(-1).value, /Create → Open part/);
     return { ...card, versions, mesh, png };
   }
   return { invoke, click, submit, finish, advance: ms => { clock += ms; } };
@@ -289,7 +296,8 @@ test('edits a private plate, compares real STLs and shares both only on request'
   extra.components[0].component.custom_id = 'share';
   privateError(submit(extra, { share: '1' }));
   const edited = await finish(submit(modal, { slot_length: '64' }));
-  assert.match(edited.embeds[0].fields.at(-1).value, /36 → 64 mm\nNominal volume  -2,240 mm³/);
+  const comparison = edited.embeds[0].fields.find(field => field.name === 'Before → after');
+  assert.match(comparison.value, /36 → 64 mm\nNominal volume  -2,240 mm³/);
   assert.deepEqual(edited.versions[0], plate.versions[0]);
   assert.notDeepEqual(edited.mesh, plate.mesh);
   assert.equal(edited.components[0].components.at(-1).label, 'Share both versions');
