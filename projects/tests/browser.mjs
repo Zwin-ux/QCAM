@@ -23,8 +23,9 @@ async function signedOut() {
   const errors = [];
   const requests = [];
   page.on('pageerror', e => errors.push(e.message));
-  await page.route('https://**', async route => {
+  await page.route('**/*', async route => {
     const url = new URL(route.request().url());
+    if (url.origin === 'http://localhost:5173') return route.continue();
     requests.push(url.pathname);
     if (url.origin + url.pathname !== config.auth + '/get-session') return route.abort();
     if (route.request().method() === 'OPTIONS') {
