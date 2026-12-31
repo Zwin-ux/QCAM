@@ -144,7 +144,7 @@ async function extract(file, data) {
   await verify(paramBytes,report.sha256["parameters.json"]);
   const bytes=await inflate(stl,2097152);
   await verify(bytes,file.stl.sha256);
-  return {zip, bytes};
+  return {zip, bytes, paramBytes};
 }
 function triangles(bytes) {
   const view = new DataView(bytes.buffer), count = view.getUint32(80,true);
@@ -180,8 +180,8 @@ function validate(data) {
 async function unpack(result) {
   const data=result?.structuredContent, file=result?._meta?.["qcam/part"];
   validate(data);
-  const {zip,bytes} = await extract(file,data);
-  return {data, spec:data.parameters, zip, bytes, mesh:triangles(bytes), hash:file.sha256};
+  const {zip,bytes,paramBytes} = await extract(file,data);
+  return {data, spec:data.parameters, zip, bytes, paramBytes, mesh:triangles(bytes), hash:file.sha256};
 }
 
 function onCamera(state) {
@@ -366,8 +366,10 @@ function showFiles(open) {
 }
 async function save(type) {
   const part=shown;
-  const name="qcam-"+(part.data.example_id || part.spec.kind).toLowerCase()+"-"+part.hash.slice(0,8)+"."+type;
-  const isZip=type==="zip", bytes=isZip?part.zip:part.bytes, mime=isZip?"application/zip":"model/stl";
+  const name="create-"+(part.data.example_id || part.spec.kind).toLowerCase()+"-"+part.hash.slice(0,8)+"."+type;
+  if(!["stl","zip","qpart"].includes(type))return;
+  const [bytes,mime]=type==="zip" ? [part.zip,"application/zip"] :
+    type==="qpart" ? [part.paramBytes,"application/json"] : [part.bytes,"model/stl"];
   showFiles(false);
   byId("export").focus({preventScroll:true});
   if(ready && host.downloadFile) {
@@ -484,7 +486,7 @@ window.addEventListener("pagehide",event=>{if(!event.persisted)stop();});
 async function initialize() {
   try {
     const response=await rpc("ui/initialize",{
-      appInfo:{name:"qcam-create",version:"0.2.0"},
+      appInfo:{name:"qcam-create",version:"0.2.1"},
       appCapabilities:{availableDisplayModes:["inline","fullscreen"]},
       protocolVersion:"2026-01-26"
     },8000);

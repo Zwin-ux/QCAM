@@ -73,9 +73,11 @@ class LanguageTests(unittest.TestCase):
         self.assertEqual(len(records), 100)
         for record in records:
             with self.subTest(example=record["id"]):
-                self.assertEqual(
-                    language.parse(library.model_prompt(record["spec"])), expected(record["spec"])
-                )
+                prompt = library.model_prompt(record["spec"])
+                self.assertTrue(prompt.startswith("In Create, build "))
+                self.assertEqual(language.parse(prompt), expected(record["spec"]))
+                beta = prompt.replace("In Create, build ", "Use QCAM Create. Create ", 1)
+                self.assertEqual(language.parse(beta), expected(record["spec"]))
 
     def test_example_ids_and_wrapped_copyable_prompt(self):
         for phrase, code in (

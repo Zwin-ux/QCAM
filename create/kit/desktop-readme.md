@@ -10,6 +10,6 @@ The three local tools run Python 3.9+ on your machine. `qcam_prd` reads the bund
 
 Open **model.html** in a browser to orbit the geometry. Press 1–4 over the focused model for Iso, XY, XZ and YZ, Home to fit, E for edges. Share **part.zip** for the model, dimensional recipe, editable OpenSCAD, preview and readback report. Set STL units to mm in the receiving application.
 
-A local QCAM Open CASCADE environment at `~/.qcam/ocp-7.7.2` on macOS enables STEP. Other Python environments can supply `cadquery-ocp==7.7.2`. STEP is offered only after it reopens as one valid solid. Without this optional package, use the STL and editable source. No automatic dependency installation. No machining or production sign-off.
+A local Open CASCADE environment at `~/.qcam/ocp-7.7.2` on macOS enables STEP. Other Python environments can supply `cadquery-ocp==7.7.2`. STEP is offered only after it reopens as one valid solid. Without this optional package, use the STL and editable source. No automatic dependency installation. No machining or production sign-off.
 
 Use the client’s plugin settings to disable or remove the integration. Uninstalling a plugin leaves your own models in place. The generator source is MIT licensed. Keep the accompanying license when redistributing. Open CASCADE and the host client are separate installations with their own terms.

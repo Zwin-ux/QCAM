@@ -2,13 +2,13 @@
 
 ## Task
 - Layout and user — Plate. A mechanical designer can open an empty workspace, request a part, orbit it and revise one dimension through a different chat provider.
-- Closest screens — QCAM Plate inspection and the offline QCAM Create model viewer. The right-hand inspector is a live conversation. Select Dimensions for the current values. Keep the viewport in place.
+- Closest screens — Create Plate inspection and the offline Create model viewer. The right-hand inspector is a live conversation. Select Dimensions for the current values. Keep the viewport in place.
 - Reference — The geometry contracts for P08, F07 and A17 are public examples. Tests use their declared dimensions and isolated output. The live recording uses original production requests, separate from QCAM's independent public-input engineering ledger.
 - Camera and checks — Start in Iso. Preserve the view on a dimension change. Use Top to compare circular openings and Front or Right for the wall of a bracket.
 
 ## Controls
 - Keep the title, revision, mm, geometry and export status in view. Use compact top-level actions and a work surface with a measured grid. Keep chat close to the model with a fixed composer and scrollable history.
-- Use native controls, visible focus and the QCAM Plate accent. Built-in chat interprets a constrained vocabulary. Codex and Grok Build are explicit, optional external recipients. Display the selected provider and data scope before submission. Use plain text for every reply.
+- Use native controls, visible focus and the Create Plate accent. Built-in chat interprets a constrained vocabulary. Codex and Grok Build are explicit, optional external recipients. Display the selected provider and data scope before submission. Use plain text for every reply.
 - Send with Return. Shift+Return inserts a line. Escape cancels a pending request. Keep previous revisions selectable. Keyboard orbit and named views share the same camera. Changes to chat provider never resubmit work.
 - Preserve the model if input is ambiguous, rendering is slow or service is unavailable. Allow another request after an error. Do not read credentials, private CAD or machine documents. Never infer real-world fit or issue movement.
 

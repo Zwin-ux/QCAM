@@ -1,7 +1,7 @@
 """One locked, owner-local working copy per unfinished Workspace review.
 
 The small atomic journal is the commit point. Immutable inputs are an ordinary
-verified private QCAM draft. Never open a destination while reading this store.
+verified private Create Mill draft. Never open a destination while reading this store.
 """
 from dataclasses import dataclass
 import json
@@ -220,7 +220,7 @@ class Recovery:
                      and self._directory(False) == self.owner, "Recovery ownership changed.")
         if self.identity is None:
             core.require(not _present(self.path),
-                         "A local draft needs review. Restart QCAM to restore it.")
+                         "A local draft needs review. Restart Create Mill to restore it.")
         else:
             core.require(self._read(self.path, LIMIT)[1] == self.identity
                          and self._stamp(self.inputs[0]) == self.inputs[1][0],

@@ -1506,7 +1506,7 @@ class MainWindow(W.QMainWindow):
                 self.message("Choose Inspect to attach an inventory.")
                 return False
             if ext==".json":
-                # An existing QCAM inventory has its own schema. Never treat
+                # An existing Create Mill inventory has its own schema. Never treat
                 # a Fusion library as an edit to the current review.
                 try:
                     brief.library.read_library(core.read_bounded(path,brief.library.MAX_LIBRARY))
@@ -2006,7 +2006,7 @@ class MainWindow(W.QMainWindow):
             return False
         suggested=picker.suggestion(self.doc.title,".qbrief",self._setup_source)
         path,_=W.QFileDialog.getSaveFileName(self,"Save review receipt",suggested,
-                "QCAM review receipt (*.qbrief)",options=W.QFileDialog.DontConfirmOverwrite)
+                "Create Mill review receipt (*.qbrief)",options=W.QFileDialog.DontConfirmOverwrite)
         if not path:
             return False
         if not Path(path).suffix:
@@ -2033,7 +2033,7 @@ class MainWindow(W.QMainWindow):
             return self.save_receipt_as()
         suggested=picker.suggestion(self.doc.title,".qsetup",self._setup_source)
         path,_=W.QFileDialog.getSaveFileName(self,"Save a new setup",suggested,
-                "QCAM setup (*.qsetup)",options=W.QFileDialog.DontConfirmOverwrite)
+                "Create Mill setup (*.qsetup)",options=W.QFileDialog.DontConfirmOverwrite)
         if not path:
             return False
         if not Path(path).suffix:

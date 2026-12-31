@@ -57,7 +57,7 @@ def _live(page):
 
 def _choose(widget):
     path, _ = W.QFileDialog.getOpenFileName(
-        widget, "Choose baseline design", "", "Editable QCAM design (*.qdesign)"
+        widget, "Choose baseline design", "", "Editable Create design (*.qdesign)"
     )
     if not path:
         return None

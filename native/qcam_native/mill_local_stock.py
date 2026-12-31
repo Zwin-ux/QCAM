@@ -56,7 +56,7 @@ class StockDialog(WorkspaceDialog):
             self.interpolate = W.QCheckBox("Include interpolated XY arcs")
             self.interpolate.setChecked(bool(setup and setup.interpolate_xy))
             description = ("Some radii change between endpoints. " if varying else "")
-            description += "This estimate follows QCAM’s drawn curve. Actual motion is unknown."
+            description += "This estimate follows Create Mill’s drawn curve. Actual motion is unknown."
             self.interpolate.setAccessibleDescription(description)
             col.addWidget(self.interpolate)
             col.addWidget(label(description, "muted", True))

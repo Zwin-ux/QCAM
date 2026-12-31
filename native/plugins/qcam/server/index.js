@@ -16,7 +16,7 @@ const serverInfo = { name: 'qcam', version: '0.1.0' };
 const cache = { ttlMs: 0, cacheScope: 'private' };
 const resource = {
   name: 'qcam_review',
-  title: 'QCAM Review',
+  title: 'Create Mill Review',
   uri: 'ui://qcam/review.html',
   mimeType: 'text/html;profile=mcp-app',
   _meta: { ui: { csp: {}, permissions: {} } },
@@ -174,7 +174,7 @@ async function dispatch({ id, method, params = {} }) {
         if (!(error instanceof TypeError)) throw error;
         return success(id, {
           isError: true,
-          content: [{ type: 'text', text: 'Provide arguments that match the QCAM tool schema and summary rules.' }],
+          content: [{ type: 'text', text: 'Provide arguments that match the Create Mill tool schema and summary rules.' }],
         }, modern);
       }
     }

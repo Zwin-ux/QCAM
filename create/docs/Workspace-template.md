@@ -1,4 +1,4 @@
-# QCAM workspace template
+# Create workspace template
 
 Start the brief with a real action an engineer needs to complete. Choose the nearest existing screen, keep the same input and camera for comparison, and name a result observable in the file or on screen.
 
@@ -6,7 +6,7 @@ Start the brief with a real action an engineer needs to complete. Choose the nea
 
 | Layout | Where it belongs | Persistent landmarks |
 | --- | --- | --- |
-| Plate | QCAM Create, including manual sketches, the design stock study, assembly interfaces and chat. The native reviewer also uses Plate for Design, CAM and Inventory. | Paper surface, blue selection, named part or project, units and revision. Put fields and evidence in the inspector. |
+| Plate | Create, including manual sketches, the design stock study, assembly interfaces and chat. The native reviewer also uses Plate for Design, CAM and Inventory. | Paper surface, blue selection, named part or project, units and revision. Put fields and evidence in the inspector. |
 | Machine | Machine and fixture context in the separate native Mill. | Graphite header, assembly, selected component in amber, machine reference and a return action. |
 | Material | Path playback and final stock checks in the native Mill. | Teal header, event or program identity, local legend and a stable route back to the selected event. |
 

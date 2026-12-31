@@ -208,3 +208,8 @@ Create is the product name. QCAM was the beta. Local MCP and the desktop share t
 | Let Qt remove the read-only Details window when it closes. | The parent can close first. Done and Escape should leave the same pair selected when the parent survives. | Schedule deletion after every close, check the window twice, or keep a hidden dialog for reuse. |
 | Read a seat choice or STEP confirmation only while the dialog still exists. | When the comparison goes away, no pending choice may apply and no file picker should open. | Reuse the last choice, assume acceptance, or discard the normal result by deleting these dialogs on close. |
 | Retain both the full desktop run and a small owner-close test. | An earlier 1440-wide run raised an exception once, then passed on a fresh run. The smaller test triggers the same failure deliberately. | Retry until it passes, disable the keyboard action, or count only screenshots. |
+### Create and beta models
+
+Use Create on the desktop, in portable clients and in new model files. Preserve the local model directory and existing MCP tool identifiers. When opening a project, rebuild a complete current bundle first. If it differs, rebuild with the beta headers. Accept only an exact match. For conversations and installed providers, use the STL header to select the generator and verify every byte of the same snapshot. Rewriting stored archives in place would lose the original checks.
+
+Use one export list and one private writer for the CLI and local tools. Chat clients receive separate original and export folders. An editable QPART contains the checked dimensions of one part. The desktop owns the revision tree. No new permissions or provider sessions are needed.

@@ -107,7 +107,7 @@ async function checkCard(browser,fixture,caseId,width,evidence,{software=false,d
   const page=await browser.newPage({
     viewport:{width,height:760},colorScheme:dark?"dark":"light",reducedMotion:"reduce",
   });
-  const requests=[],errors=[],calls=[],downloads=[];
+  const requests=[],errors=[],calls=[],downloads=[],parts=[];
   const host=origin+"/local-fixture";
   const first=fixture.tools[caseId];
   const spec=first.structuredContent.parameters;
@@ -117,7 +117,7 @@ async function checkCard(browser,fixture,caseId,width,evidence,{software=false,d
     if(route.request().url()===host) return route.fulfill({
       contentType:"text/html",
       body:`<!doctype html><meta charset=utf-8><style>body{margin:0}iframe{display:block;width:100%;height:590px;border:0}</style>
-        <iframe sandbox="allow-scripts allow-downloads" title="QCAM dimension fixture"></iframe>`,
+        <iframe sandbox="allow-scripts allow-downloads" title="Create dimension fixture"></iframe>`,
     });
     requests.push(route.request().url());
     return route.abort();
@@ -145,6 +145,11 @@ async function checkCard(browser,fixture,caseId,width,evidence,{software=false,d
     await page.exposeFunction("requestDownload",({contents})=>{
       assert.equal(contents.length,1);
       const {blob,mimeType}=contents[0].resource;
+      if(mimeType==="application/json"){
+        assert.match(contents[0].resource.uri,/^file:\/\/\/create-p08-[0-9a-f]{8}\.qpart$/);
+        parts.push(JSON.parse(Buffer.from(blob,"base64")));
+        return {};
+      }
       assert.equal(mimeType,"model/stl");
       downloads.push(createHash("sha256").update(Buffer.from(blob,"base64")).digest("hex"));
       return downloads.length===2 ? {isError:true} : {};
@@ -157,7 +162,7 @@ async function checkCard(browser,fixture,caseId,width,evidence,{software=false,d
         const {id,method,params}=event.data;
         if(method==="ui/initialize")send({id,result:{
           protocolVersion:params.protocolVersion,
-          hostInfo:{name:"QCAM dimensions local test",version:"1"},
+          hostInfo:{name:"Create dimensions local test",version:"1"},
           hostCapabilities:{serverTools:{},downloadFile:{}},
           hostContext:{theme,displayMode:"inline",availableDisplayModes:["inline"]},
         }});
@@ -339,8 +344,19 @@ async function checkCard(browser,fixture,caseId,width,evidence,{software=false,d
       measurements.revised=await pixelSpan(66/126,0);
       assert.equal(measurements.revised.extent,measurements.original.extent,"revision altered unchanged plate width");
       await shot("revised");
+      async function savePart(expected){
+        const save=frame.getByRole("button",{name:"Save",exact:true});
+        await save.press("Enter");
+        await frame.locator('[data-file="qpart"]').press("Enter");
+        await frame.locator("#message").filter({hasText:/Download requested . .*\.qpart$/}).waitFor();
+        assert.deepEqual(parts.at(-1),fixture.tools[expected].structuredContent.parameters);
+        assert(await save.evaluate(el=>el===document.activeElement));
+      }
+      await savePart("P08Revised");
       await frame.getByRole("button",{name:"Original",exact:true}).click();
       await frame.locator('#dimension-guide:not([hidden])[data-value="62"]').waitFor();
+      await savePart("P08");
+      assert.equal(parts.length,2);
       assert.deepEqual(await pixelSpan(62/126,0),measurements.original);
       await frame.getByRole("button",{name:"Revised",exact:true}).click();
       await frame.locator('#dimension-guide:not([hidden])[data-value="66"]').waitFor();

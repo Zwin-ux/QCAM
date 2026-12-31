@@ -67,7 +67,7 @@ class LibraryPanel(W.QWidget):
         col.addWidget(self.origin)
         actions = bar(col)
         self.import_button = button(actions, "Import…", self.choose_import)
-        self.import_button.setToolTip("Import inventory CSV or QCAM library")
+        self.import_button.setToolTip("Import inventory CSV or Create Mill library")
         self.import_button.setAccessibleName("Import inventory CSV or library")
         self.compare = button(actions, "Compare…", lambda: self.choose_import(True))
         self.resume = button(actions, "Resume", self.resume_previous)
@@ -259,7 +259,7 @@ class LibraryPanel(W.QWidget):
         self.r.pause()
         token = self.token()
         path,_ = W.QFileDialog.getOpenFileName(self, "Compare revision" if compare else "Open local library",
-                                              "", "Inventory (*.csv *.CSV *.json);;Inventory CSV (*.csv *.CSV);;QCAM library (*.json)")
+                                              "", "Inventory (*.csv *.CSV *.json);;Inventory CSV (*.csv *.CSV);;Create Mill library (*.json)")
         if path and self.current(token):
             return self.import_path(path,compare)
 

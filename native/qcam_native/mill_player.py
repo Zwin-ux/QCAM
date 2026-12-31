@@ -1514,7 +1514,7 @@ class Player(W.QWidget):
                 info.limit.setText("Sampled estimate\nInterpolated XY" if interpolated
                                    else "Sampled estimate · Feeds only")
                 status = f"L{self.line:,}   ·   {_volume(volume)} mm³ removed   ·   {remaining}   ·   Feeds only"
-                note = "XY arcs follow QCAM’s interpolation. " if interpolated else ""
+                note = "XY arcs follow Create Mill’s interpolation. " if interpolated else ""
                 if not volume:
                     note += "No centers lowered through this event. "
                 if self.view.point and self.view.point[2] < stock.lo[2]:

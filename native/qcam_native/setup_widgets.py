@@ -659,7 +659,7 @@ class ReferenceDialog(W.QDialog):
         col=box(self,False,(22,20,22,18),10)
         col.addWidget(label("Haas VF-2SS references","heading"))
         col.addWidget(label("Table reference   914 × 356 mm   ·   Nominal metric dimensions","muted"))
-        col.addWidget(label("Implemented in QCAM","heading"))
+        col.addWidget(label("Implemented in Create Mill","heading"))
         col.addWidget(label("Changing mm and in converts the displayed datum and fixture offsets. The project stores millimeters and keeps both STEP files unchanged.","",True))
         col.addWidget(label("Based on the unit convention in Haas Setting 9. The reference does not control this virtual setup.","muted",True))
         col.addWidget(rule())

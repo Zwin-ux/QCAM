@@ -994,7 +994,7 @@ class PlateDialog(WorkspaceDialog):
         name, _ = W.QFileDialog.getSaveFileName(
             self, "Save plate project" if project else "Save STEP copy",
             "Plate project.qplate" if project else "Edited plate.step",
-            "QCAM plate with original STEP (*.qplate)" if project else "STEP (*.step *.stp)",
+            "Create Mill plate with original STEP (*.qplate)" if project else "STEP (*.step *.stp)",
             options=W.QFileDialog.DontConfirmOverwrite)
         if name:
             path = Path(name)

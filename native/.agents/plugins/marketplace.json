@@ -1,7 +1,7 @@
 {
   "name": "qcam-local",
   "interface": {
-    "displayName": "QCAM"
+    "displayName": "Create Mill"
   },
   "plugins": [
     {

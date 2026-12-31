@@ -1,4 +1,4 @@
-# QCAM shared MCP
+# Create shared MCP
 
 - Keep the free review service separate from local projects. Only public example IDs, an optional brief search and scalar dimensions cross the MCP boundary. No file input, executable fields, accounts, machine control, telemetry or persistent workspace. All customer designs belong in the offline app.
 - The source/ inventory is a subset of the MIT-licensed QCAM Create v0.1.2 engine. Preserve those exact bytes. Use the single validated model for both the preview and download. Keep STEP and native desktop behavior out of the hosted tool. Check a regenerated inventory before accepting any engine changes.

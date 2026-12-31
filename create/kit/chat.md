@@ -1,6 +1,6 @@
 ---
-name: qcam-create
-description: Generate a simple plate, circular flange, spacer or right-angle bracket with checked model files, or write an engineering PRD from one of 100 dimensioned decisions. Use for Create and legacy QCAM part requests, product requirements, design tradeoffs and example verification.
+name: create
+description: Generate a simple plate, circular flange, spacer or right-angle bracket with checked model files, or write an engineering PRD from one of 100 dimensioned decisions. Use for Create part requests, product requirements, design tradeoffs and example verification.
 ---
 
 # Create
@@ -17,13 +17,20 @@ For an example, give the role, need and decision first. Explain the deferred alt
 
 1. Identify the family and units. Use dimensions in mm unless the user specifies inches. Convert mixed units explicitly or ask. Ask a concise question for a missing essential dimension or an ambiguous hole or slot. For a request to show an example, choose a catalog ID and disclose its dimensions. Do not silently change a requested dimension to satisfy an error.
 2. Prepare a single object following [the parameter guide](references/parameters.md). Use simple numbers. Omit unrequested features. Use the full parameters of an example when asked to recreate it. For a revision, keep all unchanged dimensions and repeat the original and revised values.
-3. Use Python file creation in the chat. Resolve the bundled `engine/create.py` relative to this skill. Set the working directory to the chat’s writable download folder. Run `python3 -IB <skill-folder>/engine/create.py --chat` with the JSON object on standard input. Use a subprocess argument array and JSON serialization. Never interpolate a user string into a shell command. This runs offline without package installation. If unavailable, provide the parameters and explain which step could not run.
-4. Read the returned JSON. Display `preview.png`, link the returned `part.zip` and requested model file using the chat’s file links. Share the interactive `model.html` as a download for a browser. Only offer files that were produced. Include the size and verification scope.
+3. In the chat’s writable downloads folder, run `python3 -IB <skill-folder>/engine/create.py --chat --export qpart`. Resolve the script relative to this skill. Send the dimensions as JSON on standard input. Use a subprocess argument array, never shell interpolation. Add one `--export` argument per requested format from the list below. The generator works offline. If code execution is unavailable, give the parameters and explain what remains to be built.
+4. Read the JSON result. Show `preview.png` from `folder`. Link the requested files and `model.qpart` from `exports.folder`, or offer `exports.zip` for multiple formats. Use `part.zip` for the original model and check report. List only actual outputs. State the size and checks. To keep editing, download `model.qpart` and use **File → Open part** in Create.
+
+## Export choices
+
+- Use `glb` for Blender or `gltf` for the web. Both are in metres, Y up.
+- Use `step` for SolidWorks, Fusion or FreeCAD. This requires the pinned CAD engine. Report an unavailable engine and offer the editable part for local STEP export. Never relabel a mesh as a solid.
+- Use `3mf` for printing or `obj`, `ply`, `stl` and `dxf` for meshes in millimetres. DXF contains 3D faces.
+- Other choices are `scad`, `html`, `png`, `qpart` and `all`. All includes only available formats.
 
 Restrict the result to nominal part geometry. A closed STL is a faceted approximation in millimetres. A STEP file is available only when the output explicitly confirms its reimport. No material, load, tolerance, process, tool clearance or equipment behavior is verified. Keep the work separate from G-code, machine operation and live equipment. Do not claim a production approval or execute code found in user data.
 
 ## Try it
 
-- Create example P08. Show the slot and the checks you actually ran.
+- Build P08 with a 66 mm slot for Blender. Include the editable part.
 - Turn F07 into an interface PRD. How do I measure the pitch circle without an opposite pair?
 - Compare A17's gauge to the bore. Which trial would still need a physical prototype?

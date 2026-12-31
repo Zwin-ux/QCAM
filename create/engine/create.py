@@ -5,20 +5,28 @@ from pathlib import Path
 import argparse
 import json
 import os
+import shutil
 import sys
 
 if __name__ == "__main__":
     sys.path.insert(0, str(Path(__file__).resolve().parent))
 
+import delivery_formats
 import project
 import schema
 
 
 def main():
-    parser = argparse.ArgumentParser(description="Read a single QCAM Create JSON part from stdin.")
+    parser = argparse.ArgumentParser(description="Read a single Create JSON part from stdin.")
     parser.add_argument("--version", action="version", version=project.VERSION)
     parser.add_argument(
         "--chat", action="store_true", help="Use a private subfolder of the current chat output folder."
+    )
+    parser.add_argument(
+        "--export",
+        action="append",
+        metavar="FORMAT",
+        help="Write extra files and exports.zip. Repeat for several formats or use all.",
     )
     mode = parser.add_mutually_exclusive_group()
     mode.add_argument("--portable", action="store_true", help="No optional STEP environment.")
@@ -27,9 +35,17 @@ def main():
     os.umask(0o077)
     try:
         request = schema.parse(sys.stdin.buffer.read(8193))
-        parent = Path.cwd() / project.FOLDER if args.chat else None
+        formats = delivery_formats.select(args.export, portable=args.portable) if args.export else []
+        parent = Path.cwd() / "Create Models" if args.chat else None
         mode = "step" if args.step else "portable" if args.portable else "auto"
         path, report = project.generate(request, parent, mode=mode)
+        result = project.summary(path, report)
+        if formats:
+            try:
+                result["exports"] = delivery_formats.write(path, formats)
+            except Exception:
+                shutil.rmtree(path, ignore_errors=True)
+                raise
     except schema.Invalid as exc:
         print(json.dumps({"error": str(exc)}), file=sys.stderr)
         return 2
@@ -41,7 +57,7 @@ def main():
         )
         print(json.dumps({"error": message}), file=sys.stderr)
         return 1
-    print(json.dumps(project.summary(path, report), ensure_ascii=True, allow_nan=False))
+    print(json.dumps(result, ensure_ascii=True, allow_nan=False))
     return 0
 
 

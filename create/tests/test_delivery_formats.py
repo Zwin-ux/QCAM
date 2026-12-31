@@ -13,7 +13,6 @@ import delivery_formats as delivery
 import exchange
 import portable
 import schema
-import server
 from studio import language
 
 
@@ -74,11 +73,11 @@ class DeliveryTests(unittest.TestCase):
         self.assertEqual(files["model.html"], source)
 
     def test_prompt_and_portable_limits(self):
-        with patch.object(server.project, "has_step", return_value=False):
-            self.assertNotIn("step", server._formats(["all"]))
+        with patch.object(delivery.project, "has_step", return_value=False):
+            self.assertNotIn("step", delivery.select(["all"]))
             with self.assertRaisesRegex(schema.Invalid, "cadquery"):
-                server._formats(["solidworks"])
-        self.assertEqual(server._formats(["Blender", "glb", "obj"]), ["glb", "obj"])
+                delivery.select(["solidworks"])
+        self.assertEqual(delivery.select(["Blender", "glb", "obj"]), ["glb", "obj"])
         for raw in (b"", b"\0" * 84, b"\0" * 80 + struct.pack("<I", 4)):
             with self.assertRaises(ValueError):
                 delivery.exports(["glb"], lambda k: raw)

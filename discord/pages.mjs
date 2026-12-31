@@ -62,7 +62,7 @@ export function publicPages(app) {
 <p>Create does not sell data, use advertising trackers or send your designs to an AI provider. See the <a href="https://discord.com/privacy">Discord privacy policy</a> and <a href="https://railway.com/legal/privacy">Railway privacy policy</a>.</p>
 <h2>Access and deletion</h2>
 <p>Remove Create from your account or server to stop that installation. Manage messages and attachments in Discord and delete local downloads on your device. Expiring the controls does not delete those copies.</p>
-<p>${contact} for data access, correction or deletion requests. Include “QCAM Discord privacy” and the approximate time of the interaction. Do not send tokens or designs. Copies held by other people or providers are outside Create’s control.</p>`)],
+<p>${contact} for data access, correction or deletion requests. Include “Create Discord privacy” and the approximate time of the interaction. Do not send tokens or designs. Copies held by other people or providers are outside Create’s control.</p>`)],
     ['/terms', page('Terms of use', `
 <p>Create for Discord · Effective 30 December 2026</p>
 <p>QCAM contributors provide this free early-access tool for non-confidential design exploration. By using it you agree to these terms and to follow <a href="https://discord.com/terms">Discord’s terms</a> and the rules of your server.</p>

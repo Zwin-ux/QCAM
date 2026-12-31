@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Start the QCAM Create desktop, with no client session until the first explicit Send."""
+"""Start the Create desktop, with no client session until the first explicit Send."""
 
 from importlib.metadata import PackageNotFoundError, distribution
 import os
@@ -80,7 +80,7 @@ def setup():
 
     os.umask(0o077)
     app = W.QApplication(["Create"])
-    app.setApplicationName("QCAM Create")
+    app.setApplicationName("Create")
     app.setApplicationDisplayName("Create")
     app.setStyle("Fusion")
     if sys.platform == "darwin":

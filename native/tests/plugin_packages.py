@@ -12,7 +12,7 @@ from zipfile import ZipFile
 ROOT = Path(__file__).resolve().parents[1]
 SOURCE = ROOT / "plugins/qcam"
 BUILDER = "tools/build_plugins.py"
-MARKETPLACE = "QCAM-Marketplace"
+MARKETPLACE = "Create-Mill-Marketplace"
 MARKETPLACE_MANIFESTS = {".agents/plugins/marketplace.json", ".claude-plugin/marketplace.json"}
 SERVER = {"server/index.js", "server/review.js", "server/summary.js", "server/review.html"}
 SKILL = "skills/qcam-review/SKILL.md"
@@ -24,7 +24,7 @@ CLAUDE = {".claude-plugin/plugin.json", ".mcp.json", "README.md"}
 MARKETPLACE_FILES = MARKETPLACE_MANIFESTS | {"README.md", "LICENSE"} | {
     f"plugins/qcam/{name}" for name in DESKTOP | CLAUDE
 }
-OUTPUTS = {"QCAM.mcpb", "QCAM-Desktop.zip", "QCAM-Chat.zip", MARKETPLACE,
+OUTPUTS = {"Create-Mill.mcpb", "Create-Mill-Desktop.zip", "Create-Mill-Chat.zip", MARKETPLACE,
            f"{MARKETPLACE}.zip", "README.md"}
 OUTPUT_FILES = (OUTPUTS - {MARKETPLACE}) | {f"{MARKETPLACE}/{name}" for name in MARKETPLACE_FILES}
 
@@ -80,6 +80,8 @@ def check_plugin_manifest(files, name):
     expected = json.loads((SOURCE / "plugin.json").read_bytes())
     require(record["name"] == name, f"Wrong plugin name for {name}")
     interface = record["extensions"]["com.openai"]["interface"]
+    title = "Create Mill Chat" if name == "qcam-chat" else "Create Mill"
+    require(interface["displayName"] == title, "Incorrect Create Mill plugin name")
     for icon_field in ("logo", "composerIcon"):
         icon_path = interface[icon_field]
         require(icon_path == f"./{PLUGIN_ICON}" and PLUGIN_ICON in files,
@@ -104,14 +106,14 @@ def check_mcp_manifest(files, manifest_path, root_variable):
 
 def check_bundles(directory):
     require_inventory((entry.name for entry in directory.iterdir()), OUTPUTS, "Build output")
-    mcpb = read_archive(directory / "QCAM.mcpb", MCPB)
-    desktop = read_archive(directory / "QCAM-Desktop.zip", DESKTOP)
-    chat = read_archive(directory / "QCAM-Chat.zip", CHAT)
+    mcpb = read_archive(directory / "Create-Mill.mcpb", MCPB)
+    desktop = read_archive(directory / "Create-Mill-Desktop.zip", DESKTOP)
+    chat = read_archive(directory / "Create-Mill-Chat.zip", CHAT)
     marketplace = read_tree(directory / MARKETPLACE, MARKETPLACE_FILES)
     require(read_archive(directory / f"{MARKETPLACE}.zip", MARKETPLACE_FILES) == marketplace,
             "Marketplace archive differs from the direct contents of its folder")
     require(all(marketplace[f"plugins/qcam/{name}"] == data for name, data in desktop.items()),
-            "Marketplace's QCAM plugin differs from the desktop bundle")
+            "Marketplace's Create Mill plugin differs from the desktop bundle")
 
     for label, files in (("MCPB", mcpb), ("Desktop", desktop), ("Chat", chat),
                          ("Marketplace", marketplace)):
@@ -131,6 +133,7 @@ def check_bundles(directory):
     expected["icon"] = mcpb_manifest["icon"]
     require(mcpb_manifest == expected, "Unexpected MCPB manifest fields")
     server = mcpb_manifest["server"]
+    require(mcpb_manifest["display_name"] == "Create Mill", "Incorrect Claude extension name")
     require(mcpb_manifest["name"] == "qcam" and server["type"] == "node"
             and server["mcp_config"]["command"] == "node", "Changed MCPB plugin identity or launch")
     require(server["entry_point"] == "server/index.js" and server["entry_point"] in mcpb,
@@ -158,9 +161,9 @@ def check_bundles(directory):
     claude = catalog["plugins"]
     require([(item["name"], item["source"]) for item in codex]
             == [("qcam", {"source": "local", "path": "./plugins/qcam"})],
-            "Codex marketplace does not identify the packaged QCAM plugin")
+            "Codex marketplace does not identify the packaged Create Mill plugin")
     require([(item["name"], item["source"]) for item in claude] == [("qcam", "./plugins/qcam")],
-            "Claude marketplace does not identify the packaged QCAM plugin")
+            "Claude marketplace does not identify the packaged Create Mill plugin")
 
     icon = mcpb["icon.png"]
     require(icon.startswith(b"\x89PNG\r\n\x1a\n\x00\x00\x00\rIHDR")

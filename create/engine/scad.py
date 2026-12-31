@@ -50,11 +50,12 @@ difference() {
 """
 
 
-def source(model):
+def source(model, *, beta=False):
+    product = "QCAM Create" if beta else "Create"
     dimensions = "\n".join(f"{k} = {v};" for k, v in model.items() if k != "kind")
     body = {"plate": _PLATE, "flange": _FLANGE, "angle": _ANGLE}[model["kind"]]
     return (
-        "// QCAM Create · editable dimensions in mm\n"
+        f"// {product} · editable dimensions in mm\n"
         "// After edits check all clearances and regenerate the inspection report.\n"
         "// The supplied report applies only to the original part.\n\n" + dimensions + "\n\n$fn = 256;\n"
         "module drill(dia) {\n"

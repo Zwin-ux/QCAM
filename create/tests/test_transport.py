@@ -56,11 +56,11 @@ class TransportTests(unittest.TestCase):
         path.chmod(0o700)
         return path
 
-    def install_fixture_manifest(self, version):
-        folder = self.home / ".codex" / "plugins" / "cache" / "qcam-create-local" / "qcam-create" / version
+    def install_fixture_manifest(self, version, name="qcam-create"):
+        folder = self.home / ".codex" / "plugins" / "cache" / (name + "-local") / name / version
         engine = folder / "engine"
         engine.mkdir(parents=True)
-        (folder / "plugin.json").write_bytes(encoded({"name": "qcam-create", "version": version}))
+        (folder / "plugin.json").write_bytes(encoded({"name": name, "version": version}))
         entry = engine / "desktop.py"
         entry.write_text("raise SystemExit(73)\n", encoding="utf-8")
         return entry
@@ -102,12 +102,18 @@ class TransportTests(unittest.TestCase):
             transport.build_command("grok", self.home, work, prompt)
         self.assertEqual(request_path.read_text(encoding="utf-8"), prompt)
 
+    def test_create_install_takes_precedence_over_the_beta(self):
+        beta = self.install_fixture_manifest("0.1.2")
+        self.assertEqual(transport.codex_plugin(self.home), beta)
+        current = self.install_fixture_manifest("0.1.3", "create")
+        self.assertEqual(transport.codex_plugin(self.home), current)
+
     def test_missing_client_and_plugin_refuse_before_any_process(self):
         with patch.object(transport.subprocess, "Popen", side_effect=AssertionError("Client starting")):
             with self.assertRaisesRegex(transport.Unavailable, "unavailable"):
                 transport.call("grok", "Build P08", None)
             self.install_inert_path("codex")
-            with self.assertRaisesRegex(transport.Unavailable, "Install QCAM Create"):
+            with self.assertRaisesRegex(transport.Unavailable, "Install Create"):
                 transport.call("codex", "Build P08", None)
         self.assertFalse(self.base.exists())
         self.assertEqual(list(self.scratch.iterdir()), [])

@@ -591,7 +591,7 @@ class CatalogPanel(W.QWidget):
     def destination(self):
         suggested = picker.suggestion(self.path.stem if self.path else "Inventory", ".qcatalog", self.path)
         name,_ = W.QFileDialog.getSaveFileName(self, "Save catalog", suggested,
-            "QCAM catalog (*.qcatalog)", options=W.QFileDialog.DontConfirmOverwrite)
+            "Create Mill catalog (*.qcatalog)", options=W.QFileDialog.DontConfirmOverwrite)
         if not name:
             return None
         path = Path(name)
@@ -642,7 +642,7 @@ class CatalogPanel(W.QWidget):
             if not target:
                 suggested = picker.suggestion(source.path.stem, ".qcatalog", source.path)
                 name, _ = W.QFileDialog.getSaveFileName(self, "Save imported catalog", suggested,
-                    "QCAM catalog (*.qcatalog)", options=W.QFileDialog.DontConfirmOverwrite)
+                    "Create Mill catalog (*.qcatalog)", options=W.QFileDialog.DontConfirmOverwrite)
                 if not name:
                     return False
                 target = Path(name)
@@ -691,7 +691,7 @@ class CatalogPanel(W.QWidget):
         if self.operation:
             return self.fail("Save or cancel the draft before opening another catalog.")
         name,_ = W.QFileDialog.getOpenFileName(self, "Open catalog", str(picker.directory(self.path)),
-                                                "QCAM catalog (*.qcatalog *.QCATALOG)")
+                                                "Create Mill catalog (*.qcatalog *.QCATALOG)")
         if name:
             return self.open_path(Path(name))
         return False

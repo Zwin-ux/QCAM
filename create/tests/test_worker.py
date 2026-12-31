@@ -298,7 +298,8 @@ class WorkerTests(unittest.TestCase):
             patch.object(transport, "call", side_effect=AssertionError("Unexpected client call")),
         ):
             for record in library.examples():
-                for request in (record["build"], "Build " + record["id"]):
+                beta = record["build"].replace("In Create, build ", "Use QCAM Create. Create ", 1)
+                for request in (record["build"], beta, "Build " + record["id"]):
                     with self.subTest(request=record["id"]):
                         generate.reset_mock()
                         with self.assertRaises(AtGeneration):

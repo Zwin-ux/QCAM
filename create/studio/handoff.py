@@ -389,7 +389,7 @@ def _page(spec, preview, openings, manifest):
 <meta http-equiv="Content-Security-Policy" content="default-src 'none'; img-src data:; style-src 'unsafe-inline'; base-uri 'none'; form-action 'none'">
 <title>{escape(title)} · Revision {manifest["revision"]} · Supplier review</title>
 <style>{_CSS}</style></head><body><main>
-<header><div class="brand">QCAM Create</div><h1>{escape(title)}</h1>
+<header><div class="brand">Create</div><h1>{escape(title)}</h1>
 <p>Supplier review · Revision {manifest["revision"]} · Millimetres</p>
 <p>Geometry fingerprint <code>{escape(model["file"])}</code> · SHA-256 <code>{model["sha256"]}</code></p></header>
 <div class="scope"><strong>{_SCOPE}.</strong> Tolerances, materials, setups, and product and manufacturing

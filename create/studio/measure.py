@@ -4,6 +4,7 @@ import math
 import re
 from typing import Optional
 
+import library
 import schema
 from viewer import number
 
@@ -92,7 +93,7 @@ def split_request(text):
     """Return one candidate edit and an optional question. Both still need validation."""
     text = text.strip()
     # The exact catalog form includes its own verification and preview language.
-    if text.startswith("{") or text.casefold().startswith("use qcam create."):
+    if text.startswith("{") or library.is_catalog_prompt(text):
         return text, None
     split = _FOLLOW.search(text)
     if split and split.start():

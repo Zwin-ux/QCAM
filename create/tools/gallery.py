@@ -87,7 +87,7 @@ def gallery(location):
     docs = location / "Briefs"
     docs.mkdir(exist_ok=True)
     book = [
-        "# QCAM Create · 100 engineering decisions\n",
+        "# Create · 100 engineering decisions\n",
         "Select a product requirement, weigh a tradeoff and inspect the matching model. "
         "These examples are illustrative. No field qualification or production release is implied.\n",
         "[Browse and search](index.html)\n",

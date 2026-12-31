@@ -4,6 +4,7 @@ from base64 import b64encode
 from functools import cache
 from hashlib import sha256
 from io import BytesIO
+import json
 from pathlib import Path
 from zipfile import ZipFile, ZipInfo, ZIP_DEFLATED
 
@@ -51,7 +52,7 @@ def resource(origin):
         },
         "openai/widgetDescription": (
             "The interactive 3D part appears here with dimensions, a revision editor, "
-            "before and after comparison, and STL and ZIP export. There is no external model URL."
+            "before and after comparison, and STL, editable QPART and ZIP export. There is no external model URL."
         ),
         "openai/widgetPrefersBorder": True,
         "openai/widgetDomain": origin,
@@ -73,6 +74,19 @@ def tool_meta():
 
 def bundle(root, report):
     """Reuse the checked STL as the render mesh. Never send HTML, URLs or base64 to model context."""
+    # Preserve the pinned generator. Only the fixed 80-byte STL header and
+    # the OpenSCAD comment change. Keep the exported report self-consistent.
+    members = ("model.stl", "model.scad", "parameters.json", "preview.png")
+    files = {name: (root / name).read_bytes() for name in members}
+    if any(sha256(data).hexdigest() != report["sha256"][name] for name, data in files.items()):
+        raise ValueError("Generated model changed.")
+    files["model.stl"] = b"Create   /   units mm".ljust(80) + files["model.stl"][80:]
+    files["model.scad"] = files["model.scad"].replace(b"// QCAM Create ", b"// Create ", 1)
+    hashes = {name: sha256(data).hexdigest() for name, data in files.items()}
+    revised = dict(report, sha256=hashes)
+    files["report.json"] = (
+        json.dumps(revised, indent=2, sort_keys=True, ensure_ascii=False) + "\n"
+    ).encode()
     buffer = BytesIO()
     # The app reads the checked STL plus parameters and report from this fixed order.
     # Keep the five ASCII member names, no extra fields and no data descriptors.
@@ -80,7 +94,7 @@ def bundle(root, report):
         for name in ["model.stl", "model.scad", "parameters.json", "report.json", "preview.png"]:
             info = ZipInfo(name)
             info.external_attr = 0o100600 << 16
-            archive.writestr(info, (root / name).read_bytes(), compress_type=ZIP_DEFLATED)
+            archive.writestr(info, files[name], compress_type=ZIP_DEFLATED)
         stl = archive.getinfo("model.stl")
     data = buffer.getvalue()
     if len(data) > MAX_ZIP or stl.file_size > MAX_STL:
@@ -92,6 +106,6 @@ def bundle(root, report):
         "stl": {
             "bytes": stl.file_size,
             "compressed": stl.compress_size,
-            "sha256": report["sha256"]["model.stl"],
+            "sha256": hashes["model.stl"],
         },
     }

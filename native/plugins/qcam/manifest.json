@@ -2,13 +2,13 @@
   "manifest_version": "0.3",
   "name": "qcam",
   "version": "0.1.0",
-  "description": "Review QCAM feature counts, explain coverage gaps and compare virtual program results.",
+  "description": "Review Create Mill feature counts, explain coverage gaps and compare virtual program results.",
   "author": {
-    "name": "QCAM contributors"
+    "name": "Create contributors"
   },
   "license": "MIT",
-  "display_name": "QCAM",
-  "long_description": "In QCAM, open Code and choose Share review. Approve the visible counts for up to ten minutes. Read only that summary or compare two summaries you supply. No model files, dimensions, credentials or program text are needed.",
+  "display_name": "Create Mill",
+  "long_description": "In Create Mill, open Code and choose Share review. Approve the visible counts for up to ten minutes. Read only that summary or compare two summaries you supply. No model files, dimensions, credentials or program text are needed.",
   "server": {
     "type": "node",
     "entry_point": "server/index.js",
@@ -22,7 +22,7 @@
   "tools": [
     {
       "name": "qcam_review",
-      "description": "Read a summary explicitly shared in the local QCAM app."
+      "description": "Read a summary explicitly shared in the local Create Mill app."
     },
     {
       "name": "qcam_compare",

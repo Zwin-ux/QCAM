@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <meta http-equiv="Content-Security-Policy" content="default-src 'none'; style-src 'unsafe-inline'; script-src 'unsafe-inline'; base-uri 'none'; form-action 'none'">
-<title>QCAM review</title>
+<title>Create Mill review</title>
 <style>
 *{box-sizing:border-box}
 :root{color-scheme:light;--paper:#fff;--ink:#18202b;--dim:#505e70;--line:#d8dfe8;--fill:#f3f6fb;
@@ -49,15 +49,15 @@ footer{margin-top:8px;color:var(--dim);font-size:12px}
 <header>
 <div class="brand"><svg aria-hidden="true" width="23" height="23" viewBox="0 0 100 100">
 <path fill="currentColor" fill-rule="evenodd" d="M30 4H68L94 30V68L68 94H30L4 68V30ZM38 23H60L75 38V60L60 75H38L23 60V38Z"/>
-<path fill="var(--paper)" d="M51 65L66 51L100 86L85 100Z"/><path fill="var(--mark)" d="M55 66L66 55L96 85L85 96Z"/></svg>QCAM</div>
+<path fill="var(--paper)" d="M51 65L66 51L100 86L85 100Z"/><path fill="var(--mark)" d="M55 66L66 55L96 85L85 96Z"/></svg>Create Mill</div>
 <span id="mode">Review</span>
 </header>
 <div id="main" aria-live="polite" aria-atomic="true">
 <h1 id="headline">Waiting for a review</h1>
-<p id="note">In QCAM, choose Code → Share review.</p>
+<p id="note">In Create Mill, choose Code → Share review.</p>
 <div id="data"></div>
 </div>
-<details hidden><summary>Where to look in QCAM</summary><p id="next"></p></details>
+<details hidden><summary>Where to look in Create Mill</summary><p id="next"></p></details>
 <footer>Only the shared summary is shown. No machine or production assessment.</footer>
 </article>
 <script>
@@ -129,7 +129,7 @@ footer{margin-top:8px;color:var(--dim);font-size:12px}
     const after = compare ? value.after : value?.summary;
     if (result?.isError || !validSummary(after) || Object.keys(value).length !== (compare ? 2 : 1) ||
         (compare && (!validSummary(value.before) || value.before.kind!==after.kind))) {
-      reset("Review unavailable", "Check the shared summary in QCAM and try again.");
+      reset("Review unavailable", "Check the shared summary in Create Mill and try again.");
       return;
     }
     reset("","");
@@ -184,7 +184,7 @@ footer{margin-top:8px;color:var(--dim);font-size:12px}
     byId("headline").textContent = (compare ? "After · " : "")+title;
     byId("note").textContent = note;
     byId("note").classList.toggle("issue",issue);
-    byId("next").textContent = tip+(compare ? " Check both sources in QCAM before attributing a difference to a revision." : "");
+    byId("next").textContent = tip+(compare ? " Check both sources in Create Mill before attributing a difference to a revision." : "");
     details.hidden = false;
   }
   if (window.parent===window) return;

@@ -1,4 +1,4 @@
-"""QCAM's existing portable engine, with a small stdin / stdout boundary for Discord."""
+"""Create's existing portable engine, with a small stdin / stdout boundary for Discord."""
 
 import json
 import sys

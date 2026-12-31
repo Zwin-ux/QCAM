@@ -253,7 +253,7 @@ async function run(origin, current) {
     await client.connect(transport);
     const info = client.getServerVersion();
     assert.equal(info.name, "qcam-create");
-    assert.equal(info.version, "0.2.0");
+    assert.equal(info.version, "0.2.1");
     assert.equal(current ? client.getNegotiatedProtocolVersion() : transport.protocolVersion, protocolVersion);
     assert.deepEqual(client.getServerCapabilities(), {tools: {}, resources: {}});
 

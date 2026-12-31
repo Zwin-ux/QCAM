@@ -1060,7 +1060,7 @@ class DesignPage(W.QWidget):
             self,
             "Open design or comparison",
             "",
-            "QCAM designs and comparisons (*.qdesign *.qcompare);;Editable design (*.qdesign);;Saved comparison (*.qcompare)",
+            "Create designs and comparisons (*.qdesign *.qcompare);;Editable design (*.qdesign);;Saved comparison (*.qcompare)",
         )
         if not path or not self.current_document(scope):
             return

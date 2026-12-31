@@ -685,7 +685,7 @@ def markdown(results):
         "",
         f"**{passed}/{total} declared cases matched their expected outcomes.**",
         "The fixtures are fabricated civil laboratory coupons and the readings are synthetic.",
-        "Each case calls QCAM Create's portable generation or the active issue, return, inspection or reopen API.",
+        "Each case calls Create's portable generation or the active issue, return, inspection or reopen API.",
         "",
         "| Case | Gate | Assertion | Result | Next action |",
         "| --- | --- | --- | --- | --- |",

@@ -1327,7 +1327,7 @@ class StudyDetails(WorkspaceDialog):
                 basis = "Temporary · Interpolated XY"
                 estimate = ("Sampled estimate for assessed straight feeds and interpolated XY arcs. "
                             "Radius varies linearly with turn angle between unequal endpoints. "
-                            "This is QCAM’s geometric interpretation. Actual motion remains unknown.")
+                            "This is Create Mill’s geometric interpretation. Actual motion remains unknown.")
             else:
                 basis = "Temporary · Entered stock"
                 estimate = "Sampled estimate for assessed linear feeds only."

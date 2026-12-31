@@ -1,9 +1,9 @@
 {
   "name": "qcam",
   "version": "0.1.0",
-  "description": "Review QCAM feature counts, explain coverage gaps and compare virtual program results.",
+  "description": "Review Create Mill feature counts, explain coverage gaps and compare virtual program results.",
   "author": {
-    "name": "QCAM contributors"
+    "name": "Create contributors"
   },
   "license": "MIT",
   "network": {

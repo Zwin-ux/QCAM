@@ -98,7 +98,7 @@ class SourcesDialog(W.QDialog):
             return
         name,value,origin,digest = self.rows[row]
         if digest:
-            tag = "Folder label assigned by QCAM" if origin=="Review alias" else "Source SHA-256"
+            tag = "Folder label assigned by Create Mill" if origin=="Review alias" else "Source SHA-256"
             self.detail.setText(tag+"\n"+digest)
         else:
             self.detail.setText(name+"   ·   "+origin+"\n"+

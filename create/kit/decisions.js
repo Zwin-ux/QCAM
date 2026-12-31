@@ -35,7 +35,7 @@ function updateMode(next, focus=false) {
   $('prompt').setAttribute('aria-labelledby',mode);
   $('prompt').textContent=building?active.build:active.prompt;
   $('clipboard').querySelector('span').textContent=building?'Copy model prompt':'Copy PRD prompt';
-  $('where').textContent=building?'Use with QCAM Create to generate a new model. The part files here are ready to inspect.':'Paste this in your assistant to draft product requirements.';
+  $('where').textContent=building?'Use with Create to generate a new model. The part files here are ready to inspect.':'Paste this in your assistant to draft product requirements.';
   $('feedback').textContent='';
   clearTimeout(copied);
 }
@@ -51,7 +51,7 @@ function display(row, options={}) {
   const current=links.get(row.id);
   current.setAttribute('aria-current','page');
   if (!current.hidden) current.scrollIntoView({block:'nearest'});
-  document.title=row.id+' · '+row.title+' · QCAM Create';
+  document.title=row.id+' · '+row.title+' · Create';
   $('ref').textContent=row.id;
   $('phase').textContent=row.stage;
   ['role','title','need','decision','alternative'].forEach(key=>$(key).textContent=row[key]);

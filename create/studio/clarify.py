@@ -2,6 +2,7 @@
 
 import json
 
+import library
 import schema
 from studio import language, measure
 
@@ -99,7 +100,7 @@ def _specified(phrase):
 
 
 def _omissions(text, phrase, current):
-    if phrase.casefold().startswith("use qcam create.") or language._IDENTIFIER.fullmatch(phrase):
+    if library.is_catalog_prompt(phrase) or language._IDENTIFIER.fullmatch(phrase):
         return None
     try:
         replacement = language.parse(text, current)

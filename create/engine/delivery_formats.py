@@ -1,11 +1,16 @@
-"""Local part exports. Keep the original, verified part.zip byte-for-byte intact."""
+"""Part exports. Keep the original, verified part.zip byte-for-byte intact."""
 
 import base64
 import io
 import json
+from pathlib import Path
+import shutil
 import struct
+import tempfile
 import zipfile
 
+import project
+import schema
 from exchange import FACET
 
 MESH = {
@@ -209,3 +214,44 @@ def bundle(files):
         "Open model.qpart with File > Open part in Create to edit the dimensions.\n"
     )
     return _package({**files, "README.txt": guide})
+
+
+def select(values, *, portable=False):
+    """Resolve only known output names before any files are created."""
+    if type(values) is not list or not 1 <= len(values) <= 16:
+        raise schema.Invalid("Choose one or more export formats.")
+    selected = []
+    for item in values:
+        if type(item) is not str or len(item) > 64:
+            raise schema.Invalid("Choose an export format.")
+        name = item.strip().casefold()
+        if name == "all":
+            selected.extend(f for f in FORMATS if f != "step" or (not portable and project.has_step()))
+            continue
+        name = ALIASES.get(name, name)
+        if name not in FORMATS:
+            raise schema.Invalid("Choose Blender, SolidWorks, all, or " + ", ".join(FORMATS) + ".")
+        if name == "step" and (portable or not project.has_step()):
+            raise schema.Invalid(
+                "For STEP use the pinned cadquery-ocp 7.7.2 environment. Other formats work offline."
+            )
+        selected.append(name)
+    return list(dict.fromkeys(selected))
+
+
+def write(path, formats, *, desktop=False):
+    # Extra files live beside the original folder. Its strict inventory stays valid.
+    data = exports(formats, lambda key: (path / key).read_bytes())
+    folder = Path(tempfile.mkdtemp(prefix="exports-", dir=path.parent))
+    try:
+        for filename, blob in data.items():
+            project._write(folder / filename, blob)
+        project._write(folder / "exports.zip", bundle(data))
+        return {
+            "folder": "~/" + project.FOLDER + "/" + folder.name if desktop else str(folder),
+            "files": [*data, "exports.zip"],
+            "mesh_units": "GLB and glTF metres, other meshes mm",
+        }
+    except BaseException:
+        shutil.rmtree(folder, ignore_errors=True)
+        raise

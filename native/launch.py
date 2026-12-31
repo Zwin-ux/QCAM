@@ -1,4 +1,4 @@
-"""Start the isolated, local QCAM design-review workspace."""
+"""Start the isolated, local Create Mill design-review workspace."""
 import argparse
 import hashlib
 from importlib import metadata
@@ -313,7 +313,7 @@ def start_mill(app,window,option,path,diagnostic):
 
 def run():
     os.umask(0o077)
-    parser=argparse.ArgumentParser(description="QCAM offline design review")
+    parser=argparse.ArgumentParser(description="Create Mill offline design review")
     parser.add_argument("--spindle",type=Path,help="Check a virtual translation with an upright single-solid STEP")
     parser.add_argument("--fixture",type=Path,help="Compare a local fixture STEP at aligned bounds centers")
     parser.add_argument("--fusion-library",type=Path,help="Use a local Fusion library for automatic simulation")
@@ -360,6 +360,7 @@ def run():
         if args.smoke and not inventory:
             raise SystemExit(issue + " Set QCAM_READER_PYTHON and run --check.") from None
     app=QtWidgets.QApplication([str(ROOT/'launch.py')])
+    # Keep the existing QStandardPaths recovery location across the rename.
     app.setApplicationName("QCAM")
     app.setApplicationDisplayName("Create Mill")
     # Diagnostics and tests never open the signed-in user's recovery folder.

@@ -69,9 +69,9 @@ _ANGULAR_TOL = 1e-7
 _SURFACE_MISMATCH = "The STEP analytic surfaces do not match the requested dimensions"
 _STEP_HEADER = (
     b"ISO-10303-21;\nHEADER;\n"
-    b"FILE_DESCRIPTION(('QCAM Create model'),'2;1');\n"
+    b"FILE_DESCRIPTION(('Create model'),'2;1');\n"
     b"FILE_NAME('model.step','2000-01-01T00:00:00',(''),(''),"
-    b"'Open CASCADE 7.7.2','QCAM Create','');\n"
+    b"'Open CASCADE 7.7.2','Create','');\n"
     b"FILE_SCHEMA(('AUTOMOTIVE_DESIGN { 1 0 10303 214 1 1 1 1 }'));\n"
     b"ENDSEC;\nDATA;\n"
 )
@@ -463,7 +463,7 @@ def _write_step(shape: TopoDS_Shape, path: Path) -> None:
     path.chmod(0o600)
 
 
-def build(spec: dict[str, Any], destination: Path) -> BuildResult:
+def build(spec: dict[str, Any], destination: Path, *, beta: bool = False) -> BuildResult:
     """Publish a verified model.step to the caller's existing empty directory."""
     try:
         if next(destination.iterdir(), None) is not None:
@@ -473,6 +473,13 @@ def build(spec: dict[str, Any], destination: Path) -> BuildResult:
             with _step_session():
                 shape = {"plate": _plate, "flange": _flange, "angle": _angle}[spec["kind"]](spec)
                 _write_step(shape, staged)
+                if beta:
+                    # Restore the former header before reimporting a saved beta model.
+                    original = staged.read_bytes()
+                    if not original.startswith(_STEP_HEADER):
+                        raise RuntimeError("Unexpected STEP header")
+                    header = _STEP_HEADER.replace(b"Create", b"QCAM Create")
+                    staged.write_bytes(header + original[len(_STEP_HEADER) :])
                 reader = STEPControl_Reader()
                 if reader.ReadFile(str(staged)) != IFSelect_RetDone:
                     raise RuntimeError("The STEP could not be read back")

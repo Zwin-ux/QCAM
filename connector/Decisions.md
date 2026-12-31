@@ -29,3 +29,6 @@
 | Keep the guide on the checked part until Update succeeds. | Move the guide over the old mesh as a draft changes, or hide it entirely. | A valid draft is visible in the field. Malformed and out-of-range values have the same unapplied warning in text and the accessible label. |
 | Use Create in the interface. Keep existing protocol names and immutable engine files. | Rename the protocol and stored artifacts too. | Existing clients keep working, and the beta remains reproducible. |
 | Render small high-density Canvas previews at their displayed resolution, with the existing 650,000-pixel limit. | Always cap density at 1.5. | Resizing from 1.5× to 2× changed a shared edge by two device pixels when toggling Original. The larger canvas still fits the memory budget. |
+### Create 0.2.1
+
+Use the checked parameter bytes for **Save → QPART** on the selected revision. Rebuilding the file from editor fields could save a draft that has never passed the model checks. Keep the five ZIP entries and existing tool IDs. The server checks the generator hashes, updates the STL header and OpenSCAD comment in memory, then computes the download report. The original generator inventory stays pinned. Hosted updates and directory submissions are separate operations.

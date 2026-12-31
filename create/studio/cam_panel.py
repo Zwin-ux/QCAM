@@ -1,7 +1,7 @@
-"""Optional local QCAM cutter coverage for the active verified STEP.
+"""Optional local Create Mill cutter coverage for the active verified STEP.
 
 The library stays in memory for the session. The only worker is a local,
-read-only QCAM analysis with explicit part and library fingerprints.
+read-only Create Mill analysis with explicit part and library fingerprints.
 """
 
 from hashlib import sha256
@@ -627,7 +627,7 @@ class CutterPane(W.QWidget):
         if self.drawing:
             divide()
         if not self.available:
-            words("Cutter coverage uses the optional local QCAM analyzer.", "small")
+            words("Cutter coverage uses the optional local Create Mill analyzer.", "small")
         elif not step:
             words("Create a model with STEP enabled to check cutter coverage.")
         elif busy:

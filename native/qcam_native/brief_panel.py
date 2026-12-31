@@ -492,7 +492,7 @@ class BriefPanel(W.QWidget):
                 titles=[str(r["position"])+"    "+(r["label"] if "id" in r else r["reason"]) for r in self.entries]
             else:
                 self.description.setText("No records attached")
-                self.explanation.setPlainText("Import a QCAM library JSON or map the columns and units of a CSV. Only exact nominal dimensions are compared.")
+                self.explanation.setPlainText("Import a Create Mill library JSON or map the columns and units of a CSV. Only exact nominal dimensions are compared.")
         elif topic=="catalog":
             item=d["catalog"]["item"]
             info=item["details"]

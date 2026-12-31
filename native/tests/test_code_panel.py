@@ -30,11 +30,11 @@ PROVIDERS = {
     "claude": ("Claude Code", "claude auth login", "claude", "https://code.claude.com/docs/en/quickstart"),
 }
 PLUGINS = (
-    ("Claude Desktop", "QCAM.mcpb", "Review the permissions"),
-    ("ChatGPT Desktop", "QCAM-Desktop.zip", "Where plugin uploads are enabled"),
-    ("Claude Code", "QCAM-Marketplace", "qcam@qcam-local"),
-    ("Codex", "QCAM-Marketplace", "/plugins"),
-    ("Browser chat", "QCAM-Chat.zip", "Web chats cannot read this Mac"),
+    ("Claude Desktop", "Create-Mill.mcpb", "Review the permissions"),
+    ("ChatGPT Desktop", "Create-Mill-Desktop.zip", "Where plugin uploads are enabled"),
+    ("Claude Code", "Create-Mill-Marketplace", "qcam@qcam-local"),
+    ("Codex", "Create-Mill-Marketplace", "/plugins"),
+    ("Browser chat", "Create-Mill-Chat.zip", "Web chats cannot read this Mac"),
 )
 CLIPBOARD_SENTINEL = "Synthetic clipboard text — keep until Copy is activated"
 
@@ -233,7 +233,7 @@ def check_plugins(dialog, views, request, open_url, clipboard, plugin_folder):
         assert clipboard.text() == CLIPBOARD_SENTINEL
         if provider in ("Codex", "Claude Code"):
             command, operation = ("codex", "add") if provider == "Codex" else ("claude", "install")
-            expected = (f"{command} plugin marketplace add ./QCAM-Marketplace",
+            expected = (f"{command} plugin marketplace add ./Create-Mill-Marketplace",
                         f"{command} plugin {operation} qcam@qcam-local")
             assert "permanent folder" in dialog.instructions.text() and "Node.js" in dialog.instructions.text()
             visible(dialog.steps, dialog)
@@ -264,7 +264,7 @@ def check_plugins(dialog, views, request, open_url, clipboard, plugin_folder):
 
     assert "copied summary" in dialog.example.text()
     key_or_click(dialog.try_prompt, Qt.Key_Return)
-    assert clipboard.text() == "What should I check first in this QCAM review?"
+    assert clipboard.text() == "What should I check first in this Create Mill review?"
     request.assert_not_called()
     open_url.assert_not_called()
     clipboard.setText(CLIPBOARD_SENTINEL)
@@ -273,14 +273,14 @@ def check_plugins(dialog, views, request, open_url, clipboard, plugin_folder):
         open_url.return_value = True
         click(dialog.reveal)
         open_url.assert_called_once_with(C.QUrl.fromLocalFile(str(plugin_folder)))
-        assert "Choose QCAM-Chat.zip" in dialog.notice.text()
+        assert "Choose Create-Mill-Chat.zip" in dialog.notice.text()
         open_url.reset_mock()
         tab_to(dialog.client)
         QTest.keyClick(dialog.client, Qt.Key_Up)
         assert dialog.client.currentText() == "Codex"
-        artifact = "QCAM-Marketplace"
+        artifact = "Create-Mill-Marketplace"
     else:
-        artifact = "QCAM-Chat.zip"
+        artifact = "Create-Mill-Chat.zip"
     key_or_click(dialog.reveal, Qt.Key_Space)
     open_url.assert_not_called()
     assert artifact in dialog.notice.text() and "README" in dialog.notice.text()
@@ -482,7 +482,7 @@ def main():
         fixture = Path(temp)
         plugins = fixture / "Plugins"
         plugins.mkdir(mode=0o700)
-        (plugins / "QCAM-Chat.zip").touch()  # Presence metadata only, never opened or installed.
+        (plugins / "Create-Mill-Chat.zip").touch()  # Presence metadata only, never opened or installed.
         executable = guards.enter_context(patch.object(terminal, "executable"))
         request = guards.enter_context(patch.object(terminal, "request", return_value=False))
         open_url = guards.enter_context(patch.object(G.QDesktopServices, "openUrl", return_value=False))

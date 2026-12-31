@@ -13,16 +13,17 @@ sys.path.insert(0, str(ROOT / "tools"))
 import examples
 import project
 
-NAME = "qcam-create"
-MARKET = "qcam-create-local"
+NAME = "create"
+MARKET = "create-local"
 FILE_ROOT = "plugins/" + NAME + "/"
 SKILL = "skills/" + NAME + "/"
-AUTHOR = {"name": "QCAM contributors"}
+AUTHOR = {"name": "Create contributors"}
 VERSION = project.VERSION
-SUMMARY = "Create checked 3D models of plates, flanges and brackets, or draft a product brief from 100 engineering examples."
+SUMMARY = "Create builds checked 3D plates, flanges and brackets and includes 100 engineering examples."
 ENGINE = (
     "schema.py",
     "create.py",
+    "delivery_formats.py",
     "exact.py",
     "exchange.py",
     "portable.py",
@@ -55,7 +56,7 @@ def openai(local):
         displayName="Create",
         shortDescription="Make a 3D part or draft a mechanical design brief",
         longDescription=SUMMARY
-        + " Edit dimensions, inspect a preview and download a closed STL."
+        + " Edit dimensions and export GLB, 3MF, STL or an editable part."
         + (" A verified local Open CASCADE installation also enables STEP." if local else ""),
         developerName=AUTHOR["name"],
         category="Productivity",
@@ -65,7 +66,7 @@ def openai(local):
         defaultPrompt=[
             "Build P08 for Blender and 3MF."
             if local
-            else "Create a slotted plate using P08 and show the measurements.",
+            else "Build P08 for Blender and include the editable part.",
             "Turn F07 into a short interface PRD with a repeatable check.",
             "Build bracket A17 and explain its gauge clearance.",
         ],
@@ -149,7 +150,6 @@ def packages():
         SKILL + "SKILL.md": source("kit/local.md"),
         "studio/__init__.py": source("studio/__init__.py"),
         "studio/language.py": source("studio/language.py"),
-        "engine/delivery_formats.py": source("engine/delivery_formats.py"),
         SKILL + "references/parameters.md": source("kit/parameters.md"),
         **{"engine/" + name: source("engine/" + name) for name in ("desktop.py", "server.py", "library.py")},
         "README.md": source("kit/desktop-readme.md"),
@@ -172,11 +172,11 @@ def packages():
     }
     chat = {**base, "README.md": source("kit/chat-readme.md"), **prefix(portable, SKILL)}
     return {
-        "QCAM-Create-Marketplace": market,
-        "QCAM-Create-ChatGPT": {**chat, "plugin.json": openai(False)},
-        "QCAM-Create-Claude": {**chat, ".claude-plugin/plugin.json": claude},
-        "QCAM-Create-Skill": prefix(portable, NAME + "/"),
-        "QCAM-Create-Grok": {
+        "Create-Marketplace": market,
+        "Create-ChatGPT": {**chat, "plugin.json": openai(False)},
+        "Create-Claude": {**chat, ".claude-plugin/plugin.json": claude},
+        "Create-Skill": prefix(portable, NAME + "/"),
+        "Create-Grok": {
             **local,
             ".cursor-plugin/plugin.json": encoded(BASE),
             "mcp.json": encoded(server("${CURSOR_PLUGIN_ROOT}")),
@@ -189,7 +189,7 @@ def release(target):
     ready = packages()
     target.mkdir(mode=0o700)
     for name, data in ready.items():
-        if name in ("QCAM-Create-Marketplace", "QCAM-Create-Grok"):
+        if name in ("Create-Marketplace", "Create-Grok"):
             for rel, content in data.items():
                 dest = target / name / rel
                 dest.parent.mkdir(mode=0o700, parents=True, exist_ok=True)

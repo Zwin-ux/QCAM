@@ -1,4 +1,4 @@
-"""QCAM Create desktop. All model state belongs to the checked revision."""
+"""Create desktop. All model state belongs to the checked revision."""
 
 import json
 import os

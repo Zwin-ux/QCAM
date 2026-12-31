@@ -17,8 +17,8 @@ import scad
 import schema
 import viewer
 
-VERSION = "0.1.2"
-# The report and its model archive are stable across client-only patch releases.
+VERSION = "0.1.3"
+# The report schema stays stable. Beta replay restores the old file headers and hashes.
 REPORT_VERSION = "0.1.0"
 OCP = "7.7.2"
 FOLDER = "QCAM Models"
@@ -64,20 +64,20 @@ def has_step():
         return False
 
 
-def _export(spec, path, step, bundle):
+def _export(spec, path, step, bundle, beta):
     files = {}
     solid = None
     if step:
         import exact
 
-        solid = exact.build(spec, path)
+        solid = exact.build(spec, path, beta=beta)
         files["model.step"] = (path / "model.step").read_bytes()
     faces = portable.triangles(spec)
-    _write(path / "model.stl", exchange.stl(faces))
+    _write(path / "model.stl", exchange.stl(faces, beta=beta))
     files["model.stl"] = (path / "model.stl").read_bytes()
     mesh = exchange.check_stl(files["model.stl"], spec)
     files["parameters.json"] = _json(dict(spec, units="mm"))
-    files["model.scad"] = scad.source(spec).encode("utf-8")
+    files["model.scad"] = scad.source(spec, beta=beta).encode("utf-8")
     files["preview.png"] = preview.png(spec, faces)
     report = {
         "version": REPORT_VERSION,
@@ -91,7 +91,7 @@ def _export(spec, path, step, bundle):
         "sha256": {k: hashlib.sha256(v).hexdigest() for k, v in files.items()},
     }
     files["report.json"] = _json(report)
-    files["model.html"] = viewer.assemble(spec, report, files)
+    files["model.html"] = viewer.assemble(spec, report, files, beta=beta)
     for name, data in files.items():
         if name not in ("model.step", "model.stl"):
             _write(path / name, data)
@@ -100,7 +100,7 @@ def _export(spec, path, step, bundle):
     return report
 
 
-def generate(request, parent=None, *, mode="auto", bundle=True):
+def generate(request, parent=None, *, mode="auto", bundle=True, beta=False):
     """Pass a trusted parent from the host only. No request can choose a path."""
     spec = schema.validate(request)
     if mode not in {"auto", "portable", "step"}:
@@ -110,7 +110,7 @@ def generate(request, parent=None, *, mode="auto", bundle=True):
         raise RuntimeError("The exact geometry environment is unavailable.")
     path = Path(tempfile.mkdtemp(prefix=spec["kind"] + "-", dir=_root(parent)))
     try:
-        report = _export(spec, path, step, bundle)
+        report = _export(spec, path, step, bundle, beta)
         return path, report
     except BaseException:
         shutil.rmtree(path, ignore_errors=True)

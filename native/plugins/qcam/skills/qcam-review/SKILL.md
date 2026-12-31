@@ -1,11 +1,11 @@
 ---
 name: qcam-review
-description: Explain a QCAM Design, CAM or Virtual Mill summary and identify what to inspect next. Use for a shared QCAM review or a comparison of two qcam.review/1 summaries.
+description: Explain a Create Mill Design, CAM or Virtual Mill summary and identify what to inspect next. Use for a shared Create Mill review or a comparison of two qcam.review/1 summaries.
 ---
 
-# Review a QCAM result
+# Review a Create Mill result
 
-Lead with what needs attention and where to look in QCAM. Give the counts that support the conclusion. Keep source identity, physical setup and equipment behavior unassessed.
+Lead with what needs attention and where to look in Create Mill. Give the counts that support the conclusion. Keep source identity, physical setup and equipment behavior unassessed.
 
 ## Get the summary
 

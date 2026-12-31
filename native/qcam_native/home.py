@@ -13,9 +13,9 @@ def reader_guidance():
     """The app host supplies its configured reader path explicitly."""
     if Path(__file__).parts[-5:] == ("Contents", "Resources", "App", "qcam_native", "home.py"):
         return ("Restore the separate STEP reader at the location configured for this app, "
-                "then reopen QCAM. If the reader moved, rebuild the app with its new location.")
+                "then reopen Create Mill. If the reader moved, rebuild the app with its new location.")
     return ("Set QCAM_READER_PYTHON to the absolute path of your reader Python. "
-            "Use the version in requirements-reader.txt, run launch.py --check and reopen QCAM.")
+            "Use the version in requirements-reader.txt, run launch.py --check and reopen Create Mill.")
 
 
 class DraftRow(W.QPushButton):
@@ -138,7 +138,7 @@ class Home(W.QWidget):
         mark.setPixmap(part_mark())
         col.addWidget(mark,0,Qt.AlignHCenter)
         col.addWidget(label("Open a part","hero"),0,Qt.AlignHCenter)
-        self.drop_hint="Drop a STEP file, DXF drawing or QCAM project here."
+        self.drop_hint="Drop a STEP file, DXF drawing or Create Mill project here."
         self.hint=label(self.drop_hint)
         col.addWidget(self.hint,0,Qt.AlignHCenter)
         col.addSpacing(12)

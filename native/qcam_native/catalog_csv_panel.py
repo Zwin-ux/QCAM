@@ -254,7 +254,7 @@ class ImportDialog(W.QDialog):
         flags = self.source.flags
         ignored = set(self.source.headers) - set(mapping.columns().values()) - set(flags)
         if self.source.native:
-            note = "QCAM export. New items start at revision A."
+            note = "Create Mill export. New items start at revision A."
         else:
             note = f"{len(ignored)} unmapped columns." if ignored else "All columns mapped."
             if flags:

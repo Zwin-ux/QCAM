@@ -199,6 +199,23 @@ class ConversationRestoreTests(unittest.TestCase):
         )
         return raw, models
 
+    def test_beta_bundles_reopen_without_rewriting_or_skipping_verification(self):
+        model = _admission_example()["models"][0]
+        spec = model["spec"]
+        folder, _ = project.generate(spec, mode="portable", beta=True)
+        archive = (folder / "part.zip").read_bytes()
+        self.assertIn(b"QCAM Create", (folder / "model.html").read_bytes())
+        verified = transport.verify_snapshot(folder, spec)[2]
+        record = dict(spec=spec, step=False, sha256=verified)
+        raw = conversation.encode_project([record], [0], 1, lambda item: archive)
+        result = conversation.restore_project(raw)["revisions"][0]
+        self.assertEqual(result["sha256"], verified)
+        self.assertEqual(len(list(self.models.iterdir())), 2)
+        self.assertEqual((folder / "part.zip").read_bytes(), archive)
+        (folder / "model.stl").write_bytes((folder / "model.stl").read_bytes()[:-1])
+        with self.assertRaises(transport.Unavailable):
+            transport.verify_snapshot(folder, spec)
+
     def test_project_has_independent_revisions_without_prompts_or_source_folders(self):
         raw, models = self._portable_project()
         self.assertNotIn(PLATE.encode(), raw)

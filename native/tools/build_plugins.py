@@ -26,7 +26,7 @@ def icon():
         image.setDotsPerMeterX(3780)
         image.setDotsPerMeterY(3780)
         if not buf.open(C.QIODevice.WriteOnly) or not image.save(buf, "PNG"):
-            raise OSError("Could not render the QCAM icon.")
+            raise OSError("Could not render the Create Mill icon.")
         return bytes(buf.data())
     finally:
         sys.path.pop(0)
@@ -42,12 +42,12 @@ def portable(source, *, chat=False):
     ui["composerIcon"] = ui["logo"] = "./assets/icon.png"
     if chat:
         record["name"] = "qcam-chat"
-        record["description"] = "Explain or compare QCAM summaries you paste into chat."
-        ui.update(displayName="QCAM Chat", shortDescription=record["description"],
-                  longDescription="Copy a summary from Code → Share review in QCAM. Paste it into your "
+        record["description"] = "Explain or compare Create Mill summaries you paste into chat."
+        ui.update(displayName="Create Mill Chat", shortDescription=record["description"],
+                  longDescription="Copy a summary from Code → Share review in Create Mill. Paste it into your "
                                   "chat to discuss feature counts, opening coverage or virtual mill results.",
-                  defaultPrompt=["What should I check first in this pasted QCAM summary?",
-                                 "Compare these two pasted QCAM summaries."])
+                  defaultPrompt=["What should I check first in this pasted Create Mill summary?",
+                                 "Compare these two pasted Create Mill summaries."])
         ui.pop("capabilities", None)
     return manifest(record)
 
@@ -72,9 +72,9 @@ def packages(source, archive):
     def pack(files):
         return archive(dict(sorted(files.items())))
 
-    return {"README.md": readme, "QCAM.mcpb": pack(extension), "QCAM-Desktop.zip": pack(desktop),
-            "QCAM-Chat.zip": pack(chat), "QCAM-Marketplace.zip": pack(marketplace),
-            **{"QCAM-Marketplace/" + key: value for key, value in marketplace.items()}}
+    return {"README.md": readme, "Create-Mill.mcpb": pack(extension), "Create-Mill-Desktop.zip": pack(desktop),
+            "Create-Mill-Chat.zip": pack(chat), "Create-Mill-Marketplace.zip": pack(marketplace),
+            **{"Create-Mill-Marketplace/" + key: value for key, value in marketplace.items()}}
 
 
 def build(destination):
@@ -98,7 +98,7 @@ def build(destination):
 
 if __name__ == "__main__":
     if not sys.flags.isolated or not sys.dont_write_bytecode:
-        raise SystemExit("Use the QCAM UI Python with -I -B.")
+        raise SystemExit("Use the Create Mill UI Python with -I -B.")
     os.umask(0o077)
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("destination", type=Path)
@@ -107,4 +107,4 @@ if __name__ == "__main__":
         build(args.destination)
     except (ValueError, OSError) as exc:
         parser.error(str(exc))
-    print("QCAM plugins ready in", args.destination.name)
+    print("Create Mill plugins ready in", args.destination.name)

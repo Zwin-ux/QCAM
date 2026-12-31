@@ -28,8 +28,9 @@ def _normal(a, b, c):
     return tuple(x / length for x in v)
 
 
-def stl(faces):
-    data = bytearray(b"QCAM Create   /   units mm".ljust(80, b" ") + struct.pack("<I", len(faces)))
+def stl(faces, *, beta=False):
+    label = b"QCAM Create" if beta else b"Create"
+    data = bytearray((label + b"   /   units mm").ljust(80, b" ") + struct.pack("<I", len(faces)))
     for a, b, c in faces:
         data.extend(FACET.pack(*_normal(a, b, c), *a, *b, *c, 0))
     return bytes(data)

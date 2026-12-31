@@ -12,7 +12,7 @@ class LibrarySettings(WorkspaceDialog):
         col=box(self,margins=(23,22,23,21),spacing=12)
         col.addWidget(label("Startup library","big"))
         col.addWidget(label("The default is session only. Remembering a library stores its path and "
-                            "SHA-256 on this Mac. QCAM opens it automatically only if the bytes still match.",
+                            "SHA-256 on this Mac. Create Mill opens it automatically only if the bytes still match.",
                             "muted",True))
         col.addWidget(rule())
         col.addWidget(label("CURRENT SESSION","eyebrow"))
@@ -63,7 +63,7 @@ class LibrarySettings(WorkspaceDialog):
             return
         try:
             sim.memory.remember(sim.library_path,sim.library.sha256)
-            self.note.setText("On the next launch QCAM will check this exact library.")
+            self.note.setText("On the next launch Create Mill will check this exact library.")
             sim.host.home.startup.setText("Startup library…")
         except ValueError as exc:
             self.note.setText(str(exc))

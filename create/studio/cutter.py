@@ -56,7 +56,7 @@ _FRAME = frozenset({"center_mm", "axis", "depth_mm"})
 _SUPPORTED_KINDS = frozenset({"Through hole", "Blind hole", "Through slot", "Blind slot", "Pocket"})
 _ISSUE = "Could not verify the nominal cutter coverage result."
 _INPUT_ERROR = "Choose a verified STEP model and a Fusion tool library within the size limits."
-_READER_ERROR = "A trusted local QCAM STEP reader is required for cutter coverage."
+_READER_ERROR = "A trusted local Create Mill STEP reader is required for cutter coverage."
 _SOURCE_ERROR = "The verified local N48 cutter analyzer is unavailable."
 _NATIVE_ERROR = "Check the single solid STEP model and Fusion library before trying cutter coverage."
 

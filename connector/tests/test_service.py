@@ -181,6 +181,7 @@ class ApplicationTest(unittest.TestCase):
         for entry in parts.library.examples():
             result = find(entry["id"])["structuredContent"]["example"]
             self.assertEqual(result["spec"], entry["spec"])
+            self.assertTrue(result["build"].startswith("In Create, build "))
             self.assertNotIn("STEP", result["build"])
             self.assertIn("STEP", entry["build"])
             parts._request({"example_id": entry["id"]})
@@ -278,6 +279,8 @@ class ApplicationTest(unittest.TestCase):
                     ["model.stl", "model.scad", "parameters.json", "report.json", "preview.png"],
                 )
                 mesh = archive.read("model.stl")
+                self.assertTrue(mesh.startswith(b"Create   /   units mm"))
+                self.assertTrue(archive.read("model.scad").startswith(b"// Create "))
                 self.assertEqual(file["stl"]["bytes"], len(mesh))
                 self.assertEqual(file["stl"]["compressed"], archive.getinfo("model.stl").compress_size)
                 self.assertEqual(file["stl"]["sha256"], hashlib.sha256(mesh).hexdigest())

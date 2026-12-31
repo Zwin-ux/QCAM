@@ -29,7 +29,7 @@ PROJECT_FORMAT = "create.project/1"
 PROJECT_LIMIT = 32 * 1024 * 1024
 DIGEST = re.compile(r"[a-f0-9]{64}")
 MISSING = "A model is missing or has changed. Restore the original files in QCAM Models."
-INVALID = "Choose a valid QCAM Create conversation saved on this computer."
+INVALID = "Choose a valid Create conversation saved on this computer."
 
 
 def require(ok, message=INVALID):
@@ -205,9 +205,18 @@ def restore_project(raw):
     try:
         for n, model in enumerate(data["models"], 1):
             spec = model["spec"]
-            folder, report = project.generate(spec, mode="step" if model["step"] else "portable")
-            generated.append(folder)
-            require(b64encode(transport.checked_bytes(folder, "part.zip")).decode("ascii") == model["bundle"])
+            mode = "step" if model["step"] else "portable"
+            # A saved beta ZIP has different headers and hashes. Match one entire
+            # reproducible archive, never mix files from two generations.
+            for beta in (False, True):
+                folder, report = project.generate(spec, mode=mode, beta=beta)
+                generated.append(folder)
+                if b64encode(transport.checked_bytes(folder, "part.zip")).decode("ascii") == model["bundle"]:
+                    break
+                shutil.rmtree(folder)
+                generated.pop()
+            else:
+                require(False)
             summary = project.summary(folder, report, desktop=True)
             hashes = {
                 key: sha256(transport.checked_bytes(folder, key)).hexdigest() for key in summary["files"]

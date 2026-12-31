@@ -16,15 +16,15 @@ const annotations = { readOnlyHint: true, idempotentHint: true, openWorldHint: f
 const tools = [
   {
     name: "qcam_review",
-    title: "Read shared QCAM review",
-    description: "Read the current Design, CAM or Virtual Mill summary explicitly shared in QCAM.",
+    title: "Read shared Create Mill review",
+    description: "Read the current Design, CAM or Virtual Mill summary explicitly shared in Create Mill.",
     annotations,
     inputSchema: reviewArgs,
   },
   {
     name: "qcam_compare",
-    title: "Compare QCAM summaries",
-    description: "Compare two supplied qcam.review/1 summaries of the same kind without contacting QCAM.",
+    title: "Compare Create Mill summaries",
+    description: "Compare two supplied qcam.review/1 summaries of the same kind without contacting Create Mill.",
     annotations,
     inputSchema: compareArgs,
   },
@@ -129,13 +129,13 @@ function describe(after, before) {
   const counts = (labels, current = after, prior = before) => Object.entries(labels)
     .map(([key, label]) => `${label} ${pair(current[key], prior?.[key])}`).join(", ");
   const heading = before ? "Before → after. " : "";
-  const identity = before ? " Confirm source identity in QCAM before attributing changes to a revision." : "";
+  const identity = before ? " Confirm source identity in Create Mill before attributing changes to a revision." : "";
 
   if (after.kind === "design") {
     return heading + `Design recognition. ${counts({
       faces: "Faces", features: "features", through_holes: "through holes", blind_holes: "blind holes",
       slots: "slots", other_features: "other features",
-    })}. In QCAM Design, use Review brief to inspect the recognized groups and browse individual faces. ` +
+    })}. In Create Mill Design, use Review brief to inspect the recognized groups and browse individual faces. ` +
       "This summary covers recognition on one primary STEP. Dimensions, material and machining remain unassessed." + identity;
   }
   if (after.kind === "cam") {
@@ -144,7 +144,7 @@ function describe(after, before) {
       features: "Features", full: "full", partial: "partial", unresolved: "unresolved",
       unsupported: "unsupported", unclassified_faces: "unclassified faces",
     })}. First non-full result ${pair(firstIssue(after), before && firstIssue(before))}. ` +
-      "In QCAM, open CAM, filter by coverage and use Show feature to inspect an opening. This summary covers nominal openings. " +
+      "In Create Mill, open CAM, filter by coverage and use Show feature to inspect an opening. This summary covers nominal openings. " +
       "Other faces and physical clearance remain unassessed." + identity;
   }
 
@@ -160,7 +160,7 @@ function describe(after, before) {
       `blocker ${pair(blocker(current), prior && blocker(prior))}.`;
   };
   return heading + `Virtual Mill. ${millSide("original", "Original")} ${millSide("working", "Working")} ` +
-    "In QCAM, open Mill and choose Path review to inspect the original and working paths and any blocker. " +
+    "In Create Mill, open Mill and choose Path review to inspect the original and working paths and any blocker. " +
     "This summary covers virtual path interpretation. Setup, stock, controller behavior and actual motion remain unassessed." + identity;
 }
 
@@ -177,7 +177,7 @@ async function call(name, args) {
     try {
       summary = await readSnapshot();
     } catch {
-      return result("No verified QCAM review is available. In QCAM, open a supported view and choose " +
+      return result("No verified Create Mill review is available. In Create Mill, open a supported view and choose " +
         "Code → Share review → Share for 10 minutes, then retry.");
     }
     return result(describe(summary), { summary });
@@ -190,7 +190,7 @@ async function call(name, args) {
     const { before, after } = args;
     return result(describe(after, before), { before, after });
   }
-  throw new TypeError("Unknown QCAM tool.");
+  throw new TypeError("Unknown Create Mill tool.");
 }
 
 module.exports = { tools, call };

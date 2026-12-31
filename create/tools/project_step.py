@@ -367,9 +367,9 @@ def _sanitize_header(path):
         "STEP output does not declare millimetres.",
     )
     header = (
-        "ISO-10303-21;\nHEADER;\nFILE_DESCRIPTION(('QCAM concept assembly'),'2;1');\n"
-        f"FILE_NAME('{path.name}','2000-01-01T00:00:00',('QCAM contributors'),(''),"
-        "'Open CASCADE 7.7.2','QCAM Create','');\n"
+        "ISO-10303-21;\nHEADER;\nFILE_DESCRIPTION(('Create concept assembly'),'2;1');\n"
+        f"FILE_NAME('{path.name}','2000-01-01T00:00:00',('Create contributors'),(''),"
+        "'Open CASCADE 7.7.2','Create','');\n"
         "FILE_SCHEMA(('AUTOMOTIVE_DESIGN { 1 0 10303 214 1 1 1 1 }'));\nENDSEC;\nDATA;\n"
     )
 

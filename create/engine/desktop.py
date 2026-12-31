@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Local plugin entry point. Uses QCAM's optional, private OCP environment on macOS."""
+"""Local plugin entry point. Uses Create's optional, private OCP environment on macOS."""
 
 import os
 from pathlib import Path

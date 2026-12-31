@@ -1,4 +1,4 @@
-/* QCAM Create interactive model viewport. The mesh and both renderers stay in the page. */
+/* Create interactive model viewport. The mesh and both renderers stay in the page. */
 function createViewport(canvas, onChange, onFrame) {
   "use strict";
   const doc = canvas.ownerDocument;

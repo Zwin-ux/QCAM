@@ -1,4 +1,4 @@
-"""JSON Schemas for successful QCAM MCP structuredContent."""
+"""JSON Schemas for successful Create MCP structuredContent."""
 
 _ID = r"^(?:P(?:0[1-9]|[1-3][0-9]|40)|[AF](?:0[1-9]|[12][0-9]|30))$"
 _STAGES = ("Discovery", "Interface", "Trade study", "Prototype", "Verification", "Change", "Handoff")

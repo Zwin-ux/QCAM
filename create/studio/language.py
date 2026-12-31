@@ -403,7 +403,7 @@ def part_file(raw):
     spec = schema.parse(raw)
     fields = json.loads(raw)
     if fields.get("units") != "mm" or fields.keys() != spec.keys() | {"units"}:
-        raise schema.Invalid("Choose a complete QCAM part in millimetres.")
+        raise schema.Invalid("Choose a complete Create part in millimetres.")
     return dict(spec, units="mm")
 
 
@@ -420,7 +420,9 @@ def parse(text, prior=None):
 
     phrase = " ".join(phrase.split())
     identifier = _IDENTIFIER.fullmatch(phrase.removesuffix("."))
-    if identifier or phrase.casefold().startswith("use qcam create."):
+    if phrase.startswith(library.BETA_PREFIX):
+        phrase = library.PROMPT_PREFIX + phrase.removeprefix(library.BETA_PREFIX)
+    if identifier or library.is_catalog_prompt(phrase):
         for record in library.examples():
             if (identifier and record["id"] == identifier[1].upper()) or record["build"] == phrase:
                 return _finish(record["spec"])

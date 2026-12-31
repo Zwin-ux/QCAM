@@ -79,7 +79,7 @@ class CreateCLITests(unittest.TestCase):
 
     def test_chat_portable_writes_one_private_project_under_working_directory(self):
         payload, folder = self._success(self._invoke("--chat", "--portable"))
-        self.assertEqual(folder.parent.resolve(), (self.cwd / "QCAM Models").resolve())
+        self.assertEqual(folder.parent.resolve(), (self.cwd / "Create Models").resolve())
         self.assertEqual(list(folder.parent.iterdir()), [folder])
         self.assertEqual(list(self.home.iterdir()), [])
         self.assertEqual(payload["size_mm"], "30 × 18 × 22 mm")
@@ -92,6 +92,26 @@ class CreateCLITests(unittest.TestCase):
         with zipfile.ZipFile(folder / "part.zip") as bundle:
             self.assertEqual(set(bundle.namelist()), set(payload["files"]) - {"part.zip"})
             self.assertEqual(bundle.read("report.json"), (folder / "report.json").read_bytes())
+
+    def test_chat_exports_are_checked_and_separate(self):
+        payload, folder = self._success(self._invoke("--chat", "--portable", "--export", "all"))
+        exports = Path(payload["exports"]["folder"])
+        self.assertEqual(exports.parent, folder.parent)
+        self.assertNotEqual(exports, folder)
+        self.assertEqual(set(payload["exports"]["files"]), {item.name for item in exports.iterdir()})
+        with zipfile.ZipFile(exports / "exports.zip") as archive:
+            self.assertEqual(len(archive.namelist()), 12)  # 11 portable formats plus the guide
+            self.assertNotIn("model.step", archive.namelist())
+            self.assertEqual(archive.read("model.qpart"), (folder / "parameters.json").read_bytes())
+            self.assertEqual(archive.read("model.glb")[:4], b"glTF")
+            for key in ("model.html", "model.stl", "model.scad"):
+                self.assertNotIn(b"QCAM Create", archive.read(key))
+                self.assertEqual(archive.read(key), (folder / key).read_bytes())
+
+    def test_invalid_or_unavailable_export_leaves_no_model(self):
+        for target in ("step", "solidworks", "../model", "file:///tmp/part", ""):
+            self._error(self._invoke("--chat", "--portable", "--export", target), 2)
+            self.assertEqual(list(self.cwd.iterdir()), [])
 
     def test_explicit_step_reports_availability_and_uses_only_temporary_home(self):
         output = self._invoke("--step")
@@ -132,7 +152,7 @@ class CreateCLITests(unittest.TestCase):
         target.mkdir()
         marker = target / "untouched.txt"
         marker.write_bytes(b"original bytes")
-        link = self.cwd / "QCAM Models"
+        link = self.cwd / "Create Models"
         link.symlink_to(target, target_is_directory=True)
         self._error(self._invoke("--chat", "--portable"), 1)
         self.assertTrue(link.is_symlink())

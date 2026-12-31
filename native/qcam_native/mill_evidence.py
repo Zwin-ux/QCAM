@@ -21,7 +21,7 @@ class ProfileScope(WorkspaceDialog):
         self.close_button = action("Close", self.accept, "line")
         top.addWidget(self.close_button)
         col.addLayout(top)
-        col.addWidget(label("QCAM profile scope   ·   Offline interpretation only", "muted"))
+        col.addWidget(label("Create Mill profile scope   ·   Offline interpretation only", "muted"))
         col.addWidget(rule())
         self.scroll = W.QScrollArea()
         self.scroll.setWidgetResizable(True)

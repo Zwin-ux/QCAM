@@ -357,7 +357,7 @@ def reader_unavailable(window, views):
         bundled = Path(module.__file__).parts[-5:] == ("Contents", "Resources", "App", "qcam_native", "home.py")
         assert ("launch.py --check" in text) == ("QCAM_READER_PYTHON" in text) == (not bundled)
         assert ("configured for this app" in text) == bundled
-        assert "reopen QCAM" in text and window.home.details.wordWrap()
+        assert "reopen Create Mill" in text and window.home.details.wordWrap()
         assert window.home.details.textInteractionFlags() & Qt.TextSelectableByKeyboard
         capture(window, views, "reader-unavailable")
         assert "reader" in window.home.reason.text().casefold()

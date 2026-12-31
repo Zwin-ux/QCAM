@@ -157,7 +157,7 @@ class SessionActions:
             if data and self.safe_to_replace():
                 self.load_session(data)
         except (ValueError, OSError):
-            self.warn("Couldn’t open that QCAM conversation.")
+            self.warn("Couldn’t open that Create conversation.")
 
     def recorded_session(self):
         if self.opening or self._pending is not None or not self.demo:

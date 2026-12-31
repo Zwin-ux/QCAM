@@ -114,7 +114,7 @@ def brand(host, tone):
     bar = host.crumb.parentWidget()
     assert bar.isVisible()
     labels = bar.findChildren(W.QLabel)
-    words = [label for label in labels if label.text() == "QCAM"]
+    words = [label for label in labels if label.text() == "Create"]
     assert len(words) == 1
     visible(words[0])
     marks = [label for label in labels if label.pixmap() and not label.pixmap().isNull()]

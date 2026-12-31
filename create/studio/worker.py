@@ -90,7 +90,7 @@ def result(provider, text, current):
         if folder is None:
             if expected or not reply:
                 raise transport.Unavailable(
-                    "I couldn't verify a new model from this reply. Check the plugin or use QCAM."
+                    "I couldn't verify a new model from this reply. Check the plugin or choose LOCAL."
                 )
             return {"reply": reply, "advisory": True}
         spec, report, hashes = transport.verify_snapshot(folder, expected)

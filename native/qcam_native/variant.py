@@ -240,7 +240,7 @@ class VariantDialog(W.QDialog):
 
     def choose_revision(self):
         name, _ = W.QFileDialog.getOpenFileName(self, "Open a saved bore revision", "",
-                                                "QCAM bore revision (*.qrev)")
+                                                "Create Mill bore revision (*.qrev)")
         if name:
             self.restore_revision(Path(name))
 
@@ -268,7 +268,7 @@ class VariantDialog(W.QDialog):
 
     def choose_record(self):
         name, _ = W.QFileDialog.getSaveFileName(
-            self, "Save a separate revision", "Bore revision.qrev", "QCAM bore revision (*.qrev)",
+            self, "Save a separate revision", "Bore revision.qrev", "Create Mill bore revision (*.qrev)",
             options=W.QFileDialog.DontConfirmOverwrite)
         if name:
             path = Path(name)
@@ -293,7 +293,7 @@ class VariantDialog(W.QDialog):
     def choose_project(self):
         name, _ = W.QFileDialog.getSaveFileName(
             self, "Save project including the original STEP", "Plate project.qplate",
-            "QCAM plate with original STEP (*.qplate)", options=W.QFileDialog.DontConfirmOverwrite)
+            "Create Mill plate with original STEP (*.qplate)", options=W.QFileDialog.DontConfirmOverwrite)
         if name:
             path = Path(name)
             self.publish_project(path if path.suffix else path.with_suffix(".qplate"))

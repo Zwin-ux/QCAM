@@ -1,16 +1,16 @@
 {
   "name": "qcam-local",
   "owner": {
-    "name": "QCAM contributors"
+    "name": "Create contributors"
   },
   "metadata": {
-    "description": "Local, read-only QCAM reviews for CAD, CAM and the virtual mill."
+    "description": "Local, read-only Create Mill reviews for CAD, CAM and the virtual mill."
   },
   "plugins": [
     {
       "name": "qcam",
       "source": "./plugins/qcam",
-      "description": "Review QCAM feature counts, explain coverage gaps and compare virtual program results."
+      "description": "Review Create Mill feature counts, explain coverage gaps and compare virtual program results."
     }
   ]
 }

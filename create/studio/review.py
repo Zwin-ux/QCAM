@@ -687,7 +687,7 @@ class ReviewPane(W.QScrollArea):
         title, suffix, limit = {
             "csv": ("Check diameter sheet", ".csv", inspection.MAX_BYTES),
             "return": ("Read filled inspection ZIP", ".zip", returned.MAX_BYTES),
-            "report": ("Open QCAM diameter results", ".json", inspection_results.MAX_BYTES),
+            "report": ("Open Create diameter results", ".json", inspection_results.MAX_BYTES),
         }[kind]
         try:
             raw = documents.pick_document(self.owner, title, suffix, limit)
@@ -733,7 +733,7 @@ class ReviewPane(W.QScrollArea):
             self.files()
             raw = inspection_results.build(current["sheet"], part["spec"], *key)
             if documents.new_document(
-                self.owner, "Save QCAM diameter results", f"diameter-results-r{self.n:02d}.json", raw
+                self.owner, "Save Create diameter results", f"diameter-results-r{self.n:02d}.json", raw
             ):
                 self.owner.notify_status(f"Saved diameter results for revision {self.n:02d}.")
         except (ValueError, OSError, transport.Unavailable) as exc:

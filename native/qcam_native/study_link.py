@@ -208,7 +208,7 @@ class StudyLink:
             "For 10 minutes any process using your Mac account can read this study’s feature "
             "and tool results, navigate playback and propose a hole diameter or slot length for your review. "
             "A terminal assistant may send results to its provider. Use public files only.\n\n"
-            "QCAM shares no model files or paths. The link cannot save or apply changes. "
+            "Create Mill shares no model files or paths. The link cannot save or apply changes. "
             "Select Stop link or leave this study to end access.",
             W.QMessageBox.Yes | W.QMessageBox.Cancel, W.QMessageBox.Cancel)
         if (answer != W.QMessageBox.Yes or not self._visible() or self.sim.study is not study

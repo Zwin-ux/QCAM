@@ -57,16 +57,16 @@ fail() {{
 }}
 
 if (( UID == 0 || UID != EUID )) || [[ $HOME != /* || $HOME == / || $HOME == *:* ]]; then
-    fail 'QCAM could not verify the local account.'
+    fail 'Create Mill could not verify the local account.'
 fi
-/usr/bin/id -un >/dev/null 2>&1 || fail 'QCAM could not verify the local account.'
+/usr/bin/id -un >/dev/null 2>&1 || fail 'Create Mill could not verify the local account.'
 
-zmodload -F zsh/stat b:zstat || fail 'QCAM could not inspect the assistant workspace.'
+zmodload -F zsh/stat b:zstat || fail 'Create Mill could not inspect the assistant workspace.'
 typeset -A home_info workspace_info current_info
 zstat -L -H home_info -- "$HOME" 2>/dev/null ||
-    fail 'QCAM could not verify the home directory.'
+    fail 'Create Mill could not verify the home directory.'
 if (( home_info[uid] != UID || (home_info[mode] & 8#170022) != 8#040000 )); then
-    fail 'QCAM could not verify the home directory.'
+    fail 'Create Mill could not verify the home directory.'
 fi
 
 export PATH="$HOME/.local/bin:{search_path}"
@@ -85,15 +85,15 @@ if [[ ! -e "$workspace" && ! -L "$workspace" ]]; then
     /bin/mkdir -m 700 "$workspace" 2>/dev/null
 fi
 zstat -L -H workspace_info -- "$workspace" 2>/dev/null ||
-    fail 'QCAM could not inspect the assistant workspace.'
+    fail 'Create Mill could not inspect the assistant workspace.'
 if (( workspace_info[uid] != UID || workspace_info[mode] != 8#040700 )); then
-    fail 'QCAM requires a private assistant workspace owned by the local account.'
+    fail 'Create Mill requires a private assistant workspace owned by the local account.'
 fi
 
-cd -P -- "$workspace" 2>/dev/null || fail 'QCAM could not enter the assistant workspace.'
-[[ "$PWD" == "$workspace" ]] || fail 'QCAM could not verify the assistant workspace.'
+cd -P -- "$workspace" 2>/dev/null || fail 'Create Mill could not enter the assistant workspace.'
+[[ "$PWD" == "$workspace" ]] || fail 'Create Mill could not verify the assistant workspace.'
 zstat -L -H current_info -- . 2>/dev/null ||
-    fail 'QCAM could not verify the assistant workspace.'
+    fail 'Create Mill could not verify the assistant workspace.'
 if (( current_info[device] != workspace_info[device] ||
       current_info[inode] != workspace_info[inode] ||
       current_info[mode] != workspace_info[mode] ||
@@ -101,8 +101,8 @@ if (( current_info[device] != workspace_info[device] ||
     fail 'The assistant workspace changed.'
 fi
 
-listing=$(/bin/ls -led . 2>/dev/null) || fail 'QCAM could not verify workspace permissions.'
-[[ "$listing" != *$'\n'* ]] || fail 'QCAM requires an assistant workspace without an ACL.'
+listing=$(/bin/ls -led . 2>/dev/null) || fail 'Create Mill could not verify workspace permissions.'
+[[ "$listing" != *$'\n'* ]] || fail 'Create Mill requires an assistant workspace without an ACL.'
 {invocation}
 """.encode("ascii")
 

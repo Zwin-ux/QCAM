@@ -1,4 +1,4 @@
-"""QCAM Create. Single-process, bounded, stateless MCP with inline 3D parts."""
+"""Create. Single-process, bounded, stateless MCP with inline 3D parts."""
 
 from http import HTTPStatus
 import json
@@ -147,7 +147,7 @@ def run():
         expose_tracebacks=False,
         clear_untrusted_proxy_headers=True,
         log_socket_errors=False,
-        ident="QCAM",
+        ident="Create",
     )
 
 

@@ -31,6 +31,14 @@ def tags(spec):
     return ["all", spec["kind"]] + (["slotted"] if spec.get("slot_width") else [])
 
 
+PROMPT_PREFIX = "In Create, build "
+BETA_PREFIX = "Use QCAM Create. Create "
+
+
+def is_catalog_prompt(text):
+    return text.startswith((PROMPT_PREFIX, BETA_PREFIX))
+
+
 def model_prompt(model):
     """A copyable build request with all dimensions needed to repeat the example."""
     s = schema.validate(model)
@@ -73,7 +81,9 @@ def model_prompt(model):
                 " X end and midway across the exposed flat of that leg."
             )
     return (
-        "Use QCAM Create. " + text + " Omit any unlisted features. Show a preview, check the dimensions"
+        PROMPT_PREFIX
+        + text.removeprefix("Create ")
+        + " Omit any unlisted features. Show a preview, check the dimensions"
         " and provide the model files. Say whether STEP was reopened."
     )
 

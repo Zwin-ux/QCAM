@@ -168,6 +168,7 @@ class Parts:
                 if "example" in result:
                     example = result["example"]
                     build = example["build"].removesuffix(" Say whether STEP was reopened.")
+                    build = build.replace("Use QCAM Create. Create ", "In Create, build ", 1)
                     # The shared catalog is also used by the desktop generator. Do not change its cache.
                     result = {"example": dict(example, build=build)}
                 return answer(

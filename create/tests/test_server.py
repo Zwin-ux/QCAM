@@ -94,6 +94,7 @@ class ServerTests(unittest.TestCase):
         for result in (discovered, listed, lookup, search):
             self.assertEqual(result["resultType"], "complete")
             self.assertEqual(result["_meta"][server.PROTOCOL + "serverInfo"]["name"], "qcam-create")
+            self.assertEqual(result["_meta"][server.PROTOCOL + "serverInfo"]["title"], "Create")
         self.assertIn(server.CURRENT, discovered["supportedVersions"])
         self.assertIn("tools", discovered["capabilities"])
         self.assertEqual(listed["cacheScope"], "private")

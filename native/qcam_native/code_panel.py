@@ -14,26 +14,26 @@ CLIENTS = {
     "claude": ("Claude Code", "https://code.claude.com/docs/en/quickstart"),
 }
 INSTALL_COMMANDS = {
-    "Claude Code": ("claude plugin marketplace add ./QCAM-Marketplace",
+    "Claude Code": ("claude plugin marketplace add ./Create-Mill-Marketplace",
                     "claude plugin install qcam@qcam-local"),
-    "Codex": ("codex plugin marketplace add ./QCAM-Marketplace",
+    "Codex": ("codex plugin marketplace add ./Create-Mill-Marketplace",
               "codex plugin add qcam@qcam-local"),
 }
-MARKET_HELP = ("Copy QCAM-Marketplace to a permanent folder. Open Terminal in that folder "
+MARKET_HELP = ("Copy Create-Mill-Marketplace to a permanent folder. Open Terminal in that folder "
                "and run these commands. Requires Node.js.\n")
 PLUGINS = {
-    "Claude Desktop": ("QCAM.mcpb",
-        "Open QCAM.mcpb in Claude Desktop. Review the permissions and install the extension. "
+    "Claude Desktop": ("Create-Mill.mcpb",
+        "Open Create-Mill.mcpb in Claude Desktop. Review the permissions and install the extension. "
         "You can also choose Install Extension in the advanced extension settings."),
-    "ChatGPT Desktop": ("QCAM-Desktop.zip",
+    "ChatGPT Desktop": ("Create-Mill-Desktop.zip",
         "Where plugin uploads are enabled, choose Plugins → Add ZIP file on the web. "
-        "Select QCAM-Desktop.zip. Install QCAM and start a local chat in the desktop app. The tools need Node.js."),
-    "Claude Code": ("QCAM-Marketplace",
+        "Select Create-Mill-Desktop.zip. Install Create Mill and start a local chat in the desktop app. The tools need Node.js."),
+    "Claude Code": ("Create-Mill-Marketplace",
         MARKET_HELP + "After installing qcam@qcam-local, start a new Claude Code session."),
-    "Codex": ("QCAM-Marketplace",
-        MARKET_HELP + "Start a new Codex session. Use /plugins to manage QCAM."),
-    "Browser chat": ("QCAM-Chat.zip",
-        "In ChatGPT, use Plugins → Add ZIP file to import QCAM-Chat.zip where available. "
+    "Codex": ("Create-Mill-Marketplace",
+        MARKET_HELP + "Start a new Codex session. Use /plugins to manage Create Mill."),
+    "Browser chat": ("Create-Mill-Chat.zip",
+        "In ChatGPT, use Plugins → Add ZIP file to import Create-Mill-Chat.zip where available. "
         "You can also paste a copied summary directly into a chat. Web chats cannot read this Mac."),
 }
 
@@ -56,7 +56,7 @@ def attach(owner, bar, *, mill=False):
                                 "Stop sharing the current summary with local apps")
     line.addWidget(owner.stop_sharing)
     owner.sharing_band.hide()
-    owner.code_button = action("Code", lambda: show(owner), tip="Code · Terminal and QCAM plugins")
+    owner.code_button = action("Code", lambda: show(owner), tip="Code · Terminal and Create Mill plugins")
     bar.addWidget(decorate(owner.code_button,"terminal","#ebf0f7" if mill else "#222a35",18))
 
 
@@ -370,7 +370,7 @@ class CodeDialog(WorkspaceDialog):
             caption = f"Show {target} {number:,}"
             self.locate.setText(caption)
             self.locate.setAccessibleName(caption)
-            self.locate.setToolTip("Inspect this result in QCAM without copying data or starting a new share")
+            self.locate.setToolTip("Inspect this result in Create Mill without copying data or starting a new share")
             self.locate.show()
         self.raw.setPlainText(json.dumps(self.summary,indent=2,allow_nan=False))
         if not review_access.supported():
@@ -388,7 +388,7 @@ class CodeDialog(WorkspaceDialog):
                            "An assistant may send them to its provider. Stopping cannot recall copies. "
                            "No files, paths, dimensions or code are included.")
         self.notice.setText("Shared locally. Stop sharing counts here or below the header." if active
-                            else "Copy for chat, or share with an installed QCAM plugin.")
+                            else "Copy for chat, or share with an installed Create Mill plugin.")
 
     def _destination(self):
         if self.summary and self.summary["kind"] == "cam" and self.summary["first_issue"]:
@@ -432,7 +432,7 @@ class CodeDialog(WorkspaceDialog):
             self.accept()
         else:
             self.preview()
-            self.notice.setText("Could not share. Check the current review and other QCAM windows, or copy the summary.")
+            self.notice.setText("Could not share. Check the current review and other Create Mill windows, or copy the summary.")
 
     def _ended(self):
         if self.isVisible() and self.tabs.currentIndex()==1:
@@ -447,9 +447,9 @@ class CodeDialog(WorkspaceDialog):
 
     def _plugins(self, col):
         col.setSpacing(11)
-        col.addWidget(label("Add QCAM to your assistant","big"))
+        col.addWidget(label("Add Create Mill to your assistant","big"))
         self.client = W.QComboBox()
-        self.client.setAccessibleName("Install a QCAM plugin for")
+        self.client.setAccessibleName("Install a Create Mill plugin for")
         self.client.addItems(PLUGINS.keys())
         choose = box(horizontal=True)
         choose.addWidget(self.client,1)
@@ -479,7 +479,7 @@ class CodeDialog(WorkspaceDialog):
         col.addWidget(label("Try a review","heading"))
         self.example = label("", "", True)
         col.addWidget(self.example)
-        self.prompt = "What should I check first in this QCAM review?"
+        self.prompt = "What should I check first in this Create Mill review?"
         self.try_prompt = action("Copy question", self.copy_prompt, "line")
         col.addWidget(self.try_prompt,0,Qt.AlignLeft)
         col.addStretch()
@@ -488,13 +488,13 @@ class CodeDialog(WorkspaceDialog):
 
     def copy_prompt(self):
         W.QApplication.clipboard().setText(self.prompt)
-        self.notice.setText("Question copied. Your review stays in QCAM.")
+        self.notice.setText("Question copied. Your review stays in Create Mill.")
 
     def copy_install(self, index):
         commands = INSTALL_COMMANDS.get(self.client.currentText())
         if commands and self.steps.isVisibleTo(self) and self.commands[index][1].isEnabled():
             W.QApplication.clipboard().setText(commands[index])
-            self.notice.setText(f"Command {index+1} copied. Run it from the folder containing QCAM-Marketplace.")
+            self.notice.setText(f"Command {index+1} copied. Run it from the folder containing Create-Mill-Marketplace.")
 
     def instructions_for(self):
         name = self.client.currentText()
@@ -516,4 +516,4 @@ class CodeDialog(WorkspaceDialog):
             if _external(C.QUrl.fromLocalFile(str(directory))):
                 self.notice.setText("Choose "+name+" in the plugin folder.")
                 return
-        self.notice.setText("Look for "+name+" in the QCAM plugin download. See Plugins in the README.")
+        self.notice.setText("Look for "+name+" in the Create Mill plugin download. See Plugins in the README.")

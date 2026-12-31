@@ -42,7 +42,7 @@ def size_text(box):
     return " × ".join(number(box[i + 3] - box[i]) for i in range(3)) + " mm"
 
 
-def assemble(spec, report, files):
+def assemble(spec, report, files, *, beta=False):
     kind = spec["kind"]
     title = TITLES[kind]
     if kind == "plate" and spec["slot_length"]:
@@ -87,6 +87,7 @@ def assemble(spec, report, files):
     script = (ROOT / "viewer.js").read_text("utf-8").replace("__DATA__", data)
     page = (ROOT / "viewer.html").read_text("utf-8")
     tokens = {
+        "PRODUCT": "QCAM Create" if beta else "Create",
         "ICON": _encode((ROOT.parent / "assets" / "icon.png").read_bytes()),
         "TITLE": title,
         "SIZES": size_text(box),

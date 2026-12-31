@@ -33,6 +33,21 @@ CREATE_PYTHON="/absolute/path/to/.venv/bin/python" "./Install Create.command" --
 
 Manual sketches and comparisons keep their own design and comparison formats. [Create Mill](../native/) uses a separate `.millproject` for stock reviews. No sign-in or cloud sync is involved.
 
+## ChatGPT and Claude
+
+From `create/`, run `python3 -IB tools/package.py ../Create-Clients` with a new destination. Choose one kit for your client.
+
+| File | Use |
+| --- | --- |
+| `Create-ChatGPT.zip` or `Create-Claude.zip` | Portable plugin for a workspace with skill import, Python execution and downloadable files |
+| `Create-Skill.zip` | Standalone skill with the same offline generator |
+| `Create-Marketplace/` | Local plugin for Claude Code or Codex, with the `create@create-local` identifier |
+| `Create-Grok.zip` | Local plugin for Grok Build |
+
+Try **Build P08 with a 66 mm slot for Blender and include the editable part**. Use the GLB in Blender or open `model.qpart` in Create with **File → Open part**. Save a project on the desktop to keep revisions. Use public examples in chat. The hosted [MCP service](../connector/) has its own limited download options. Building these kits does not install them or publish a directory listing.
+
+To run the same portable export from the command line, send a part specification on standard input to `python3 -IB engine/create.py --chat --export glb --export qpart`. The result lists the model and export folders inside `Create Models` in the working directory. Use `--export all` for every available format. STEP requires the pinned CAD engine.
+
 ## Prompt through local MCP
 
 Set a local stdio client to run your Python interpreter with `-IB` and the absolute path to `create/engine/server.py` as separate arguments. Use the desktop environment for STEP. The local server keeps its existing `qcam-create` identifier. The separate hosted service has its own tools and limits.
@@ -83,7 +98,7 @@ Try **Build F07** or **Make a flange Ø120 mm, 8 mm thick, with a Ø48 mm bore a
 - Use **File → Keep chat local** to disable the optional clients during the current app session. Selecting an external chat and sending a request shares the prompt and active dimensions through its installed command-line client. Save notes from Review separately.
 - A saved `.qcamchat` contains the completed conversation, optional private notes and references to local models. Keep the original model folders. Reopening checks each referenced model against a new build and never replays a prompt.
 - A supplier ZIP carries the selected revision, comparison, model files and an empty diameter worksheet. Checking a returned package compares its contents to the chosen revision. A match does not establish who sent it. Entered inspection limits and results need an independent source.
-- The private desktop build can optionally use a separate verified QCAM analyzer and a locally selected Fusion library. Its source archive and third-party libraries are independent of the Create distribution. This feature remains hidden without the matching analyzer.
+- The private desktop build can optionally use a separate verified Create Mill analyzer and a locally selected Fusion library. Its source archive and third-party libraries are independent of the Create distribution. This feature remains hidden without the matching analyzer.
 
 ## Reproduce the checks
 
@@ -95,7 +110,7 @@ Try **Build F07** or **Make a flange Ø120 mm, 8 mm thick, with a Ø48 mm bore a
 
 The first command uses an isolated home. STEP-only tests skip on a portable interpreter. The second needs the desktop environment and uses offscreen Qt input. The third needs the pinned STEP environment. Pass `--gallery PATH` to compare rebuilds with an existing public example gallery.
 
-`python3 -IB tools/package.py NEW_DIRECTORY` creates five local client and chat skill kits with checksums. The CLI and these kits use engine version 0.1.2. The prepared, ad-hoc signed desktop app uses desktop version 0.4.2. The kit archives contain the generator and examples. The Mac app, gallery packs, native renderers and Python runtimes are separate.
+`python3 -IB tools/package.py NEW_DIRECTORY` creates five local client and chat skill kits with checksums. The CLI and these kits use engine version 0.1.3. The kit archives contain the generator and examples. The Mac app, gallery packs, native renderers and Python runtimes are separate.
 
 ## Scope and license
 

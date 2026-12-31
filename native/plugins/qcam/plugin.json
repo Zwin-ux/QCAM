@@ -2,9 +2,9 @@
   "$schema": "https://agent-plugins.org/schemas/1.0.0/plugin.schema.json",
   "name": "qcam",
   "version": "0.1.0",
-  "description": "Review QCAM feature counts, explain coverage gaps and compare virtual program results.",
+  "description": "Review Create Mill feature counts, explain coverage gaps and compare virtual program results.",
   "author": {
-    "name": "QCAM contributors"
+    "name": "Create contributors"
   },
   "license": "MIT",
   "keywords": [
@@ -16,18 +16,18 @@
   "extensions": {
     "com.openai": {
       "interface": {
-        "displayName": "QCAM",
+        "displayName": "Create Mill",
         "shortDescription": "Review a part, CAM coverage or a virtual mill program",
-        "longDescription": "Read the counts you explicitly share in QCAM. Find the first opening without full coverage or compare the original and working paths. No source files or program text are needed.",
-        "developerName": "QCAM contributors",
+        "longDescription": "Read the counts you explicitly share in Create Mill. Find the first opening without full coverage or compare the original and working paths. No source files or program text are needed.",
+        "developerName": "Create contributors",
         "category": "Productivity",
         "capabilities": [
           "Read"
         ],
         "defaultPrompt": [
-          "What should I check first in my shared QCAM review?",
+          "What should I check first in my shared Create Mill review?",
           "Where did my virtual program stop?",
-          "Compare these two QCAM summaries."
+          "Compare these two Create Mill summaries."
         ],
         "brandColor": "#103CF2"
       }

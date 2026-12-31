@@ -1,4 +1,4 @@
-"""Tessellate normalized QCAM Create parts using the Python standard library."""
+"""Tessellate normalized Create parts using the Python standard library."""
 
 import math
 from collections import defaultdict

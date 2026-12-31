@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""QCAM Create local stdio tools. No arguments supply a path or executable."""
+"""Create local stdio tools. No arguments supply a path or executable."""
 
 from base64 import b64encode
 import json
@@ -8,7 +8,6 @@ from pathlib import Path
 import re
 import shutil
 import sys
-import tempfile
 
 if __name__ == "__main__":
     sys.path.insert(0, str(Path(__file__).resolve().parent))
@@ -24,7 +23,7 @@ LIMIT = 65536
 CURRENT = "2026-07-28"
 PRIOR = ["2025-11-25", "2025-06-18", "2025-03-26", "2024-11-05"]
 PROTOCOL = "io.modelcontextprotocol/"
-INFO = {"name": "qcam-create", "version": project.VERSION}
+INFO = {"name": "qcam-create", "title": "Create", "version": project.VERSION}
 CAPABILITIES = {"tools": {}, "prompts": {}}
 PROMPT = {
     "name": "create_part",
@@ -80,7 +79,7 @@ def listing():
         "name": "qcam_prd",
         "title": "Find an engineering brief",
         "description": (
-            "Find a QCAM product requirements example in the offline catalog by terms or ID. "
+            "Find a product requirements example in the offline catalog by terms or ID. "
             "P01–40 plates, F01–30 flanges, A01–30 brackets. An ID returns its prompt, "
             "proposed decision, alternative, acceptance check, and exact build parameters. "
             "Use query 'all' to browse, then page with next_page. No file changes."
@@ -132,29 +131,9 @@ def _text(value):
     return value.strip()
 
 
-def _formats(values):
-    if type(values) is not list or not 1 <= len(values) <= 16:
-        raise schema.Invalid("Choose one or more export formats.")
-    selected = []
-    for item in values:
-        name = _text(item).casefold()
-        if name == "all":
-            selected.extend(f for f in delivery.FORMATS if f != "step" or project.has_step())
-            continue
-        name = delivery.ALIASES.get(name, name)
-        if name not in delivery.FORMATS:
-            raise schema.Invalid("Choose Blender, SolidWorks, all, or " + ", ".join(delivery.FORMATS) + ".")
-        if name == "step" and not project.has_step():
-            raise schema.Invalid(
-                "For STEP use the pinned cadquery-ocp 7.7.2 environment. Other formats work offline."
-            )
-        selected.append(name)
-    return list(dict.fromkeys(selected))
-
-
 def _part(name, args):
     fields = args.copy()
-    formats = _formats(fields.pop("exports")) if "exports" in fields else []
+    formats = delivery.select(fields.pop("exports")) if "exports" in fields else []
     if name == "qcam_create":
         return fields, formats
     if set(fields) - {"prompt", "edit"}:
@@ -163,10 +142,10 @@ def _part(name, args):
     pieces = re.split(r"\s+for\s+", phrase, flags=re.I)
     if len(pieces) == 2:
         try:
-            extra = _formats(re.split(r"\s*(?:,|\band\b|\+)\s*", pieces[1].rstrip("."), flags=re.I))
+            extra = delivery.select(re.split(r"\s*(?:,|\band\b|\+)\s*", pieces[1].rstrip("."), flags=re.I))
         except schema.Invalid:
             # A catalog instruction can contain 'for' in the description.
-            if not phrase.casefold().startswith("use qcam create."):
+            if not library.is_catalog_prompt(phrase):
                 raise
         else:
             formats = list(dict.fromkeys(formats + extra))
@@ -175,24 +154,6 @@ def _part(name, args):
     if "edit" in fields:
         spec = language.parse(_text(fields["edit"]), spec)
     return spec, formats or ["glb", "qpart"]
-
-
-def _deliver(path, formats):
-    # Extra files live beside the original folder. Its strict inventory stays valid.
-    data = delivery.exports(formats, lambda key: (path / key).read_bytes())
-    folder = Path(tempfile.mkdtemp(prefix="exports-", dir=path.parent))
-    try:
-        for filename, blob in data.items():
-            project._write(folder / filename, blob)
-        project._write(folder / "exports.zip", delivery.bundle(data))
-        return {
-            "folder": "~/" + project.FOLDER + "/" + folder.name,
-            "files": [*data, "exports.zip"],
-            "mesh_units": "GLB and glTF metres, other meshes mm",
-        }
-    except BaseException:
-        shutil.rmtree(folder, ignore_errors=True)
-        raise
 
 
 def _error(ident, code, extra=None):
@@ -225,7 +186,7 @@ def invoke(name, args):
             result = project.summary(path, report, desktop=True)
             if formats:
                 try:
-                    result["exports"] = _deliver(path, formats)
+                    result["exports"] = delivery.write(path, formats, desktop=True)
                 except Exception:
                     shutil.rmtree(path, ignore_errors=True)
                     raise
@@ -246,7 +207,7 @@ def invoke(name, args):
         return _failure(str(exc))
     except Exception:
         return _failure(
-            "QCAM could not finish the request. Check the package, geometry environment and output folder."
+            "Create could not finish the request. Check the package, geometry environment and output folder."
         )
 
 
@@ -340,7 +301,7 @@ class Connection:
             try:
                 query = {"prompt": _text(args.get("part"))}
                 if "target" in args:
-                    query["exports"] = _formats([args["target"]])
+                    query["exports"] = delivery.select([args["target"]])
                 _part("qcam_prompt", query)
             except (ValueError, TypeError, OverflowError, RecursionError):
                 return _error(ident, -32602)
