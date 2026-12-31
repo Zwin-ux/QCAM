@@ -489,7 +489,9 @@ function createViewport(canvas, onChange, onFrame) {
           }
         }
         if (!gpu) {
-          const cpuRatio=Math.min(1.5, ratio, Math.sqrt(650000/(w*h)));
+          // Avoid a second resampling step on small Retina previews. It can
+          // shift otherwise identical comparison edges by a screen pixel.
+          const cpuRatio=Math.min(ratio, Math.sqrt(650000/(w*h)));
           const cpuWidth=Math.max(1, Math.round(w*cpuRatio));
           const cpuHeight=Math.max(1, Math.round(h*cpuRatio));
           renderWidth = cpuWidth;

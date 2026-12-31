@@ -198,14 +198,14 @@ async function main() {
     "--disable-component-update", "--enable-unsafe-swiftshader", "--no-first-run",
   ]});
   try {
-    for (const mode of ["webgl","canvas"]) {
-      const page=await browser.newPage({viewport:{width:660,height:620}});
+    for (const [mode,deviceScaleFactor] of [["webgl",1],["canvas",1],["canvas",2]]) {
+      const page=await browser.newPage({viewport:{width:660,height:620},deviceScaleFactor});
       await page.route("**/*",request=>request.abort());
       await page.setContent(html(mode));
       const status=await page.locator("html").getAttribute("data-status");
       const text=await page.locator("pre").textContent();
       assert.equal(status,"passed",text);
-      console.log("PASS", text);
+      console.log("PASS", mode, deviceScaleFactor, text);
       await page.close();
     }
   } finally {
