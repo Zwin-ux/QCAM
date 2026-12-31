@@ -7,7 +7,6 @@ import runpy
 import shutil
 import subprocess
 import sys
-import sysconfig
 import tempfile
 
 HERE = Path(__file__).resolve().parent
@@ -55,10 +54,7 @@ def check_inputs():
         f"{name}=={version}" for name, version in _DESKTOP_PINS.items()
     ):
         raise ValueError("Restore the matching pinned requirements for Create and Create Mill.")
-    libdir = sysconfig.get_config_var("LIBDIR")
-    library = sysconfig.get_config_var("LDLIBRARY")
-    if not libdir or not library or not (Path(libdir) / library).is_file():
-        raise ValueError("Use CPython 3.12 with a shared library for Create Mill.")
+    runpy.run_path(str(ROOT / "native/macos/build.py"))["python_library"]()
 
 
 def install(target, *, check_only=False):

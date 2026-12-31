@@ -4,6 +4,8 @@ from contextlib import ExitStack
 import os
 from pathlib import Path
 import plistlib
+import runpy
+import sysconfig
 import stat
 import sys
 from tempfile import TemporaryDirectory
@@ -66,12 +68,13 @@ class BundleTests(unittest.TestCase):
             file.touch()
         requirements = self.home / "create/requirements-desktop.txt"
         mill_pins = launch._DESKTOP_PINS.copy()
-        mill = {"verify": lambda: None, "pins": lambda: mill_pins}
+        library = runpy.run_path(str(install_macos.ROOT / "native/macos/build.py"))["python_library"]
+        mill = {"verify": lambda: None, "pins": lambda: mill_pins, "python_library": library}
         config = {"LIBDIR": str(self.home), "LDLIBRARY": "libpython.dylib"}
         with (
             patch.object(install_macos, "ROOT", self.home),
             patch.object(install_macos.runpy, "run_path", return_value=mill),
-            patch.object(install_macos.sysconfig, "get_config_var", side_effect=config.get),
+            patch.object(sysconfig, "get_config_var", side_effect=config.get),
         ):
             with self.assertRaisesRegex(ValueError, "pinned"):
                 install_macos.check_inputs()
@@ -80,6 +83,17 @@ class BundleTests(unittest.TestCase):
                 install_macos.check_inputs()
             (self.home / config["LDLIBRARY"]).touch()
             install_macos.check_inputs()
+            config.update(LDLIBRARY="Python.framework/Versions/3.12/Python", PYTHONFRAMEWORK="Python")
+            with patch.object(sys, "base_prefix", str(self.home)):
+                with self.assertRaisesRegex(ValueError, "shared library"):
+                    install_macos.check_inputs()
+                (self.home / "Python").touch()
+                self.assertEqual(library(), self.home / "Python")
+                install_macos.check_inputs()
+                config.update(LDLIBRARY="libpython.a", PYTHONFRAMEWORK="")
+                (self.home / "libpython.a").touch()
+                with self.assertRaisesRegex(ValueError, "shared library"):
+                    install_macos.check_inputs()
             mill_pins["shiboken6"] = "0.0"
             with self.assertRaisesRegex(ValueError, "pinned"):
                 install_macos.check_inputs()

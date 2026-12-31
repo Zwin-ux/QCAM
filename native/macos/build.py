@@ -49,6 +49,23 @@ def make_icon(target):
     app.quit()
 
 
+def python_library():
+    """Locate the active interpreter's shared image for the embedded Mill launcher."""
+    framework = sysconfig.get_config_var("PYTHONFRAMEWORK")
+    if framework and Path(framework).name == framework:
+        # Framework builds can report a link-time path relative to the build tree.
+        image = Path(sys.base_prefix) / framework
+        if image.is_file():
+            return image
+    directory = sysconfig.get_config_var("LIBDIR")
+    name = sysconfig.get_config_var("LDLIBRARY")
+    if directory and name and name.endswith(".dylib"):
+        image = Path(directory) / name
+        if image.is_absolute() and image.is_file():
+            return image
+    raise ValueError("Use CPython 3.12 with a shared library for Create Mill.")
+
+
 def main():
     if sys.platform != "darwin" or not sys.flags.isolated or not sys.dont_write_bytecode:
         raise SystemExit("Use macOS and the UI Python with -I -B.")
@@ -69,9 +86,10 @@ def main():
     info = bundle_identity(launch["BUILD"])
     launch["gui_check"](launch["pins"]())
     launch["probe"](args.reader_python)
-    library = Path(sysconfig.get_config_var("LIBDIR")) / sysconfig.get_config_var("LDLIBRARY")
-    if not library.is_file():
-        raise SystemExit("The GUI Python must have a shared library.")
+    try:
+        library = python_library()
+    except ValueError as exc:
+        raise SystemExit(str(exc)) from None
     paths = dict(python=sys.executable, reader=args.reader_python, library=library)
     if args.mill_library:
         paths["examples"] = args.mill_library.resolve()
