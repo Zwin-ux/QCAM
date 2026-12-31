@@ -48,6 +48,17 @@ class ClientKits(unittest.TestCase):
                 skill = dest / "skills/create"
                 self.assertIn("name: create\n", (skill / "SKILL.md").read_text())
                 entry = skill / "engine/create.py"
+                example = subprocess.run(
+                    [sys.executable, "-IB", str(entry), "--chat", "--portable", "--example", "P08"],
+                    stdin=subprocess.DEVNULL,
+                    cwd=dest,
+                    env=env,
+                    check=True,
+                    capture_output=True,
+                    timeout=45,
+                )
+                original = Path(json.loads(example.stdout)["folder"]) / "parameters.json"
+                self.assertEqual(language.part_file(original.read_bytes()), dict(spec, slot_length=62))
                 result = subprocess.run(
                     [sys.executable, "-IB", str(entry), "--chat", "--portable", "--export", "all"],
                     input=json.dumps(spec).encode(),

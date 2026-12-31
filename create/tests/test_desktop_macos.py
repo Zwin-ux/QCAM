@@ -91,6 +91,17 @@ class BundleTests(unittest.TestCase):
             with self.assertRaisesRegex(ValueError, "trusted"):
                 desktop_macos._single_runtime(self.home)
 
+    def test_missing_account_never_trusts_home_from_environment(self):
+        with (
+            patch.object(desktop_macos.pwd, "getpwuid", side_effect=KeyError(501)),
+            patch.dict(os.environ, {"HOME": str(self.home)}),
+            patch.object(desktop_macos, "_single_runtime") as bind,
+        ):
+            for single in (False, True):
+                with self.assertRaisesRegex(ValueError, "verify your account home"):
+                    desktop_macos.check_runtime(single)
+            bind.assert_not_called()
+
     def test_legacy_binding_does_not_require_the_single_runtime_dependencies(self):
         root = self.home / desktop_macos.RUNTIME
         python = root / ".venv/bin/python"

@@ -179,6 +179,7 @@ test('builds and checks all three part families with real engine geometry', asyn
     assert.equal(model.openings, openings);
     if (family === 'flange') assert.match(model.details, /6 × Ø5 holes on Ø65 PCD/);
     assert.ok(model.volume > 0 && model.png.length > 500 && model.stl.length > 84);
+    assert.equal(model.stl.subarray(0, 80).toString('ascii'), 'Create   /   units mm'.padEnd(80));
   }
   const invalid = await render({ kind: 'flange', diameter: 40, thickness: 8, bore_diameter: 41 });
   assert.match(invalid.error, /bore/);

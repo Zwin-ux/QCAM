@@ -467,6 +467,18 @@ class Window(SessionActions, W.QMainWindow):
         self.back.setEnabled(self.index > 0 and idle)
         self.next.setEnabled(self.index < len(self.revisions) - 1 and idle)
         self.export.setEnabled(has and idle and not self.stock.plan)
+        self.export.setText(f"Export · {self.index + 1:02d}" if has else "Export")
+        self.export.setAccessibleName(f"Export revision {self.index + 1:02d}" if has else "Export")
+        pair = self.mill_revisions()
+        self.mill_action.setEnabled(bool(pair))
+        self.mill_action.setText(
+            f"Export for Create Mill · {pair[0]:02d} → {pair[1]:02d}…" if pair else "Export for Create Mill…"
+        )
+        self.mill_action.setToolTip(
+            "Save two STEP files, editable parts and their dimension changes."
+            if pair
+            else "Requires a checked STEP revision and a STEP parent of the same kind."
+        )
         self.new.setEnabled(idle)
         self.fresh.setEnabled(idle)
         self.history.setText(("Rev %02d" % (self.index + 1)) if has else "History")
@@ -492,6 +504,8 @@ class Window(SessionActions, W.QMainWindow):
         self.file_menu.addAction("Save supplier review…", self.reviewer.export_zip)
         self.file_menu.addAction("Save conversation…", self.save_session)
         self.file_menu.addAction(self.save_project_action)
+        if self.mill_action.isEnabled():
+            self.file_menu.addAction(self.mill_action)
         self.file_menu.addSeparator()
         self.file_menu.addAction("All available formats · ZIP…", lambda: self.export_formats("all"))
         if "model.step" in data["sha256"]:
@@ -514,6 +528,61 @@ class Window(SessionActions, W.QMainWindow):
         ]:
             if name in data["sha256"]:
                 more.addAction(text + "…", lambda checked=False, k=name: self.save_as(k))
+
+    def mill_revisions(self):
+        n = self.index + 1
+        if not self.project_ready() or not 1 <= n <= len(self.revisions):
+            return None
+        base = self.parent_number(n)
+        if not base or not 1 <= base < n:
+            return None
+        a, b = self.revisions[base - 1], self.revisions[n - 1]
+        if a["step"] and b["step"] and a["spec"]["kind"] == b["spec"]["kind"]:
+            return base, n
+        return None
+
+    def export_mill(self):
+        pair = self.mill_revisions()
+        if pair is None:
+            return
+        base, n = pair
+        selected = {i: self.revisions[i - 1] for i in pair}
+        sources = {}
+
+        def read(i, key):
+            raw = documents.checked_file(self.output, selected[i], key)[1]
+            if key == "parameters.json" and json.loads(raw) != selected[i]["spec"]:
+                raise ValueError("The dimensions changed. Check the revision and try again.")
+            sources[i, key] = raw
+            return raw
+
+        def recheck():
+            if (
+                self.mill_revisions() != pair
+                or any(self.revisions[i - 1] is not revision for i, revision in selected.items())
+                or any(
+                    documents.checked_file(self.output, selected[i], key)[1] != data
+                    for (i, key), data in sources.items()
+                )
+            ):
+                raise ValueError("The selected pair changed. Choose the revisions again.")
+
+        try:
+            data = delivery_formats.mill_pair(base, n, read)
+            if documents.new_document(
+                self,
+                f"Create Mill · Revisions {base:02d} → {n:02d}",
+                f"create-mill-r{base:02d}-r{n:02d}.zip",
+                data,
+                before_write=recheck,
+            ):
+                self.notify_status(
+                    f"Saved revisions {base:02d} and {n:02d}. Extract the ZIP to open both STEP files in Create Mill."
+                )
+        except ValueError as exc:
+            self.warn(str(exc))
+        except (OSError, transport.Unavailable):
+            self.warn("Couldn’t verify both STEP revisions. Check the original files.")
 
     def export_formats(self, fmt):
         index = self.index
@@ -546,7 +615,9 @@ class Window(SessionActions, W.QMainWindow):
             data = delivery_formats.bundle(files) if fmt == "all" else next(iter(files.values()))
             name = title(revision["spec"]).lower().replace(" ", "-") + f"-r{index + 1:02d}"
             name += "-exports.zip" if fmt == "all" else "." + fmt
-            if documents.new_document(self, "Export part", name, data, before_write=recheck, atomic=True):
+            if documents.new_document(
+                self, f"Export revision {index + 1:02d}", name, data, before_write=recheck
+            ):
                 self.notify_status(
                     "Exported " + str(len(files)) + " formats."
                     if fmt == "all"
@@ -607,11 +678,14 @@ class Window(SessionActions, W.QMainWindow):
                     or self.index != index
                     or index >= len(self.revisions)
                     or self.revisions[index] is not revision
+                    or not self.export.isEnabled()
                     or self.verified_file(key) != (src, data)
                 ):
                     raise ValueError("The checked export changed. Choose the current revision and try again.")
 
-            if documents.new_document(self, "Save a new file", name, data, before_write=current_export):
+            if documents.new_document(
+                self, f"Export revision {index + 1:02d}", name, data, before_write=current_export
+            ):
                 self.notify_status("Exported a checked copy.")
         except ValueError as exc:
             self.warn(str(exc))
@@ -1215,6 +1289,7 @@ class Window(SessionActions, W.QMainWindow):
             self.open_part,
             self.open_project_action,
             self.save_project_action,
+            self.mill_action,
             self.restore_action,
             self.open_saved,
             self.browse_action,

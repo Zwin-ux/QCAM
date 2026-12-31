@@ -30,6 +30,9 @@ class SessionActions:
         self.save_project_action = self.new_menu.addAction(
             icon("export"), "Save project as…", self.save_project_file
         )
+        self.mill_action = self.new_menu.addAction(
+            icon("export"), "Export for Create Mill…", self.export_mill
+        )
         self.restore_action = self.new_menu.addAction("Restore as new revision", self.restore_revision)
         self.new_menu.addSeparator()
         self.open_saved = self.new_menu.addAction(icon("folder"), "Open conversation…", self.open_session)
@@ -88,7 +91,7 @@ class SessionActions:
                 lambda item: documents.checked_file(self.output, item, "part.zip")[1],
             )
             name = f"{snapshot[active - 1]['spec']['kind']}-r{active:02d}.createproject"
-            if documents.new_document(self, "Save project as", name, raw, before_write=recheck, atomic=True):
+            if documents.new_document(self, "Save project as", name, raw, before_write=recheck):
                 self.notify_status(
                     "Project saved with all revisions. Chat, notes and pin checks stay separate."
                 )
@@ -126,21 +129,33 @@ class SessionActions:
             caption=f"Restore revision {self.index + 1:02d} as a new revision",
         )
 
+    def session_bytes(self):
+        return conversation.encode(
+            self.revisions,
+            self.turns,
+            self.index + 1,
+            list(self.notes.values()),
+            pins=[self.reviewer.pins[key] for key in sorted(self.reviewer.pins)],
+        )
+
     def save_session(self):
-        if self.index < 0 or self._pending is not None or self.opening:
+        if self.index < 0 or self._pending is not None or self.opening or self._closing:
             return
         try:
-            data = conversation.encode(
-                self.revisions,
-                self.turns,
-                self.index + 1,
-                list(self.notes.values()),
-                pins=[self.reviewer.pins[key] for key in sorted(self.reviewer.pins)],
-            )
-            for item in self.revisions:
-                documents.checked_set(self.output, item)
+            data = self.session_bytes()
+
+            def recheck():
+                if self._closing or self._pending is not None or self.opening or self.session_bytes() != data:
+                    raise ValueError("The conversation changed. Save it again.")
+                for item in self.revisions:
+                    documents.checked_set(self.output, item)
+
             if documents.new_document(
-                self, "Save conversation", f"qcam-r{self.index + 1:02d}.qcamchat", data
+                self,
+                "Save conversation · Includes messages and local references",
+                f"create-r{self.index + 1:02d}.qcamchat",
+                data,
+                before_write=recheck,
             ):
                 self.unsaved_note = False
                 self.notify_status("Saved the conversation, review details and local model references.")

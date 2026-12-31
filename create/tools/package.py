@@ -23,6 +23,7 @@ SUMMARY = "Create builds checked 3D plates, flanges and brackets and includes 10
 ENGINE = (
     "schema.py",
     "create.py",
+    "library.py",
     "delivery_formats.py",
     "exact.py",
     "exchange.py",
@@ -151,7 +152,7 @@ def packages():
         "studio/__init__.py": source("studio/__init__.py"),
         "studio/language.py": source("studio/language.py"),
         SKILL + "references/parameters.md": source("kit/parameters.md"),
-        **{"engine/" + name: source("engine/" + name) for name in ("desktop.py", "server.py", "library.py")},
+        **{"engine/" + name: source("engine/" + name) for name in ("desktop.py", "server.py")},
         "README.md": source("kit/desktop-readme.md"),
     }
     marketplace_plugin = {

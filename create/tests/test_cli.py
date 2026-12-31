@@ -77,6 +77,26 @@ class CreateCLITests(unittest.TestCase):
         self.assertNotIn(os.fsencode(self.root), output.stderr)
         return error["error"]
 
+    def test_first_example_is_editable_without_stdin_or_step(self):
+        import library
+
+        payload, _ = self._success(
+            self._invoke("--example", "P08", "--chat", "--portable", "--export", "all", request=b"")
+        )
+        folder = Path(payload["exports"]["folder"])
+        self.assertEqual(
+            json.loads((folder / "model.qpart").read_bytes()),
+            dict(library.find("P08")["example"]["spec"], units="mm"),
+        )
+        self.assertEqual((folder / "model.glb").read_bytes()[:4], b"glTF")
+        self.assertTrue((folder / "model.html").is_file())
+        self.assertFalse((folder / "model.step").exists())
+
+    def test_example_does_not_guess_or_fall_back_to_stdin(self):
+        for query in ["P99", "plate", "P08 extra", ""]:
+            self._error(self._invoke("--example", query, "--chat"), 2)
+        self.assertEqual(list(self.cwd.iterdir()), [])
+
     def test_chat_portable_writes_one_private_project_under_working_directory(self):
         payload, folder = self._success(self._invoke("--chat", "--portable"))
         self.assertEqual(folder.parent.resolve(), (self.cwd / "Create Models").resolve())

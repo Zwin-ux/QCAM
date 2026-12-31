@@ -3,6 +3,8 @@
 import base64
 from io import BytesIO
 import json
+from pathlib import Path
+import tempfile
 import struct
 import unittest
 import xml.etree.ElementTree as ET
@@ -12,11 +14,30 @@ from unittest.mock import patch
 import delivery_formats as delivery
 import exchange
 import portable
+import project
 import schema
 from studio import language
 
 
 class DeliveryTests(unittest.TestCase):
+    @unittest.skipUnless(project.has_step(), "requires STEP")
+    def test_mill_pair_rejects_mismatched_inputs(self):
+        with tempfile.TemporaryDirectory() as root:
+            paths = {}
+            for number, code in enumerate(("P08", "F07"), 1):
+                paths[number], _ = project.generate(language.parse(code), Path(root), mode="step")
+
+            def read(i, key):
+                return (paths[i] / key).read_bytes()
+
+            with self.assertRaisesRegex(ValueError, "same part family"):
+                delivery.mill_pair(1, 2, read)
+            with self.assertRaisesRegex(ValueError, "earlier parent"):
+                delivery.mill_pair(2, 2, read)
+            for changed in ("model.step", "parameters.json", "report.json"):
+                with self.assertRaisesRegex(ValueError, "checked revision"):
+                    delivery.mill_pair(1, 2, lambda i, key: read(1 if key == changed else i, key))
+
     def test_mesh_transports_preserve_scale_origin_and_face_order(self):
         for name in ("P08", "A17", "F07"):
             spec = schema.validate(language.parse(name))

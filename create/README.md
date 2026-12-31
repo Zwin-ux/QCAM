@@ -8,6 +8,10 @@ The separate chat workflow turns dimensions in a conversation into a plate, a fl
 
 From the repository root, run `cd create` first. Use Python 3.9 or later.
 
+Run `python3 -IB engine/create.py --chat --example P08 --export all` for a slotted plate, or substitute `F07` for a flange or `A17` for a bracket. The command prints two paths inside `Create Models/`. Open `model.html` in the model folder to rotate the part. Find `model.qpart`, `model.glb` and `exports.zip` in the exports folder.
+
+For custom dimensions, supply JSON on standard input without `--example`.
+
 ```sh
 printf '%s\n' '{"kind":"flange","units":"mm","diameter":120,"thickness":8,"bore_diameter":48,"bolt_circle":94,"bolt_count":8,"hole_diameter":6}' | python3 -IB engine/create.py --portable
 ```
@@ -60,6 +64,12 @@ Try **Build P08 for Blender and SolidWorks** or **Make a plate 100 x 60 x 8 mm**
 
 `qcam_create` also accepts `exports` alongside its flat dimensions. Choose formats by file extension or use `blender`, `solidworks`, `fusion`, `freecad` or `openscad`. The result names a fresh export folder under `~/QCAM Models` with separate files and `exports.zip`. The original checked model folder stays unchanged. A prompt without an export choice includes GLB and an editable part.
 
+## Compare revisions in Create Mill
+
+After a local edit, choose **Export → Export for Create Mill**. The numbers show the actual parent and selected revision. Both must have checked STEP solids in the same part family. Extract the ZIP, then open each STEP in Create Mill. Read `README.txt` for the changed dimensions and signed nominal volume change. `changes.json` includes file hashes. Use **File → Open part** on either QPART to edit it again.
+
+Only the two models and their comparison are included. No conversation, machine setup or toolpaths are shared. To transfer one revision, use the STEP export.
+
 ## Export a generated part
 
 Choose **Export** from a local part revision. **All available formats** packages these files together. **More formats** offers additional individual files and the original bundle.
@@ -108,7 +118,9 @@ Try **Build F07** or **Make a flange Ø120 mm, 8 mm thick, with a Ø48 mm bore a
 .venv/bin/python -IB tools/check_gallery.py
 ```
 
-The first command uses an isolated home. STEP-only tests skip on a portable interpreter. The second needs the desktop environment and uses offscreen Qt input. The third needs the pinned STEP environment. Pass `--gallery PATH` to compare rebuilds with an existing public example gallery.
+Run `python3 -IB tools/check_handoff.py` from a full checkout to compare five examples with the offline connector, including an inch conversion. It checks file contents and editable imports. Live chat clients are a separate check.
+
+The first command in the block uses an isolated home. STEP-only tests skip on a portable interpreter. The second needs the desktop environment and uses offscreen Qt input. The third needs the pinned STEP environment. Pass `--gallery PATH` to compare rebuilds with an existing public example gallery.
 
 `python3 -IB tools/package.py NEW_DIRECTORY` creates five local client and chat skill kits with checksums. The CLI and these kits use engine version 0.1.3. The kit archives contain the generator and examples. The Mac app, gallery packs, native renderers and Python runtimes are separate.
 

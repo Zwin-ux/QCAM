@@ -96,5 +96,7 @@ if __name__ == "__main__":
     parser.add_argument("--destination", type=Path, default=Path.home() / "Applications" / "Create")
     try:
         install(parser.parse_args().destination)
-    except (OSError, subprocess.CalledProcessError, ValueError) as exc:
+    except subprocess.CalledProcessError:
+        parser.exit(1, "Create installer stopped. Check the build message above.\n")
+    except (OSError, ValueError) as exc:
         parser.exit(1, f"Create installer stopped. {exc}\n")

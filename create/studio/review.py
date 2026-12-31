@@ -605,9 +605,27 @@ class ReviewPane(W.QScrollArea):
         if not self.n or not self.isEnabled():
             return
         try:
+            n, base, selected = self.n, self.base, self.current()
             data = self.package()
-            handoff.verify(data, self.n, fingerprint(self.current()))
-            if documents.new_document(self.owner, "Save supplier review", f"review-r{self.n:02d}.zip", data):
+            handoff.verify(data, n, fingerprint(selected))
+
+            def recheck():
+                if (
+                    self.owner._closing
+                    or not self.isEnabled()
+                    or (self.n, self.base) != (n, base)
+                    or self.current() is not selected
+                    or self.package() != data
+                ):
+                    raise ValueError("The review changed. Check the selected revisions and save again.")
+
+            if documents.new_document(
+                self.owner,
+                f"Save supplier review · Rev {n:02d}",
+                f"review-r{n:02d}.zip",
+                data,
+                before_write=recheck,
+            ):
                 if self.attached_pin() is not None:
                     self.set_result(
                         self.zip_result, f"Rev {self.n:02d} ZIP saved with mounting.csv and the pin check."

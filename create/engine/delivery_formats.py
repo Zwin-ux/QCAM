@@ -1,6 +1,7 @@
 """Part exports. Keep the original, verified part.zip byte-for-byte intact."""
 
 import base64
+from hashlib import sha256
 import io
 import json
 from pathlib import Path
@@ -103,6 +104,83 @@ def _package(files):
             entry.external_attr = 0o100600 << 16
             archive.writestr(entry, data, compress_type=zipfile.ZIP_DEFLATED)
     return target.getvalue()
+
+
+def mill_pair(base, current, read):
+    """Package a checked parent and child. read supplies only verified revision bytes."""
+    if not 1 <= base < current:
+        raise ValueError("Select a revision with an earlier parent.")
+    files, models, records = {}, [], []
+    for number in (base, current):
+        step = read(number, "model.step")
+        params = read(number, "parameters.json")
+        report = json.loads(read(number, "report.json"))
+        spec = dict(schema.parse(params), units="mm")
+        nominal = schema.expected(spec)
+        hashes = {
+            name: sha256(data).hexdigest()
+            for name, data in (("model.step", step), ("parameters.json", params))
+        }
+        if (
+            json.loads(params) != spec
+            or report.get("nominal") != nominal
+            or (report.get("step") or {}).get("solids") != 1
+            or not report.get("stl", {}).get("closed_edges")
+            or any(report.get("sha256", {}).get(k) != v for k, v in hashes.items())
+        ):
+            raise ValueError("The STEP and dimensions do not match the checked revision.")
+        stem = f"rev-{number:02d}"
+        models.append(spec)
+        files[stem + ".step"] = step
+        files[stem + ".qpart"] = params
+        records.append(
+            dict(
+                revision=number,
+                step=stem + ".step",
+                part=stem + ".qpart",
+                step_sha256=hashes["model.step"],
+                part_sha256=hashes["parameters.json"],
+                volume_mm3=nominal["volume_mm3"],
+            )
+        )
+    a, b = models
+    if a["kind"] != b["kind"]:
+        raise ValueError("Choose two revisions of the same part family.")
+    changes = {
+        key: dict(before=a[key], after=b[key], unit="count" if key == "bolt_count" else "mm")
+        for key in sorted(a)
+        if a[key] != b[key]
+    }
+    delta = round(records[1]["volume_mm3"] - records[0]["volume_mm3"], 6)
+    summary = dict(
+        parent=records[0],
+        selected=records[1],
+        kind=a["kind"],
+        changes=changes,
+        nominal_volume_delta_mm3=delta,
+    )
+    files["changes.json"] = json.dumps(summary, indent=2, sort_keys=True, allow_nan=False).encode()
+    lines = [
+        f"{key.replace('_', ' ')}  {v['before']:g} -> {v['after']:g} {v['unit']}"
+        for key, v in changes.items()
+    ]
+    files["README.txt"] = "\n".join(
+        [
+            f"Create Mill    Revision {base:02d} -> {current:02d}",
+            "",
+            "Extract this ZIP. Open the STEP files in Create Mill.",
+            f"Parent    {records[0]['step']}",
+            f"Selected  {records[1]['step']}",
+            "Use Open part in Create to edit either QPART.",
+            "",
+            *(lines or ["No dimension changes."]),
+            f"Nominal volume change  {delta:+.6f} mm^3",
+            "",
+            "Geometry only. No toolpath, setup, clearance or machine verification.",
+            "",
+        ]
+    ).encode()
+    return _package(files)
 
 
 def _printing(points, faces):

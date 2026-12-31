@@ -178,7 +178,12 @@ def _single_runtime(home):
 
 
 def check_runtime(single_runtime=False):
-    home = Path(pwd.getpwuid(os.getuid()).pw_dir)
+    try:
+        home = Path(pwd.getpwuid(os.getuid()).pw_dir)
+    except KeyError:
+        raise ValueError(
+            "macOS couldn’t verify your account home. Run Install Create from your signed-in Mac account."
+        ) from None
     if single_runtime:
         return _single_runtime(home.resolve(strict=True))
     root = home / RUNTIME

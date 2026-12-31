@@ -596,6 +596,8 @@ def check_part(ui, work):
     assert ui.revisions[1]["spec"]["slot_length"] == 70 and saved.read_bytes() == frozen
     assert not ui.statusBar().currentMessage()
     capture(ui, "project-restored")
+    if expects_step:
+        check_mill_pair(ui, work, 3, 0)
     with (
         patch.object(W.QFileDialog, "getOpenFileName", return_value=(str(saved), "")),
         patch.object(W.QMessageBox, "question", return_value=W.QMessageBox.Yes),
@@ -632,6 +634,42 @@ def check_part(ui, work):
     )
 
 
+def check_mill_pair(ui, work, current, delta):
+    import zipfile
+
+    assert ui.mill_revisions() == (1, current)
+    name = f"create-mill-r01-r{current:02d}.zip"
+    target = work / name
+    with patch.object(W.QFileDialog, "getSaveFileName", return_value=(str(target), "")) as picker:
+        ui.mill_action.trigger()
+        assert Path(picker.call_args.args[2]).name == name
+    with zipfile.ZipFile(target) as source:
+        changes = json.loads(source.read("changes.json"))
+        assert changes["nominal_volume_delta_mm3"] == delta
+        assert changes["changes"] == (
+            {"slot_length": {"before": 66, "after": 70, "unit": "mm"}} if delta else {}
+        )
+        inventory = {"README.txt", "changes.json"}
+        for key, number in (("parent", 1), ("selected", current)):
+            info = changes[key]
+            assert info["revision"] == number
+            revision = ui.revisions[number - 1]
+            for field, suffix, original in (
+                ("step", "step", "model.step"),
+                ("part", "qpart", "parameters.json"),
+            ):
+                path = f"rev-{number:02d}.{suffix}"
+                assert info[field] == path
+                assert (
+                    hashlib.sha256(source.read(path)).hexdigest()
+                    == info[field + "_sha256"]
+                    == revision["sha256"][original]
+                )
+                inventory.add(path)
+            assert language.part_file(source.read(info["part"])) == revision["spec"]
+        assert sorted(source.namelist()) == sorted(inventory)
+
+
 def check_exports(ui, work):
     import zipfile
 
@@ -641,6 +679,9 @@ def check_exports(ui, work):
     assert menu.height() < ui.height() and menu.width() < ui.width()
     entries = {action.text(): action for action in ui.file_menu.actions()}
     assert ("SolidWorks / Fusion · STEP…" in entries) == expects_step
+    assert ui.export.accessibleName() == "Export revision 02"
+    assert ui.mill_action.isEnabled() == expects_step
+    assert ("Export for Create Mill · 01 → 02…" in entries) == expects_step
     glb = work / "model.glb"
     for _ in menu.actions():
         if menu.activeAction() == entries["Blender · GLB…"]:
@@ -664,14 +705,28 @@ def check_exports(ui, work):
         assert ("model.step" in files.namelist()) == expects_step
         assert files.read("model.3mf").startswith(b"PK")
 
+    if expects_step:
+        check_mill_pair(ui, work, 2, -480)
+    target = work / "stale"
+
     def stale(*_args, **_options):
         ui.show_revision(1)
-        return str(work / "stale.3mf"), ""
+        return str(target), ""
 
-    with patch.object(W.QFileDialog, "getSaveFileName", side_effect=stale):
-        entries["3D printing · 3MF…"].trigger()
-    assert not (work / "stale.3mf").exists()
-    ui.show_revision(2)
+    saves = [entries["3D printing · 3MF…"].trigger, ui.save_session, ui.reviewer.export_zip]
+    if expects_step:
+        saves.append(ui.mill_action.trigger)
+    for save in saves:
+        with patch.object(W.QFileDialog, "getSaveFileName", side_effect=stale) as picker:
+            save()
+            picker.assert_called_once()
+        assert not list(work.glob("stale*"))
+        assert ui.index == 0 and not ui.mill_action.isEnabled()
+        ui.show_revision(2)
+        with patch.object(W.QFileDialog, "getSaveFileName", return_value=("", "")) as picker:
+            save()
+            picker.assert_called_once()
+        assert ui.index == 1
     with patch.object(W.QFileDialog, "getSaveFileName", return_value=("", "")):
         entries["Create · Editable part…"].trigger()
     wait(lambda: ui.restore_action.isEnabled() == (ui.index < len(ui.revisions) - 1), 4)

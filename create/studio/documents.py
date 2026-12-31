@@ -21,8 +21,8 @@ def read_document(filename, limit):
         return data
 
 
-def new_document(parent, description, filename, data, *, before_write=None, atomic=False):
-    """Create a new file after the chooser and optional freshness validation."""
+def new_document(parent, description, filename, data, *, before_write=None):
+    """Publish only complete files. Never replace another writer's destination."""
     suffix = Path(filename).suffix.lower()
     selected, _ = W.QFileDialog.getSaveFileName(
         parent,
@@ -36,22 +36,21 @@ def new_document(parent, description, filename, data, *, before_write=None, atom
     dest = Path(selected)
     if dest.suffix.lower() != suffix:
         dest = dest.with_name(dest.name + suffix)
-    if before_write is not None:
-        before_write()
     try:
-        if atomic:
-            with tempfile.TemporaryDirectory(dir=dest.parent, prefix=".create-") as stage:
-                tmp = Path(stage) / "snapshot"
-                with tmp.open("xb") as file:
-                    file.write(data)
-                    file.flush()
-                    os.fsync(file.fileno())
-                os.link(tmp, dest)
-            return True
-        with dest.open("xb") as file:
-            file.write(data)
+        with tempfile.TemporaryDirectory(dir=dest.parent, prefix=".create-") as stage:
+            tmp = Path(stage) / "snapshot"
+            with tmp.open("xb") as file:
+                if file.write(data) != len(data):
+                    raise OSError("Incomplete document write.")
+                file.flush()
+                os.fsync(file.fileno())
+            if before_write is not None:
+                before_write()
+            os.link(tmp, dest)
     except FileExistsError:
         raise ValueError("There is already a file with that name. Choose a new name.") from None
+    except OSError as exc:
+        raise ValueError("Save failed. Check free space and choose a writable local folder.") from exc
     return True
 
 

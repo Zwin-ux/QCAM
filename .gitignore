@@ -16,6 +16,7 @@ node_modules/
 *.createproject
 *.millproject
 *.millreview
+Create Models/
 private/
 build/
 dist/

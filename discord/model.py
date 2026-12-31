@@ -98,7 +98,8 @@ def part(request, turn=None):
         request = example["spec"]
     spec = schema.validate(request)
     faces = portable.triangles(spec)
-    stl = exchange.stl(faces)
+    # Match the connector's Create label without changing the pinned engine or facets.
+    stl = b"Create   /   units mm".ljust(80) + exchange.stl(faces)[80:]
     mesh = exchange.check_stl(stl, spec)
     nominal = schema.expected(spec)
     if len(stl) > 2 * 1024**2 or not mesh["closed_edges"]:

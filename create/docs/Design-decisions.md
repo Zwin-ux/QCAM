@@ -213,3 +213,11 @@ Create is the product name. QCAM was the beta. Local MCP and the desktop share t
 Use Create on the desktop, in portable clients and in new model files. Preserve the local model directory and existing MCP tool identifiers. When opening a project, rebuild a complete current bundle first. If it differs, rebuild with the beta headers. Accept only an exact match. For conversations and installed providers, use the STL header to select the generator and verify every byte of the same snapshot. Rewriting stored archives in place would lose the original checks.
 
 Use one export list and one private writer for the CLI and local tools. Chat clients receive separate original and export folders. An editable QPART contains the checked dimensions of one part. The desktop owns the revision tree. No new permissions or provider sessions are needed.
+
+## Share a revision or a pair
+
+A model export identifies the selected revision. The Mill ZIP follows the recorded parent even after restoring an older revision. This makes a 01 → 03 branch unambiguous. A restored copy can have no changed dimensions. The signed volume difference is the change in nominal solid volume. It cannot predict how much stock a tool would remove.
+
+A save stages a complete file beside its destination, verifies that the selection and source bytes still match, and publishes it without replacing an existing file. Use a local volume that supports hard links. If a network or removable volume refuses the save, save locally first and copy the file across.
+
+Conversation files include messages and local references. A Mill comparison contains only the two checked STEP files, two editable parts, and a text and JSON summary. The action never launches another app or sends a file.

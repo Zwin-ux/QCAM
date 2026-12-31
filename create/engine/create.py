@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Generate one model from stdin in an isolated Python process."""
+"""Generate a model from stdin or an authored example in an isolated process."""
 
 from pathlib import Path
 import argparse
@@ -17,7 +17,9 @@ import schema
 
 
 def main():
-    parser = argparse.ArgumentParser(description="Read a single Create JSON part from stdin.")
+    parser = argparse.ArgumentParser(
+        description="Read a single Create JSON part from stdin or use a built-in example."
+    )
     parser.add_argument("--version", action="version", version=project.VERSION)
     parser.add_argument(
         "--chat", action="store_true", help="Use a private subfolder of the current chat output folder."
@@ -28,13 +30,24 @@ def main():
         metavar="FORMAT",
         help="Write extra files and exports.zip. Repeat for several formats or use all.",
     )
+    parser.add_argument(
+        "--example", metavar="ID", help="Build an exact catalog ID such as P08 instead of reading stdin."
+    )
     mode = parser.add_mutually_exclusive_group()
     mode.add_argument("--portable", action="store_true", help="No optional STEP environment.")
     mode.add_argument("--step", action="store_true", help="Require a checked STEP file.")
     args = parser.parse_args()
     os.umask(0o077)
     try:
-        request = schema.parse(sys.stdin.buffer.read(8193))
+        if args.example is None:
+            request = schema.parse(sys.stdin.buffer.read(8193))
+        else:
+            import library
+
+            example = library.find(args.example).get("example")
+            if not example:
+                raise schema.Invalid("Choose an exact example ID such as P08, F07 or A17.")
+            request = example["spec"]
         formats = delivery_formats.select(args.export, portable=args.portable) if args.export else []
         parent = Path.cwd() / "Create Models" if args.chat else None
         mode = "step" if args.step else "portable" if args.portable else "auto"
