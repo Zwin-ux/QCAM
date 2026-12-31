@@ -26,7 +26,15 @@ To exercise the source workspace, run each check separately from the source root
 3. Select an earlier feature to change its values or reposition its seed. The rest of the feature list rebuilds. If any instance fails, keep the last accepted solid and resolve the highlighted operation. Use Undo and Redo to travel through accepted revisions.
 4. When offered, **Show before** holds both versions at a common scale. **Show current** or Escape returns to the editable part. The signed net volume can be zero when features move. It cannot establish local clearance.
 5. **Save design** writes the editable `.qdesign` file. **Export STEP** writes the checked exchange solid. Choose new names. Open a saved design to rebuild its features. An exported STEP does not contain this edit history.
-6. Drag in the solid view to orbit, right-drag to pan, and use the wheel to zoom. Home fits the part. Finishes and edge outlines affect only the display. **Retry 3D** rechecks the active files and restarts a lost renderer with the current pose. A failed recheck leaves the design available for recovery.
+6. Drag in the solid view to orbit, right-drag to pan, and use the wheel to zoom. Home fits the part. The display finish travels with GLB and glTF. Edge outlines stay in Create. **Retry 3D** rechecks the active files and restarts a lost renderer with the current pose. A failed recheck leaves the design available for recovery.
+
+### Export a manual design
+
+Use the arrow beside **Export STEP** (**STEP** in a compact window) or find the format in Commands. Use **GLB** for Blender or **glTF** for web viewers. Both use metres with Y up and include the current finish. In Blender, import glTF 2.0 with the default scene unit scale. For SOLIDWORKS, use STEP for the solid and retain the original design for future feature edits.
+
+OBJ, PLY, STL, 3MF and DXF use millimetres and Z up. Set the scale on import for unitless files. DXF contains triangulated 3D faces. Meshes approximate curves. Create checks for paired edges before exporting STL, 3MF or a ZIP. Review the result in your slicer before printing.
+
+Choose **Design, STEP and meshes · ZIP** for the full editable feature history, STEP, GLB, OBJ, STL, 3MF, units guide and checksums. Anyone with the ZIP can read all dimensions and operations. A cancelled save, an existing filename or a change to the model during export leaves the destination untouched.
 
 An exact tangent between a bore and an outer edge can leave a zero-thickness connection. Change the dimension to leave material or deliberately cut across the edge. Two cuts on opposite faces that meet at just one point also fail the topology check. A successful rebuild does not specify an acceptable wall thickness for fabrication.
 

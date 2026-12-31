@@ -37,21 +37,26 @@ def new_document(parent, description, filename, data, *, before_write=None):
     if dest.suffix.lower() != suffix:
         dest = dest.with_name(dest.name + suffix)
     try:
-        with tempfile.TemporaryDirectory(dir=dest.parent, prefix=".create-") as stage:
-            tmp = Path(stage) / "snapshot"
-            with tmp.open("xb") as file:
-                if file.write(data) != len(data):
-                    raise OSError("Incomplete document write.")
-                file.flush()
-                os.fsync(file.fileno())
-            if before_write is not None:
-                before_write()
-            os.link(tmp, dest)
+        publish(dest, data, before_write=before_write)
     except FileExistsError:
         raise ValueError("There is already a file with that name. Choose a new name.") from None
     except OSError as exc:
         raise ValueError("Save failed. Check free space and choose a writable local folder.") from exc
     return True
+
+
+def publish(dest, data, *, before_write=None):
+    """Publish a complete new file only after a final check of the source."""
+    with tempfile.TemporaryDirectory(dir=dest.parent, prefix=".create-") as stage:
+        tmp = Path(stage) / "snapshot"
+        with tmp.open("xb") as file:
+            if file.write(data) != len(data):
+                raise OSError("Incomplete document write.")
+            file.flush()
+            os.fsync(file.fileno())
+        if before_write is not None:
+            before_write()
+        os.link(tmp, dest)
 
 
 def pick_document(parent, description, suffix, limit):

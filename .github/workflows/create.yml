@@ -37,7 +37,8 @@ jobs:
       - uses: actions/setup-python@ece7cb06caefa5fff74198d8649806c4678c61a1
         with:
           python-version: '3.12'
-      - name: Install fresh copies and launch both diagnostics
+      - name: Install and verify both signatures
+        timeout-minutes: 10
         run: |
           set -eu
           umask 077
@@ -48,5 +49,11 @@ jobs:
           "./Install Create.command" --destination "$apps"
           codesign --verify --deep --strict "$apps/Create.app"
           codesign --verify --deep --strict "$apps/Create Mill.app"
-          HOME="$(mktemp -d)" QT_QPA_PLATFORM=offscreen "$apps/Create.app/Contents/MacOS/Create" --smoke
-          "$apps/Create Mill.app/Contents/MacOS/Create Mill" --check
+      - name: Verify the installed Mill reader
+        timeout-minutes: 2
+        run: '"$HOME/Applications/Create CI/Create Mill.app/Contents/MacOS/Create Mill" --check'
+      - name: Run the installed Create workflow in a private home
+        timeout-minutes: 3
+        run: |
+          app="$HOME/Applications/Create CI/Create.app/Contents/MacOS/Create"
+          HOME="$(mktemp -d)" QT_QPA_PLATFORM=offscreen "$app" --smoke

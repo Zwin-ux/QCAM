@@ -235,3 +235,9 @@ The number is signed nominal volume change. The split view shows two faceted sur
 Dragging the vertical seam or its round grip reveals the other revision. Dragging the rest of the part orbits both models. A full-width transparent slider took those gestures away from the model and missed the grip near either edge. Keep the native range for keyboard and assistive input, clamp the grip inside the viewport and capture pointer movement only on the seam or grip. The same controls stay available at phone and desktop widths.
 
 Run `node create/tests/browser_compare.cjs` with Playwright and Chrome installed. The test checks keyboard reach, pointer input, a fixed camera, matching silhouettes away from the edit and the bytes of each download. With the CAD environment in `CREATE_PYTHON`, pass `--step` for both solids. Use `--fixture-only` to check just the embedded files.
+
+## Take a manual design into Blender or CAD
+
+Keep the one-click STEP action in the Plate header. A compact adjacent menu and Commands offer the same additional formats. Adding a format picker to every STEP save would slow the most common handoff. The compact header shortens Save and STEP to leave room for the part name.
+
+Generate mesh copies from the checked tessellation of the active design. Preserve the origin, convert the glTF coordinate frame once, and carry the chosen display finish without changing the solid. Keep the editable operation list in the ZIP because a mesh or STEP file alone cannot restore the sketch history. Recheck the active design, source hashes and finish before publishing a new file. Existing destinations stay intact.

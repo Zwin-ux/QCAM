@@ -52,7 +52,7 @@ def _mesh(stl):
     return list(points), faces
 
 
-def _gltf(points, faces, binary):
+def _gltf(points, faces, binary, finish=None):
     # Right-handed Z-up mm to right-handed Y-up metres.
     xyz = struct.Struct("<3f")
     vertices = b"".join(xyz.pack(x / 1000, z / 1000, -y / 1000) for x, y, z in points)
@@ -83,6 +83,25 @@ def _gltf(points, faces, binary):
             {"bufferView": 1, "componentType": 5125, "count": 3 * len(faces), "type": "SCALAR"},
         ],
     }
+    if finish is not None:
+        color, roughness = finish
+
+        # The studio palette is sRGB. glTF material factors are linear.
+        def linear(channel):
+            c = channel / 255
+            return c / 12.92 if c <= 0.04045 else ((c + 0.055) / 1.055) ** 2.4
+
+        doc["meshes"][0]["primitives"][0]["material"] = 0
+        doc["materials"] = [
+            {
+                "name": "Create finish",
+                "pbrMetallicRoughness": {
+                    "baseColorFactor": [*(linear(c) for c in bytes.fromhex(color)), 1],
+                    "metallicFactor": 0.65,
+                    "roughnessFactor": roughness,
+                },
+            }
+        ]
     if not binary:
         buffer["uri"] = "data:application/octet-stream;base64," + base64.b64encode(blob).decode("ascii")
     data = json.dumps(doc, allow_nan=False, separators=(",", ":")).encode("ascii")
@@ -259,9 +278,9 @@ def _dxf(points, faces):
     return "\r\n".join(lines).encode("ascii")
 
 
-def _convert(fmt, points, faces):
+def _convert(fmt, points, faces, finish=None):
     if fmt in ("glb", "gltf"):
-        return _gltf(points, faces, fmt == "glb")
+        return _gltf(points, faces, fmt == "glb", finish)
     if fmt == "3mf":
         return _printing(points, faces)
     if fmt == "dxf":
@@ -281,6 +300,65 @@ def _convert(fmt, points, faces):
             + b"".join(struct.pack("<B3i", 3, *f) for f in faces)
         )
     raise ValueError("Unsupported export.")
+
+
+class DesignMeshError(ValueError):
+    """The display tessellation is unsuitable for the requested mesh export."""
+
+
+def design_export(kind, plan, step, triangles, finish):
+    """Encode the checked manual tessellation without inferring a catalog part."""
+    if kind not in (*MESH, "stl", "zip"):
+        raise ValueError("Unsupported design export.")
+    import exchange
+
+    points, faces, index = [], [], {}
+    for triangle in triangles:
+        face = []
+        for xyz in triangle:
+            # Periodic seams can differ by floating-point noise near zero.
+            key = tuple(round(n, 6) for n in xyz)
+            if key not in index:
+                index[key] = len(points)
+                points.append(xyz)
+            face.append(index[key])
+        if len(set(face)) != 3:
+            raise DesignMeshError("Collapsed triangle in the part mesh.")
+        faces.append(tuple(face))
+
+    if kind in ("stl", "3mf", "zip"):
+        # Require paired, opposite directed edges for a printing mesh.
+        edges = set()
+        for i, j, k in faces:
+            for edge in ((i, j), (j, k), (k, i)):
+                if edge in edges:
+                    raise DesignMeshError("Repeated edge in the part mesh.")
+                edges.add(edge)
+        if not edges or any((b, a) not in edges for a, b in edges):
+            raise DesignMeshError("Open edge in the part mesh.")
+
+    def encode(fmt):
+        if fmt == "stl":
+            return exchange.stl([(points[a], points[b], points[c]) for a, b, c in faces])
+        return _convert(fmt, points, faces, finish)
+
+    if kind != "zip":
+        return encode(kind)
+    files = {"part.qdesign": plan, "model.step": step}
+    for fmt in ("glb", "obj", "3mf", "stl"):
+        files["model." + fmt] = encode(fmt)
+    files["README.txt"] = (
+        "Create manual design\n\n"
+        "Open part.qdesign in Create to edit the full feature history.\n"
+        "Import model.step for the solid in mm. STEP omits the feature history.\n"
+        "Blender GLB includes the display finish in metres, Y up.\n"
+        "STL, 3MF and OBJ use mm, Z up. Set OBJ and STL import units to mm.\n"
+        "Meshes approximate curves. Check dimensions and printing settings separately.\n"
+    ).encode("ascii")
+    files["SHA256SUMS.txt"] = "".join(
+        f"{sha256(raw).hexdigest()}  {name}\n" for name, raw in files.items()
+    ).encode("ascii")
+    return _package(files)
 
 
 def exports(formats, read):

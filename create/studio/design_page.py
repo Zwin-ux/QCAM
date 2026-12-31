@@ -10,6 +10,7 @@ from PySide6 import QtCore as C, QtGui as G, QtWidgets as W
 from PySide6.QtCore import Qt
 
 import design_plan
+import delivery_formats
 from studio import assembly_data, design_build, design_stock, documents
 from studio.assembly_view import AssemblyView
 from studio.controls import button, icon, label, row, rule, spacer, Selector
@@ -164,6 +165,18 @@ class DesignPage(W.QWidget):
         self.review_button = button("Stock", self.review_stock, role="line", tip="Review stock for a plate")
         self.save_button = button("Save design", self.save, role="line")
         self.export_button = button("Export STEP", self.export, role="primary", symbol="export")
+        self.more_exports = button("More exports", None, only=True, symbol="down", role="line")
+        menu = W.QMenu(self.more_exports)
+        self.more_exports.setMenu(menu)
+        self.formats = {}
+        for kind, title in {
+            **delivery_formats.MESH,
+            "stl": "Mesh · STL · mm",
+            "zip": "Design, STEP and meshes · ZIP",
+        }.items():
+            action = menu.addAction(title)
+            action.triggered.connect(lambda checked=False, fmt=kind: self._save(fmt))
+            self.formats[kind] = action
         for w in (
             self.undo,
             self.redo,
@@ -175,6 +188,7 @@ class DesignPage(W.QWidget):
             self.review_button,
             self.save_button,
             self.export_button,
+            self.more_exports,
         ):
             cells.addWidget(w)
 
@@ -357,12 +371,14 @@ class DesignPage(W.QWidget):
             w.setText("" if small and name == "select" else SHAPES.get(name, "Select"))
         self.open_button.setText("" if small else "Open")
         self.new_button.setText("" if small else "New")
+        self.save_button.setText("Save" if small else "Save design")
+        self.export_button.setText("STEP" if small else "Export STEP")
         self.title()
 
     def title(self):
         changed = self.features != self.saved
         prefix = "•   " if changed else ""
-        room = max(80, self.width() - (910 if self.width() < 1180 else 1010))
+        room = max(48, self.width() - (856 if self.width() < 1180 else 1060))
         metrics = self.filename.fontMetrics()
         name = self.document_name
         if name.lower().endswith(".qdesign") and metrics.horizontalAdvance(prefix + name) > room:
@@ -532,6 +548,12 @@ class DesignPage(W.QWidget):
         self.redo.setEnabled(free and bool(self.future))
         self.save_button.setEnabled(free and loaded)
         self.export_button.setEnabled(free and loaded)
+        self.more_exports.setEnabled(free and loaded)
+        self.more_exports.setToolTip(
+            "Export for Blender, printing or another CAD tool"
+            if free and loaded
+            else "Finish a feature or open a design to export."
+        )
         self.compare_button.setEnabled(free and loaded)
         tip = (
             (
@@ -994,7 +1016,7 @@ class DesignPage(W.QWidget):
         if self.receipt and not self.job and name in self.tints:
             self.tint = name
             self.show_mesh()
-            self.note.setText("Display finish only   ·   STEP geometry is unchanged")
+            self.note.setText("Display and glTF finish   ·   STEP geometry is unchanged")
 
     def document_scope(self):
         """Remember the editable owner and state across a native dialog."""
@@ -1080,9 +1102,9 @@ class DesignPage(W.QWidget):
         if not self.can_replace_design() or not self.features:
             return
         scope = self.document_scope()
-        asset, receipt = self.asset, self.receipt
+        asset, receipt, finish = self.asset, deepcopy(self.receipt), self.tint
         editable = kind == "qdesign"
-        caption = "Save editable design" if editable else "Export STEP"
+        caption = "Save editable design" if editable else "Export " + kind.upper()
         path, _ = W.QFileDialog.getSaveFileName(
             self,
             caption,
@@ -1095,19 +1117,20 @@ class DesignPage(W.QWidget):
         dest = Path(path)
         if dest.suffix.lower() != "." + kind:
             dest = dest.with_name(dest.name + "." + kind)
-        try:
-            if not self.current_document(scope):
+
+        def check():
+            if not self.current_document(scope) or self.tint != finish or self.receipt != receipt:
                 raise ValueError
-            if editable:
-                data = design_plan.dumps(_plan(self.features))
-                if sha256(data).hexdigest() != receipt["plan"]:
-                    raise ValueError
-            else:
-                data = assembly_data._read(Path(asset.name), "model.step", design_build.STEP_LIMIT)
-                if sha256(data).hexdigest() != receipt["step"]:
-                    raise ValueError
-            with dest.open("xb") as f:
-                f.write(data)
+            design_build.export_inputs(kind, self.plan(), Path(asset.name), receipt)
+
+        try:
+            if not self.current_document(scope) or self.tint != finish:
+                raise ValueError
+            data = design_build.export_file(kind, self.plan(), Path(asset.name), receipt, finish)
+            documents.publish(dest, data, before_write=check)
+        except delivery_formats.DesignMeshError:
+            self.issue("Mesh check failed. Export STEP to keep the solid or save the editable design.")
+            return
         except FileExistsError:
             self.issue("That file already exists. Choose a new name.")
             return
@@ -1120,7 +1143,7 @@ class DesignPage(W.QWidget):
             self.title()
         self.issue("")
         self.note.setText(
-            ("Saved design   ·   " if editable else "Exported verified STEP   ·   ") + dest.name
+            ("Saved design   ·   " if editable else "Exported " + kind.upper() + "   ·   ") + dest.name
         )
 
     def save(self):
@@ -1172,6 +1195,8 @@ class DesignPage(W.QWidget):
                 for b in getattr(self.form, "patterns", {}).values()
                 if not b.isChecked()
             )
+        if self.more_exports.isVisible() and self.more_exports.isEnabled():
+            options.extend(("Export " + action.text() + "…", action) for action in self.formats.values())
         return [(text, w) for text, w in options if w.isEnabled() and w.isVisible()]
 
     def leave(self):

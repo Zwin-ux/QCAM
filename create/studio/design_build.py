@@ -125,6 +125,36 @@ def verify(raw, plan, folder):
     return result
 
 
+def export_inputs(kind, plan, folder, receipt):
+    """Keep editable recovery available even if a derived file was lost."""
+    source = design_plan.dumps(plan)
+    _require(sha256(source).hexdigest() == receipt["plan"])
+    if kind == "qdesign":
+        return source, None, None
+    step = data._read(folder, "model.step", STEP_LIMIT)
+    _require(sha256(step).hexdigest() == receipt["step"])
+    if kind == "step":
+        return source, step, None
+    mesh = data._read(folder, "part.mesh", MESH_LIMIT)
+    _require(sha256(mesh).hexdigest() == receipt["mesh"])
+    return source, step, mesh
+
+
+def export_file(kind, plan, folder, receipt, finish):
+    from delivery_formats import design_export
+
+    source, step, mesh = export_inputs(kind, plan, folder, receipt)
+    if kind == "qdesign":
+        return source
+    if kind == "step":
+        return step
+    verify_mesh(mesh, receipt["geometry"]["bounds_mm"])
+    first = data.HEADER.size + data.PART.size
+    records = data.VERTEX.iter_unpack(memoryview(mesh)[first:])
+    vertices = (v[:3] for v in records)
+    return design_export(kind, source, step, zip(vertices, vertices, vertices), data.MATERIALS[finish])
+
+
 def main():
     os.umask(0o077)
     try:

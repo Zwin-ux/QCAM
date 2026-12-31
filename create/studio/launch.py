@@ -121,7 +121,6 @@ def quiet_guard():
 
 def smoke():
     import pwd
-    import time
     import project
 
     home = Path.home()
@@ -131,7 +130,22 @@ def smoke():
         or home.stat().st_mode & 0o077
     ):
         raise SystemExit("Provide a private test home.")
+    import faulthandler
+
     lock = quiet_guard()
+    try:
+        # A blocked native event loop cannot run a Qt timer. Bound only the
+        # isolated diagnostic, never a Finder session or an open document.
+        faulthandler.dump_traceback_later(90, exit=True)
+        _smoke_window()
+    finally:
+        faulthandler.cancel_dump_traceback_later()
+        os.close(lock)
+
+
+def _smoke_window():
+    import time
+
     app = setup()
     from PySide6.QtCore import Qt
     from PySide6.QtTest import QTest
@@ -146,6 +160,7 @@ def smoke():
         QTest.qWait(80)
         if not ui.chat.prompt.hasFocus() or ui.chat.provider != "local":
             raise RuntimeError("Opening focus failed.")
+        print("Smoke. Creating a local flange…", flush=True)
         QTest.mouseClick(ui.chat.tips[1], Qt.LeftButton)
         QTest.keyClick(ui.chat.prompt, Qt.Key_Return)
         end = time.monotonic() + 35
@@ -155,6 +170,7 @@ def smoke():
             raise RuntimeError("Local generation failed.")
         if display is not None and (ui.canvas._proc is None or not ui.canvas.last_frame):
             raise RuntimeError("Bundled renderer failed.")
+        print("Smoke. Opening review…", flush=True)
         QTest.mouseClick(ui.review, Qt.LeftButton)
         QTest.qWait(70)
         if not ui.reviewer.isVisible() or not ui.reviewer.package() or ui.grab().isNull():
@@ -162,11 +178,11 @@ def smoke():
         print(
             "Smoke passed. Local chat, 3D viewport, model and supplier review opened.",
             "Metal" if ui.canvas._proc else "CPU",
+            flush=True,
         )
     finally:
         ui.close()
         app.processEvents()
-        os.close(lock)
 
 
 def main():

@@ -9,6 +9,7 @@ import sys
 import tempfile
 import time
 from unittest.mock import patch
+from zipfile import ZipFile
 
 parser = argparse.ArgumentParser(description=__doc__)
 parser.add_argument("--reader", type=Path, help="Python environment for the optional STEP kernel")
@@ -189,6 +190,8 @@ def run(width):
         d = ui.design_page
         assert ui.pages.currentWidget() is d and d.plane.hasFocus()
         assert not d.features and not d.export_button.isEnabled() and not d.save_button.isEnabled()
+        assert not d.more_exports.isEnabled()
+        assert not any(action in d.formats.values() for _, action in d.action_list())
         capture(ui, "blank")
         assert (ui.width(), ui.height()) == (width, height), ui.size()
 
@@ -772,6 +775,60 @@ def run(width):
         with patch.object(W.QFileDialog, "getSaveFileName", return_value=(str(step), "")):
             press(d.export_button)
         assert hashlib.sha256(step.read_bytes()).hexdigest() == changed["step"]
+        assert d.more_exports.isEnabled() and d.more_exports.isVisible()
+        assert d.more_exports.mapTo(ui, d.more_exports.rect().topRight()).x() < width
+        assert all(action in dict(d.action_list()).values() for action in d.formats.values())
+        scope = d.document_scope()
+        glb = folder / "Carrier.glb"
+        menu = d.more_exports.menu()
+
+        def choose_blender():
+            if menu.isVisible():
+                if menu.activeAction() is None:
+                    QTest.keyClick(menu, Qt.Key_Down)
+                QTest.keyClick(menu, Qt.Key_Return)
+
+        with patch.object(W.QFileDialog, "getSaveFileName", return_value=(str(glb.with_suffix("")), "")):
+            d.more_exports.setFocus()
+            C.QTimer.singleShot(80, choose_blender)
+            C.QTimer.singleShot(1200, lambda: menu.isVisible() and menu.close())
+            QTest.keyClick(d.more_exports, Qt.Key_Space)
+            QTest.qWait(125)
+        # The offscreen platform has no window manager to reactivate the parent after a popup.
+        assert not menu.isVisible()
+        ui.activateWindow()
+        QTest.qWait(70)
+        assert glb.is_file(), d.problem.text()
+        assert glb.read_bytes().startswith(b"glTF") and d.current_document(scope)
+        package = folder / "Carrier.zip"
+        with patch.object(W.QFileDialog, "getSaveFileName", return_value=("", "")):
+            d.formats["zip"].trigger()
+        assert not package.exists() and d.current_document(scope)
+        with patch.object(W.QFileDialog, "getSaveFileName", return_value=(str(package), "")):
+            d.formats["zip"].trigger()
+        assert package.is_file(), d.problem.text()
+        with ZipFile(package) as bundle:
+            assert bundle.read("model.glb") == glb.read_bytes()
+            assert bundle.read("model.step") == step.read_bytes()
+            assert bundle.read("part.qdesign") == design.read_bytes()
+        existing = folder / "Existing.glb"
+        existing.write_bytes(b"keep")
+        with patch.object(W.QFileDialog, "getSaveFileName", return_value=(str(existing), "")):
+            d.formats["glb"].trigger()
+        assert existing.read_bytes() == b"keep" and "already exists" in d.problem.text()
+        stale = folder / "Stale.glb"
+        finish = d.tint
+        try:
+            with (
+                patch.object(W.QFileDialog, "getSaveFileName", return_value=(str(stale), "")),
+                patch("studio.documents.os.fsync", side_effect=lambda _: setattr(d, "tint", "amber")),
+            ):
+                d.formats["glb"].trigger()
+            assert not stale.exists() and "Couldn’t verify and save" in d.problem.text()
+        finally:
+            d.tint = finish
+        assert d.current_document(scope)
+        d.issue("")
         press(d.new_button)
         assert not d.features and not d.past and not d.future
         with patch.object(W.QFileDialog, "getOpenFileName", return_value=(str(design), "")):

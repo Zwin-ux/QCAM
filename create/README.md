@@ -1,6 +1,6 @@
 # Create
 
-Create 0.4 lets you [measure both STEP sections at the same position](docs/Manual.md#measure-along-z) in a [design comparison](docs/Manual.md#compare-two-manual-designs). Draw profiles, edit earlier features, isolate added and removed material in 3D, inspect a [bearing seat section](docs/Manual.md#inspect-a-bearing-seat), then save the pair or export a reopened STEP solid. [Manual modeling, assembly review and build checks](docs/Manual.md) covers this workflow and its limits.
+Create 0.4 lets you [measure both STEP sections at the same position](docs/Manual.md#measure-along-z) in a [design comparison](docs/Manual.md#compare-two-manual-designs). Draw profiles, edit earlier features, isolate added and removed material in 3D, inspect a [bearing seat section](docs/Manual.md#inspect-a-bearing-seat), then save the pair or [export a checked solid and meshes](docs/Manual.md#export-a-manual-design) for CAD, Blender and printing. [Manual modeling, assembly review and build checks](docs/Manual.md) covers this workflow and its limits.
 
 The separate chat workflow turns dimensions in a conversation into a plate, a flange or an angle bracket. It can reopen the resulting solid, compare mounting layouts and package one specific revision for a supplier. Local design chat works offline. No account or machine connection is required.
 
