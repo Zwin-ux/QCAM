@@ -1,0 +1,31 @@
+* {box-sizing:border-box}
+body {margin:0;font:16px/1.5 -apple-system,BlinkMacSystemFont,"Segoe UI",sans-serif;color:#172437;background:#fff}
+main {max-width:760px;padding:32px clamp(16px,5vw,44px);margin:auto}
+header,#controls,.bar {display:flex;align-items:center;gap:10px;flex-wrap:wrap}
+header {justify-content:space-between;border-bottom:1px solid #dce3ef;padding-bottom:20px}
+header strong {font-size:21px;letter-spacing:-.8px}
+header span,small,footer {font-size:14px;color:#52647b}
+h1 {margin:36px 0 6px;font-size:clamp(34px,6vw,46px);letter-spacing:-.05em}
+h2 {font-size:19px;letter-spacing:-.02em;margin:24px 0 6px}
+p {margin:6px 0 16px;color:#42536a}
+button,input::file-selector-button {background:white;border:1px solid #c8d3e3;border-radius:9px;font:inherit;
+  color:#123bb5;cursor:pointer;padding:10px 14px;min-height:44px}
+button.primary {background:#214ee7;border-color:#214ee7;color:white}
+button.danger {color:#a62617}
+button:hover,input::file-selector-button:hover {box-shadow:0 1px 5px #18304d2b}
+button:disabled {opacity:.55;cursor:default}
+button:focus-visible,input:focus-visible,summary:focus-visible {outline:3px solid #3771ff;outline-offset:3px}
+input {max-width:100%;font:inherit}
+input::file-selector-button {margin-right:10px}
+#controls {margin:16px 0 22px}
+#controls strong {margin-right:auto;overflow-wrap:anywhere}
+section {background:#f3f7ff;border-radius:14px;padding:18px;margin:20px 0}
+section h2 {margin-top:0}
+article {padding:16px 0;display:flex;justify-content:space-between;align-items:flex-start;gap:12px;
+  flex-wrap:wrap;border-top:1px solid #dce3ef}
+summary {cursor:pointer;font-weight:600}
+details {flex:1 1 240px}
+dl {display:grid;grid-template-columns:auto auto;font-size:14px;gap:3px 10px;margin:10px 0}
+dt {color:#42536a}
+dd {margin:0;text-align:right;font-variant-numeric:tabular-nums}
+footer {border-top:1px solid #dce3ef;margin-top:32px;padding-top:16px}

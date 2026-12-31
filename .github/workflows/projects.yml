@@ -1,0 +1,45 @@
+name: Projects preview
+on:
+  push:
+    branches: [main]
+    paths: ['projects/**', '.github/workflows/projects.yml']
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  inbox:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 8
+    defaults:
+      run:
+        working-directory: projects
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@249970729cb0ef3589644e2896645e5dc5ba9c38
+        with:
+          node-version: '26'
+      - name: Build a client with no embedded account or project
+        run: |
+          npm install --no-audit --no-fund --ignore-scripts
+          npm run build
+      - name: Check Postgres, model compatibility and sessions
+        run: QCAM_PYTHON="$(command -v python3)" npm test
+      - name: Check keyboard and download flows in Chrome
+        run: |
+          npm ci --prefix ../connector/tests --ignore-scripts --no-audit --no-fund
+          NODE_PATH="$PWD/../connector/tests/node_modules" node tests/browser.mjs
+      - uses: actions/upload-artifact@b7c566a772e6b6bfb58ed0dc250532a479d7789f
+        with:
+          name: Create-Projects
+          retention-days: 7
+          if-no-files-found: error
+          path: |
+            projects/dist/app.js
+            projects/dist/app.js.LEGAL.txt
+            projects/index.html
+            projects/style.css
+            projects/server.mjs
+            projects/README.md
+            projects/package-lock.json
