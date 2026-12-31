@@ -26,7 +26,14 @@ async function signedOut() {
   await page.route('https://**', async route => {
     const url = new URL(route.request().url());
     requests.push(url.pathname);
-    if (url.href !== config.auth + '/get-session') return route.abort();
+    if (url.origin + url.pathname !== config.auth + '/get-session') return route.abort();
+    if (route.request().method() === 'OPTIONS') {
+      return route.fulfill({ status: 204, headers: {
+        'Access-Control-Allow-Origin': 'http://localhost:5173', 'Access-Control-Allow-Credentials': 'true',
+        'Access-Control-Allow-Methods': 'GET, POST, OPTIONS',
+        'Access-Control-Allow-Headers': route.request().headers()['access-control-request-headers'] || 'content-type',
+      } });
+    }
     await route.fulfill({ status: 200, body: 'null', contentType: 'application/json',
       headers: { 'Access-Control-Allow-Origin': 'http://localhost:5173', 'Access-Control-Allow-Credentials': 'true',
         'Access-Control-Allow-Headers': route.request().headers()['access-control-request-headers'] || 'content-type' } });
@@ -34,11 +41,23 @@ async function signedOut() {
   try {
     server.listen(5173, 'localhost');
     await once(server, 'listening');
+    page.on('console', msg => {
+      if (msg.type() === 'error') console.log('SDK browser error', msg.text().slice(0, 220));
+    });
     await page.goto('http://localhost:5173/');
-    await page.getByRole('button', { name: 'Continue with Google' }).waitFor({ timeout: 9000 });
+    await page.waitForFunction(() => document.querySelector('#status').textContent !== 'Opening your inbox…',
+      undefined, { timeout: 12000 });
+    assert.deepEqual(errors, []);
+    assert.equal(await page.getByRole('button', { name: 'Continue with Google' }).count(), 1,
+      JSON.stringify({ requests, status: await page.locator('#status').textContent() }));
     assert.ok(requests.some(path => path.endsWith('/get-session')));
     assert.deepEqual(errors, []);
     assert.equal(await page.locator('input').count(), 0);
+    for (const [path, expected] of [['/settings.json', 200], ['/001_inbox.sql', 404], ['/server.mjs', 404]]) {
+      const r = await page.request.get('http://localhost:5173' + path);
+      assert.equal(r.status(), expected);
+      if (expected === 200) assert.equal(r.headers()['cache-control'], 'no-store');
+    }
     console.log('Bundled Neon client reached signed-out screen');
   } finally {
     await page.close();
