@@ -2,6 +2,7 @@
 import AppKit
 import Darwin
 import Foundation
+import Metal
 
 func fail(_ message: String, alert: Bool = false) -> Never {
     fputs("Create. \(message)\n", stderr)
@@ -139,6 +140,14 @@ guard let script = Bundle.main.resourceURL?
     trusted(script, kind: S_IFREG)
 else { fail("The app’s bundled project is unavailable.", alert: finder) }
 
+// A headless Mac may have no graphics device. Use the same software
+// renderer in the workspace and its isolated launch diagnostic.
+if MTLCreateSystemDefaultDevice() == nil {
+    environment["CREATE_NO_METAL"] = "1"
+    if smoke { fputs("Create. No Metal device. Using software rendering.\n", stderr) }
+} else if smoke {
+    fputs("Create. Metal device available.\n", stderr)
+}
 umask(0o077)
 let options = (runtime.single ? ["--single-runtime"] : []) + (smoke ? ["--smoke"] : [])
 replaceProcess(python, arguments: [python, "-IB", script] + options, environment: environment)

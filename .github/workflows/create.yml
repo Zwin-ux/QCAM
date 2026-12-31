@@ -52,8 +52,29 @@ jobs:
       - name: Verify the installed Mill reader
         timeout-minutes: 2
         run: '"$HOME/Applications/Create CI/Create Mill.app/Contents/MacOS/Create Mill" --check'
+      - name: Compile the installed shaders when the Metal toolchain is available
+        timeout-minutes: 2
+        run: |
+          studio="$HOME/Applications/Create CI/Create.app/Contents/Resources/project/studio"
+          if xcrun -sdk macosx -find metal >/dev/null 2>&1 && xcrun -sdk macosx metal --version >/dev/null 2>&1; then
+            for name in Assembly Viewport; do
+              xcrun -sdk macosx metal -c "$studio/$name.metal" -o "$RUNNER_TEMP/$name.air"
+            done
+          else
+            echo "::notice::Metal offline compiler unavailable on this runner."
+          fi
       - name: Run the installed Create workflow in a private home
         timeout-minutes: 3
         run: |
           app="$HOME/Applications/Create CI/Create.app/Contents/MacOS/Create"
-          HOME="$(mktemp -d)" QT_QPA_PLATFORM=offscreen "$app" --smoke
+          HOME="$(mktemp -d)" QT_QPA_PLATFORM=offscreen "$app" --smoke &
+          pid=$!
+          for second in {1..60}; do
+            kill -0 "$pid" 2>/dev/null || break
+            sleep 1
+          done
+          if kill -0 "$pid" 2>/dev/null; then
+            sample "$pid" 1 -file "$RUNNER_TEMP/create.sample" || true
+            grep -A25 'Call graph' "$RUNNER_TEMP/create.sample" || true
+          fi
+          wait "$pid"

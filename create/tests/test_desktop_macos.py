@@ -32,6 +32,16 @@ class BundleTests(unittest.TestCase):
         self.packages = self.runtime / "lib/python3.12/site-packages"
         self.packages.mkdir(parents=True)
 
+    def test_mac_without_graphics_device_uses_software_for_both_views(self):
+        with patch.object(sys, "platform", "darwin"), patch.object(launch, "HERE", self.home):
+            for name in ("Display", "Assembly"):
+                binary = self.home / name
+                binary.touch(mode=0o700)
+                with patch.dict(os.environ, CREATE_NO_METAL="1"):
+                    self.assertIsNone(launch.safe_renderer(name))
+                with patch.dict(os.environ, CREATE_NO_METAL="0"):
+                    self.assertEqual(launch.safe_renderer(name), binary)
+
     def test_opted_in_smoke_must_check_the_same_venv_as_finder(self):
         with (
             patch.object(sys, "argv", ["launch.py", "--single-runtime", "--smoke"]),

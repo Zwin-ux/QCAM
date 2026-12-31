@@ -17,7 +17,7 @@ def safe_renderer(name="Display"):
         return None
     packaged = HERE.parent.parent.name == "Resources" and HERE.parents[2].name == "Contents"
     candidate = HERE.parents[2] / "MacOS" / name if packaged else HERE / name
-    if sys.platform != "darwin":
+    if sys.platform != "darwin" or os.environ.get("CREATE_NO_METAL") == "1":
         return None
     try:
         mode = candidate.lstat()
@@ -146,14 +146,17 @@ def smoke():
 def _smoke_window():
     import time
 
+    print("Smoke. Starting Qt…", flush=True)
     app = setup()
     from PySide6.QtCore import Qt
     from PySide6.QtTest import QTest
     from studio.window import Window
 
     display = safe_renderer()
+    print("Smoke. Building the workspace…", flush=True)
     ui = Window(sys.executable, display)
     try:
+        print("Smoke. Showing the window…", flush=True)
         ui.resize(1024, 680)
         ui.show()
         ui.activateWindow()
