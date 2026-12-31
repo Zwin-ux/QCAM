@@ -5,7 +5,9 @@ import math
 import re
 
 from PySide6 import QtCore as C, QtWidgets as W
+from PySide6.QtCore import Qt
 
+from studio import design_changes
 from studio.controls import button, label, row, rule
 
 SHAPES = {"rectangle": "Rectangle", "circle": "Circle", "slot": "Slot", "polygon": "Polygon"}
@@ -135,8 +137,39 @@ class FeatureForm(W.QWidget):
             col.addLayout(details)
             self.about = label("", "small", True)
             col.addWidget(self.about)
+        self.changes = W.QWidget()
+        details = row(self.changes, gap=10, vertical=True)
+        details.addWidget(rule())
+        details.addWidget(label("Changes", "name"))
+        self.change_grid = W.QGridLayout()
+        self.change_grid.setColumnStretch(1, 1)
+        details.addLayout(self.change_grid)
+        self.rebuild = label("", "muted", True)
+        details.addWidget(self.rebuild)
+        self.changes.hide()
+        col.addWidget(self.changes)
         col.addStretch(1)
         self.sync()
+
+    def show_changes(self, before, after, later=0):
+        grid = self.change_grid
+        while grid.count():
+            widget = grid.takeAt(0).widget()
+            widget.hide()
+            widget.deleteLater()
+        rows = list(design_changes.draft_rows(before, after)) if after is not None else []
+        for i, (name, change) in enumerate(rows):
+            if name:
+                grid.addWidget(label(name), i, 0)
+            value = label(change, "speaker" if name else "body", True)
+            if name:
+                value.setAlignment(Qt.AlignRight | Qt.AlignVCenter)
+            value.setMinimumWidth(1)
+            grid.addWidget(value, i, int(bool(name)), 1, 1 if name else 2)
+        noun = "feature" if later == 1 else "features"
+        self.rebuild.setText(f"{later} later {noun} will rebuild." if rows and later else "")
+        self.rebuild.setVisible(bool(self.rebuild.text()))
+        self.changes.setVisible(bool(rows))
 
     def add(self, grid, index, key, value, title=None):
         name = title or LABELS[key]

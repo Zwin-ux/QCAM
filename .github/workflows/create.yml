@@ -67,14 +67,13 @@ jobs:
         timeout-minutes: 3
         run: |
           app="$HOME/Applications/Create CI/Create.app/Contents/MacOS/Create"
-          HOME="$(mktemp -d)" QT_QPA_PLATFORM=offscreen "$app" --smoke &
-          pid=$!
-          for second in {1..60}; do
-            kill -0 "$pid" 2>/dev/null || break
-            sleep 1
-          done
-          if kill -0 "$pid" 2>/dev/null; then
-            sample "$pid" 1 -file "$RUNNER_TEMP/create.sample" || true
-            grep -A25 'Call graph' "$RUNNER_TEMP/create.sample" || true
+          cmp create/studio/launch.py "$HOME/Applications/Create CI/Create.app/Contents/Resources/project/studio/launch.py"
+          set -o pipefail
+          HOME="$(mktemp -d)" QT_QPA_PLATFORM=offscreen "$app" --smoke 2>&1 | tee "$RUNNER_TEMP/create-smoke.log"
+          grep -q '^Smoke passed\.' "$RUNNER_TEMP/create-smoke.log"
+          if grep -q 'Metal device available' "$RUNNER_TEMP/create-smoke.log"; then
+            grep -q 'opened\. Metal$' "$RUNNER_TEMP/create-smoke.log"
+            runtime=("$HOME/Library/Application Support/Create"/runtime-*/bin/python)
+            test "${#runtime[@]}" = 1
+            "${runtime[0]}" -IB create/tests/design_metal.py --renderer "${app%/*}/Assembly"
           fi
-          wait "$pid"

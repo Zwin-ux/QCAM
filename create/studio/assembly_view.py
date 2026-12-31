@@ -13,6 +13,97 @@ from studio import assembly_data as data
 from studio.project_camera import ProjectCamera
 
 
+def _studio_light(image, ids, elevation, finish):
+    """Composite a soft contact shadow on paper, preserving the pick buffer."""
+    if elevation <= 0.12 or min(image.width(), image.height()) < 32:
+        return
+    w, h = image.width(), image.height()
+    matte = G.QImage(ids, w, h, w, G.QImage.Format_Indexed8)
+    matte.setColorTable([0, G.qRgba(10, 31, 67, 255)])
+    silhouette = matte.convertToFormat(G.QImage.Format_ARGB32_Premultiplied)
+    shadow = G.QImage(silhouette.size(), silhouette.format())
+    shadow.fill(Qt.transparent)
+    softness = max(2, min(w, h) // 55)
+    with G.QPainter(shadow) as pen:
+        pen.setRenderHint(G.QPainter.SmoothPixmapTransform)
+        for blur, offset, density in ((2 * softness, 1.7, 0.33), (softness, 0.54, 0.39)):
+            # Two low-resolution masks approximate broad and near contact.
+            small = silhouette.scaled(
+                max(1, w // blur), max(1, h // blur), Qt.IgnoreAspectRatio, Qt.SmoothTransformation
+            )
+            # Smooth the small mask once more to avoid square corners on curves.
+            small = small.scaled(
+                small.width() + 1, small.height() + 1, Qt.IgnoreAspectRatio, Qt.SmoothTransformation
+            )
+            pen.setOpacity(density * min(1.0, (elevation - 0.12) * 4))
+            pen.drawImage(shadow.rect().translated(0, round(softness * offset)), small)
+        pen.setOpacity(1)
+        pen.setCompositionMode(G.QPainter.CompositionMode_DestinationOut)
+        pen.drawImage(0, 0, silhouette)
+    # In the software palette, walls fall below the face tint. Soften
+    # their contrast onto nearby metal, biased downward to leave rims lit.
+    tones = image.convertToFormat(G.QImage.Format_Grayscale8)
+    tones.reinterpretAsFormat(G.QImage.Format_Indexed8)
+    tone = G.qGray(*bytes.fromhex(data.MATERIALS[finish][0]))
+    tones.setColorTable(
+        [G.qRgba(1, 10, 40, max(0, min(112, round(295 * (0.9 - i / tone))))) for i in range(256)]
+    )
+    spread = tones.convertToFormat(silhouette.format()).scaled(
+        w // softness, h // softness, Qt.IgnoreAspectRatio, Qt.SmoothTransformation
+    )
+    spread = spread.scaled(
+        spread.width() + 1, spread.height() + 1, Qt.IgnoreAspectRatio, Qt.SmoothTransformation
+    )
+    ambient = G.QImage(silhouette.size(), silhouette.format())
+    ambient.fill(Qt.transparent)
+    with G.QPainter(ambient) as pen:
+        pen.setRenderHint(G.QPainter.SmoothPixmapTransform)
+        pen.drawImage(ambient.rect().translated(0, softness // 2), spread)
+        pen.setCompositionMode(G.QPainter.CompositionMode_DestinationIn)
+        pen.drawImage(0, 0, silhouette)
+    # A soft strip of reflected light across the metal only. Use an
+    # orthographic projection and leave all picking and source data intact.
+    with G.QPainter(silhouette) as pen:
+        pen.setCompositionMode(G.QPainter.CompositionMode_SourceIn)
+        light = G.QLinearGradient(0, 0, w, h * 0.42)
+        light.setColorAt(0.0, G.QColor(2, 21, 77, 46))
+        light.setColorAt(0.39, G.QColor(97, 165, 255, 35))
+        light.setColorAt(0.65, G.QColor(3, 29, 94, 37))
+        light.setColorAt(1.0, G.QColor(82, 147, 255, 31))
+        pen.fillRect(silhouette.rect(), G.QBrush(light))
+    with G.QPainter(image) as pen:
+        pen.drawImage(0, 0, shadow)
+        pen.drawImage(0, 0, ambient)
+        pen.drawImage(0, 0, silhouette)
+
+
+def _orientation(painter, lens, height):
+    """Project the world axes from the displayed frame, including during orbit."""
+    origin = C.QPointF(50, height - 50)
+    painter.save()
+    painter.setRenderHint(G.QPainter.Antialiasing)
+    font = painter.font()
+    font.setPixelSize(11)
+    font.setBold(True)
+    painter.setFont(font)
+    axes = zip(lens[16:19], lens[8:11], lens[12:15], "XYZ", ("#d73548", "#00865c", "#1955da"))
+    for _, x, y, name, color in sorted(axes):
+        length = math.hypot(x, y)
+        if length < 0.22:
+            continue  # End-on axis.
+        direction = C.QPointF(x, -y) / length
+        normal = C.QPointF(y, x) / length
+        tip = origin + direction * (13 + length * 15)
+        label = tip + direction * 10
+        painter.setPen(G.QPen(G.QColor(color), 2))
+        painter.drawLine(origin, tip)
+        for side in (-1, 1):
+            painter.drawLine(tip, tip - direction * 4.5 + normal * (side * 2.3))
+        painter.setPen(G.QColor("#152340"))
+        painter.drawText(C.QRectF(label.x() - 7, label.y() - 8, 14, 16), Qt.AlignCenter, name)
+    painter.restore()
+
+
 class AssemblyView(W.QWidget):
     picked = C.Signal(int)
     frame = C.Signal(int)
@@ -24,6 +115,7 @@ class AssemblyView(W.QWidget):
     def __init__(self, owner, renderer, *, single_part=False):
         super().__init__()
         self.owner = owner
+        self.single_part = single_part
         self.software = single_part and renderer is None
         self.display = Path(__file__).with_name("part_display.py") if self.software else renderer
         self.setObjectName("assemblyView")
@@ -80,8 +172,9 @@ class AssemblyView(W.QWidget):
         expected = mesh_sha256 if replacement is not None else self.meta["sha256"]
         self._open(name, live, replacement, mesh_sha256=expected)
 
-    def part(self, path, bounds, keep_pose=True, *, mesh_sha256):
+    def part(self, path, bounds, keep_pose=True, *, mesh_sha256, finish="silver"):
         """Show the verified single-body mesh from the manual sketch workspace."""
+        self.finish = finish
         pose = self.camera if keep_pose else None
         self.shutdown()
         self.ready = self.problem = False
@@ -237,6 +330,8 @@ class AssemblyView(W.QWidget):
             lens[:2] = [max(1, round(w * scale)), max(1, round(h * scale))]
         if self.edges:
             lens[21] |= 2
+        if self.single_part and not self.software:
+            lens[21] |= 4
         self.desired = (self.serial, lens, self.count)
         self.send()
 
@@ -265,6 +360,9 @@ class AssemblyView(W.QWidget):
             self.ids = bytes(self.buffer[3::4])
             self.buffer[3::4] = b"\xff" * (width * height)
             self.image = G.QImage(self.buffer, width, height, width * 4, G.QImage.Format_RGBA8888).copy()
+            self.frame_lens = lens
+            if self.software and lens[20]:
+                _studio_light(self.image, self.ids, lens[18], self.finish)
             self.ready = self.desired is None and not self.settle.isActive()
             self.update()
             self.frame.emit(n)
@@ -284,6 +382,8 @@ class AssemblyView(W.QWidget):
             if self.image:
                 p.setRenderHint(G.QPainter.SmoothPixmapTransform)
                 p.drawImage(self.rect(), self.image)
+                if self.single_part:
+                    _orientation(p, self.frame_lens, self.height())
             else:
                 p.fillRect(self.rect(), G.QColor("#f2f6fc"))
                 p.setPen(G.QColor("#405272"))

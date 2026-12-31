@@ -42,6 +42,30 @@ class BundleTests(unittest.TestCase):
                 with patch.dict(os.environ, CREATE_NO_METAL="0"):
                     self.assertEqual(launch.safe_renderer(name), binary)
 
+    def test_packaged_diagnostic_never_enters_finder_when_argv_is_empty(self):
+        studio = self.home / "Contents/Resources/project/studio"
+        with (
+            patch.object(launch, "HERE", studio),
+            patch.object(sys, "argv", ["launch.py"]),
+            patch.dict(os.environ, CREATE_BUNDLE_ENTRY="single-smoke", QT_QPA_PLATFORM="offscreen"),
+            patch.object(launch, "runtime_worker") as worker,
+            patch.object(launch, "single_runtime_python") as check,
+            patch.object(launch, "smoke") as smoke,
+        ):
+            launch.main()
+            smoke.assert_called_once_with()
+            check.assert_called_once_with()
+            worker.assert_not_called()
+            self.assertNotIn("CREATE_BUNDLE_ENTRY", os.environ)
+            with self.assertRaisesRegex(SystemExit, "Missing"):
+                launch.main()
+            os.environ["CREATE_BUNDLE_ENTRY"] = "other"
+            with self.assertRaisesRegex(SystemExit, "Unexpected"):
+                launch.main()
+            for kind in ("legacy", "single"):
+                os.environ["CREATE_BUNDLE_ENTRY"] = kind + "-window"
+                self.assertEqual(launch._entry([]), (kind == "single", False))
+
     def test_opted_in_smoke_must_check_the_same_venv_as_finder(self):
         with (
             patch.object(sys, "argv", ["launch.py", "--single-runtime", "--smoke"]),

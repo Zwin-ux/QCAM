@@ -59,6 +59,24 @@ def stacked_carrier(boss_depth, *, lug_x=27, lug_z=21, lug_depth=1, seat_start=2
 
 
 class DesignChangesTests(unittest.TestCase):
+    def test_draft_changes_keep_the_unit_and_pattern_context(self):
+        def rows(a, b):
+            return list(design_changes.draft_rows(a, b))
+
+        a, b = circle(diameter=36), circle(diameter=40)
+        self.assertEqual(rows(a, a), [])
+        self.assertEqual(rows(a, b), [("Diameter", "36 → 40 mm")])
+        self.assertEqual(rows(b, a), [("Diameter", "40 → 36 mm")])
+        self.assertIn(("Diameter", "36 → 36.000000001 mm"), rows(a, circle(diameter=36.000000001)))
+        self.assertEqual(
+            rows(circle(pattern=dict(kind="radial", count=8)), circle()),
+            [("Pattern", "Circular → Single"), ("Instances", "8 → —")],
+        )
+        self.assertEqual(
+            rows(circle(op="pocket", z=10, depth=4), circle()),
+            [("Operation", "Pocket → Through cut"), ("Start Z", "10 mm → —"), ("Depth", "4 mm → —")],
+        )
+
     def test_export_identifies_the_selected_dimension_in_either_direction(self):
         a, b = plan(blank(), slot()), plan(blank(), slot(length=44))
         self.assertEqual(design_changes.export_dimension(a, b), "Slot length 36 mm · Step 02")

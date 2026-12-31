@@ -15,7 +15,7 @@ R = C.QRectF
 _PAPER = "#f6f8fc"
 _MAJOR = "#d6e0ed"
 _MINOR = "#e9eef6"
-_REFERENCE = "#798aa2"
+_REFERENCE = "#40516a"
 _AXIS_X = "#b96b72"
 _AXIS_Y = "#599283"
 _LEFT, _TOP = 39, 25
@@ -732,17 +732,18 @@ class SketchPlane(W.QWidget):
                 feature = self._features[i]
                 selected = i == self._selected and preview is None
                 for copy, path in enumerate(paths):
-                    color = BLUE if selected else "#a8b5c9" if i == self._selected else _REFERENCE
-                    dashed = copy > 0 or feature.get("op") == "through"
+                    editing = i == self._selected and preview is not None
+                    color = BLUE if selected else "#5274cd" if editing else INK if not i else _REFERENCE
+                    dashed = editing or copy > 0 or feature.get("op") == "through"
                     style = Qt.PenStyle.DashLine if dashed else Qt.PenStyle.SolidLine
                     self._draw_outline(
                         painter,
                         transform,
                         path,
                         color,
-                        1.65 if selected else 1.1,
+                        1.7 if selected or not i else 1.25,
                         style,
-                        12 if selected else 5,
+                        12 if selected else 2,
                     )
             if preview is not None:
                 if moving is not None:

@@ -31,6 +31,7 @@ def main():
     )
     lens = ProjectCamera(manifest).pack(320, 216)
     lens[:2] = [320, 216]
+    lens[21] |= 2 | 4  # Draw edges with the manual workspace lighting.
     packet = json.dumps(lens).encode() + b"\n"
 
     with TemporaryDirectory(prefix="qcam-design-metal-") as scratch:

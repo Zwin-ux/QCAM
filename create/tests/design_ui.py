@@ -748,6 +748,10 @@ def run(width):
         assert d.edges.isChecked() and before == d.solid.image
         press(d.tints["blue"])
         ready(7)
+        assert not d.tints["blue"].icon().isNull()
+        assert all(w.icon().isNull() for key, w in d.tints.items() if key != "blue")
+        assert d.verified.isVisible()
+        assert d.solid.frame_lens[18] > 0 and set(d.solid.ids) == {0, 1}
         capture(ui, "finish")
         tree = d.tree
         point = tree.visualItemRect(tree.item(2)).center()
@@ -755,7 +759,18 @@ def run(width):
         QTest.qWait(50)
         assert tree.currentRow() == 2
         press(d.edit)
+        assert not d.form.changes.isVisible()
         fill("diameter", 40)
+        assert d.form.changes.isVisible()
+        assert d.form.change_grid.itemAtPosition(0, 1).widget().text() == "36 → 40 mm"
+        assert d.form.rebuild.text() == "4 later features will rebuild."
+        fill("diameter", 0)
+        assert not d.form.changes.isVisible() and not d.apply.isEnabled()
+        fill("diameter", 36)
+        assert not d.form.changes.isVisible() and not d.apply.isEnabled()
+        assert not d.problem.text()
+        fill("diameter", 40)
+        assert d.features[2]["diameter"] == 36
         capture(ui, "edit")
         press(d.apply)
         ready(7)

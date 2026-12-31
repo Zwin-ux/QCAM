@@ -159,6 +159,7 @@ kernel void illuminate(texture2d<half,access::read> info [[texture(0)]],
     float z=distance.read(gid);
     float4 result=float4(info.read(gid));
     float3 color;
+    bool manual=(uint(u.quality.y)&4u)!=0u;
     uint group=0;
     if(result.w<.5f){
         float2 uv=coord/u.screen.xy;
@@ -171,7 +172,7 @@ kernel void illuminate(texture2d<half,access::read> info [[texture(0)]],
         if(u.eye.z>.12f){
             float3 p=start+u.eye.xyz*((u.quality.z-u.focus.z-start.z)/u.eye.z);
             float sh=shadow(sun,p,u.focus.w,22.f,.002f,u.quality.x>.5f?24:6);
-            color*=1.f-(.092f*smoothstep(.12f,.43f,u.eye.z))*sh;
+            color*=1.f-((manual ? .24f : .092f)*smoothstep(.12f,.43f,u.eye.z))*sh;
         }
     } else {
         uint id=partIndex(result.w-1.f,u);
@@ -188,8 +189,18 @@ kernel void illuminate(texture2d<half,access::read> info [[texture(0)]],
                 float4(.12f,.34f,.92f,.18f) : float4(1.f,.49f,.075f,.13f);
         }
         color=surface(finish.rgb,finish.w,n,u.eye.xyz,ao,occlusion);
+        if(manual) {
+            float3 r=reflect(-u.eye.xyz,n);
+            float strip=saturate(1.f-abs(.76f*r.x+.65f*r.y-.34f)/(.12f+.48f*finish.w));
+            float flash=1.f-smoothstep(.01f,.32f,abs(coord.x/u.screen.x+.16f*coord.y/u.screen.y-.47f));
+            color*=mix(.63f,1.f,abs(n.z))*(.92f+.13f*flash);
+            color+=float3(.08f,.18f,.35f)*strip*strip*(1.f-abs(n.z))*ao;
+        }
         if((uint(u.quality.y)&2u)!=0u){
-            color=mix(color,float3(.055f,.092f,.154f),contour(info,distance,int2(gid),z,n,u));
+            float3 ink=float3(.055f,.092f,.154f);
+            if(manual && n.z>.7f && u.eye.z>.1f && u.eye.z<.98f && dot(finish.rgb,float3(1.f))<1.65f)
+                ink=float3(.66f,.89f,1.f);
+            color=mix(color,ink,contour(info,distance,int2(gid),z,n,u));
         }
         if(u.right.w>0 && u.up.w==0 && u.eye.w==0){
             if(group==uint(u.right.w)){

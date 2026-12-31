@@ -188,14 +188,29 @@ def _smoke_window():
         app.processEvents()
 
 
-def main():
-    args = sys.argv[1:]
+def _entry(args):
+    if HERE.parent.parent.name == "Resources" and HERE.parents[2].name == "Contents":
+        mode = os.environ.pop("CREATE_BUNDLE_ENTRY", None)
+        if mode is not None:
+            if args or mode not in {"single-window", "legacy-window", "single-smoke", "legacy-smoke"}:
+                raise SystemExit("Unexpected bundle entry.")
+            single, diagnostic = mode.startswith("single-"), mode.endswith("-smoke")
+            if diagnostic:
+                print("Create. Running the packaged diagnostic.", flush=True)
+            return single, diagnostic
+        if not args and os.environ.get("QT_QPA_PLATFORM") == "offscreen":
+            raise SystemExit("Missing the isolated diagnostic entry.")
     single_runtime = args[:1] == ["--single-runtime"]
     options = args[1:] if single_runtime else args
     if options not in ([], ["--smoke"]):
         raise SystemExit("Unexpected launch options.")
+    return single_runtime, bool(options)
+
+
+def main():
+    single_runtime, diagnostic = _entry(sys.argv[1:])
     try:
-        if options:
+        if diagnostic:
             if single_runtime:
                 single_runtime_python()
             return smoke()

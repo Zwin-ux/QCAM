@@ -149,6 +149,8 @@ if MTLCreateSystemDefaultDevice() == nil {
     fputs("Create. Metal device available.\n", stderr)
 }
 umask(0o077)
-let options = (runtime.single ? ["--single-runtime"] : []) + (smoke ? ["--smoke"] : [])
-replaceProcess(python, arguments: [python, "-IB", script] + options, environment: environment)
+// Bind the selected entry to the launcher's fresh environment. A framework
+// interpreter can re-exec before Python receives the application arguments.
+environment["CREATE_BUNDLE_ENTRY"] = (runtime.single ? "single-" : "legacy-") + (smoke ? "smoke" : "window")
+replaceProcess(python, arguments: [python, "-IB", script], environment: environment)
 fail("The local Python runtime could not be started.", alert: finder)

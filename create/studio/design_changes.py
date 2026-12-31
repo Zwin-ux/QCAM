@@ -72,11 +72,36 @@ def _value(value, unit):
     return "—" if value is None else _number(value) + unit
 
 
-def _values(before, after, fields):
+def _dimensions(before, after, fields):
     for key, label, unit in fields:
         old, new = before.get(key), after.get(key)
         if old != new:
-            yield f"{label} {_value(old, unit)} → {_value(new, unit)}"
+            yield label, old, new, unit
+
+
+def _values(before, after, fields):
+    for label, old, new, unit in _dimensions(before, after, fields):
+        yield f"{label} {_value(old, unit)} → {_value(new, unit)}"
+
+
+def draft_rows(before, after):
+    """Compare one validated edit at a known step, before the solid is rebuilt."""
+
+    def values(left, right, fields):
+        for label, old, new, unit in _dimensions(left, right, fields):
+            # Retain units at the non-empty end when an operation loses a field.
+            yield label, f"{_value(old, unit if new is None else '')} → {_value(new, unit)}"
+
+    if before["op"] != after["op"]:
+        yield "Operation", f"{_OPERATIONS[before['op']]} → {_OPERATIONS[after['op']]}"
+    yield from values(before, after, _FIELDS)
+    for description in _vertices(before, after):
+        yield "", description
+    old, new = before.get("pattern", {}), after.get("pattern", {})
+    a, b = old.get("kind", "single"), new.get("kind", "single")
+    if a != b:
+        yield "Pattern", f"{_PATTERNS[a]} → {_PATTERNS[b]}"
+    yield from values(old, new, _PATTERN_FIELDS)
 
 
 def _label(feature):

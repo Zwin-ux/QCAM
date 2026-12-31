@@ -194,6 +194,27 @@ class SoftwarePartTests(unittest.TestCase):
         self.assertGreater(len({rgba(quality, x, 40) for x in range(22, 43)}), 4)
         self.assertEqual(len({rgba(fast, x, 40) for x in range(22, 43)}), 1)
 
+    def test_oblique_finish_preserves_selection_and_emphasizes_rims(self):
+        values = lens_values()
+        c = math.sqrt(0.5)
+        values[12:15] = [0, c, c]
+        values[16:19] = [0, -c, c]
+        faces = quad(-2, 2, -2, 2)
+        finish = (0.09, 0.29, 0.8, 0.33)
+        clean = image(faces, values, finish)
+        values[21] = EDGE_BITS
+        rim = image(faces, values, finish)
+        self.assertEqual(rim[3::4], clean[3::4])
+        self.assertGreater(rgba(rim, 16, 31)[1], rgba(clean, 16, 31)[1])
+        self.assertEqual(rgba(rim, 31, 31), rgba(clean, 31, 31))
+        # Render the same vertical wall with two triangulations.
+        a, b, c0, d = (-2, 0, -2), (2, 0, -2), (2, 0, 2), (-2, 0, 2)
+        normal = (0, -1, 0)
+        values[21] = 0
+        wall = image([triangle(a, b, c0, normal), triangle(a, c0, d, normal)], values, finish)
+        self.assertGreater(rgba(wall, 32, 24)[2], rgba(wall, 32, 39)[2])
+        self.assertEqual(wall, image([triangle(a, b, d, normal), triangle(b, c0, d, normal)], values, finish))
+
     def test_rejects_mesh_inventory_positions_normals_and_material(self):
         payload = mesh_bytes(quad(-2, 2, -2, 2))
         variants = [

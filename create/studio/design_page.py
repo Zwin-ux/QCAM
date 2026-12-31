@@ -299,7 +299,13 @@ class DesignPage(W.QWidget):
         self.dimensions = label("", "name", True)
         self.amount = label("", "muted", True)
         self.status = label("", "small", True)
-        for w in (self.summary, self.dimensions, self.amount, self.status):
+        verification = row(gap=5)
+        self.verified = W.QLabel()
+        self.verified.setPixmap(icon("check", "#008458").pixmap(18, 18))
+        verification.addWidget(self.verified)
+        verification.addWidget(self.summary, 1)
+        info.addLayout(verification)
+        for w in (self.dimensions, self.amount, self.status):
             w.setMinimumWidth(1)
             info.addWidget(w)
         col.addWidget(self.facts)
@@ -326,10 +332,11 @@ class DesignPage(W.QWidget):
                 title, lambda checked=False, k=key: self.finish(k), only=True, tip=title + " display finish"
             )
             w.setCheckable(True)
+            w.setIconSize(C.QSize(18, 18))
             color = assembly_data.MATERIALS[key][0]
             w.setStyleSheet(
                 "QPushButton{background:#" + color + ";border:3px solid white;border-radius:10px}"
-                "QPushButton:checked{border:3px solid #8799b0} QPushButton:focus{border:3px solid #1c49f4}"
+                "QPushButton:focus{border:2px solid #1c49f4}"
             )
             colors.addWidget(w)
             self.tints[key] = w
@@ -378,10 +385,11 @@ class DesignPage(W.QWidget):
     def title(self):
         changed = self.features != self.saved
         prefix = "•   " if changed else ""
-        room = max(48, self.width() - (856 if self.width() < 1180 else 1060))
+        compact = self.width() < 1180
+        room = max(48, self.width() - (898 if compact else 1102))
         metrics = self.filename.fontMetrics()
         name = self.document_name
-        if name.lower().endswith(".qdesign") and metrics.horizontalAdvance(prefix + name) > room:
+        if name.lower().endswith(".qdesign") and (compact or metrics.horizontalAdvance(prefix + name) > room):
             # Keep both the part number and its revision ahead of the common extension.
             name = Path(name).stem
         self.filename.setText(metrics.elidedText(prefix + name, Qt.ElideMiddle, room))
@@ -657,6 +665,7 @@ class DesignPage(W.QWidget):
             plan = self.candidate()
         except ValueError as e:
             self.form.show_heights(None)
+            self.form.show_changes(None, None)
             self.issue(str(e))
             self.plane.draft(None, invalid=True)
             return
@@ -664,6 +673,9 @@ class DesignPage(W.QWidget):
         features = plan["features"]
         profile = features[-1 if self.edit_index is None else self.edit_index]
         self.form.show_heights(profile)
+        if self.edit_index is not None:
+            i = self.edit_index
+            self.form.show_changes(self.features[i], profile, len(features) - i - 1)
         self.plane.draft(profile)
         self.apply.setEnabled(not self.job and self.features != features)
 
@@ -917,6 +929,7 @@ class DesignPage(W.QWidget):
         previous = self.before.isChecked()
         g = (self.baseline[1] if previous else self.receipt)["geometry"]
         bounds = g["bounds_mm"]
+        self.verified.setVisible(not previous)
         self.summary.setText("Before edit   ·   Read only" if previous else "STEP reopened   ·   1 solid")
         self.dimensions.setText(" × ".join(_fmt(b - a) for a, b in zip(bounds, bounds[3:])) + " mm")
         self.amount.setText(_fmt(g["volume_mm3"]) + " mm³")
@@ -995,12 +1008,15 @@ class DesignPage(W.QWidget):
                     raise ValueError
                 expected_mesh = sha256(visual).hexdigest()
             for k, w in self.tints.items():
-                w.setChecked(k == self.tint)
+                selected = k == self.tint
+                w.setChecked(selected)
+                ink = "#172238" if k in ("silver", "amber") else "#ffffff"
+                w.setIcon(icon("check", ink) if selected else G.QIcon())
             box = receipt["geometry"]["bounds_mm"]
             if other:
                 limits = other["geometry"]["bounds_mm"]
                 box = [(min if i < 3 else max)(a, b) for i, (a, b) in enumerate(zip(box, limits))]
-            self.solid.part(path, box, keep_pose, mesh_sha256=expected_mesh)
+            self.solid.part(path, box, keep_pose, mesh_sha256=expected_mesh, finish=self.tint)
             if not keep_pose:
                 self.orbit()
                 self.cameras["Iso"].setChecked(True)

@@ -294,6 +294,12 @@ def _shade(normal, eye, rough, quality):
     fill = max(0.0, _dot(normal, _FILL))
     light = 0.52 + 0.18 * normal[2] + 0.52 * max(0.0, key) + 0.18 * fill
     if quality:
+        # A vertical softbox reflected by cylindrical walls. Use the same
+        # camera basis as the GPU material so the highlight travels on orbit.
+        rx = 2 * facing * normal[0] - eye[0]
+        ry = 2 * facing * normal[1] - eye[1]
+        strip = max(0.0, 1 - abs(0.76 * rx + 0.65 * ry - 0.34) / (0.12 + rough * 0.48))
+        light += (1 - abs(normal[2])) * (0.73 * strip**2 - 0.16)
         reflected = min(1.0, max(0.0, 2 * facing * key - _dot(eye, _KEY)))
         light += 0.30 * reflected ** (24 - 18 * rough) + 0.14 * max(0.0, 1 - facing) ** 3
     return min(255, max(0, round(175 * light)))
@@ -308,7 +314,7 @@ def _palette(finish, selected):
     for i in range(256):
         shade = i / 175
         gain = min(1.04, shade)
-        glow = min(0.23, max(0.0, shade - 0.86) * 0.38)
+        glow = min(0.27, max(0.0, shade - 0.98) * 0.36)
         channels = [min(255, round(255 * (c * gain + (1 - c * 0.65) * glow))) for c in tint]
         result.append(_pixel(*channels, 1))
     return tuple(result)
@@ -360,6 +366,14 @@ def _pixel_coverage(mesh, lens, points, shade, palette, image, depths, owners):
     zlim = lens.radius / 0.9
     cull = mesh.closed_outward and all(abs(point[2]) < zlim for point in points)
     work = scans = 0
+    # A broad overhead light falls off towards the base of an upright
+    # part. Interpolate at vertices so shared edges remain continuous.
+    ramp = None
+    if lens.quality and 0.12 < lens.eye[2] < 0.98:
+        heights = [p[2] for p in mesh.points]
+        low_z, high_z = min(heights), max(heights)
+        if high_z > low_z:
+            ramp = [(z - low_z) / (high_z - low_z) for z in heights]
     facing = bytearray(len(mesh.triangles) + 1)
     for owner, (ai, bi, ci, na, nb, nc) in enumerate(mesh.triangles, 1):
         a, b, c = points[ai], points[bi], points[ci]
@@ -381,11 +395,16 @@ def _pixel_coverage(mesh, lens, points, shade, palette, image, depths, owners):
         scale = 1.0 / ad
         zx, zy = _shade_gradient(a, b, c, b[2] - az, c[2] - az, scale)
         sa, sb, sc = shade[na], shade[nb], shade[nc]
+        if ramp is not None:
+            weight = 32 if abs(mesh.normals[na][2]) < 0.1 else 15
+            sa += round(weight * (ramp[ai] - 0.54))
+            sb += round(weight * (ramp[bi] - 0.54))
+            sc += round(weight * (ramp[ci] - 0.54))
         varied = lens.quality and not (sa == sb == sc)
         if varied:
             sx, sy = _shade_gradient(a, b, c, sb - sa, sc - sa, scale)
         else:
-            color = palette[(sa + sb + sc) // 3]
+            color = palette[min(255, max(0, (sa + sb + sc) // 3))]
         long_slope = (hi[0] - low[0]) / (hi[1] - low[1])
         ym = min(y1, max(y0, math.ceil(mid[1] - 0.5)))
         spans = []
@@ -467,7 +486,7 @@ def _edges(mesh):
     return tuple(result)
 
 
-def _ink(image, owners, points, lens, edges, facing):
+def _ink(image, owners, points, lens, edges, facing, mesh):
     width, height = lens.width, lens.height
     work = 0
     coverage = bytearray(width * height) if lens.quality else None
@@ -520,20 +539,26 @@ def _ink(image, owners, points, lens, edges, facing):
                         continue
                     # Only ink pixels won by an incident triangle, so hidden
                     # lines cannot bleed through a nearly coincident front face.
-                    amount = round(max(0, 1.12 - math.hypot(cx - col, cy - row)) * 150)
+                    amount = round(max(0, 1.52 - math.hypot(cx - col, cy - row)) * 166)
                     if amount > coverage[index]:
                         if not coverage[index]:
                             touched.append(index)
                         coverage[index] = amount
             sx += stepx
             sy += stepy
+    light_rim = 0.1 < lens.eye[2] < 0.98 and sum(mesh.finish[:3]) < 1.65
     for index in touched:
         opacity = coverage[index]
         r, g, b, _ = image[index].to_bytes(4, sys.byteorder)
+        # Catch light on upward-facing rims. Recess walls and end faces
+        # keep their dark contour. Never add pixels outside the actual part.
+        normal = mesh.normals[mesh.triangles[owners[index] - 1][3]]
+        bright = light_rim and normal[2] > 0.7
+        sr, sg, sb = (168, 227, 255) if bright else (18, 30, 59)
         rgb = (
-            r + (46 - r) * opacity // 255,
-            g + (58 - g) * opacity // 255,
-            b + (79 - b) * opacity // 255,
+            r + (sr - r) * opacity // 255,
+            g + (sg - g) * opacity // 255,
+            b + (sb - b) * opacity // 255,
         )
         image[index] = _pixel(*rgb, 1)
 
@@ -550,7 +575,7 @@ def render(mesh, lens):
     palette = _palette(mesh.finish, lens.selected)
     facing = _pixel_coverage(mesh, lens, points, shade, palette, image, depths, owners)
     if lens.edges:
-        _ink(image, owners, points, lens, _edges(mesh), facing)
+        _ink(image, owners, points, lens, _edges(mesh), facing, mesh)
     return image.tobytes()
 
 
