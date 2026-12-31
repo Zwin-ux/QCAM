@@ -1,7 +1,5 @@
 # Create
 
-Describe or sketch a part, compare revisions and export to Blender or SolidWorks.
-
 [![Create beta trailer. Click to watch with sound.](https://www.mazenzwin.com/assets/qcam/preview.webp)](https://www.mazenzwin.com/assets/qcam/trailer.mp4)
 
 On Mac, double-click [Install Create.command](Install%20Create.command) in the downloaded source. [Requirements](create/#mac-installation)
