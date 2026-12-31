@@ -16,8 +16,39 @@ const state = fixture({ equal(a,b) { if (a !== b) throw Error('Unexpected reques
 mount(state.client, ['google']);`, resolveDir: process.cwd(),
 }, bundle: true, write: false, platform: 'browser', format: 'esm' });
 const browser = await chromium.launch({ channel: 'chrome', chromiumSandbox: true });
+// Exercise the built SDK entry point too, with no OAuth provider, cookie or real account.
+async function signedOut() {
+  const server = preview(config, readFileSync(new URL('../dist/app.js', import.meta.url)));
+  const page = await browser.newPage();
+  const errors = [];
+  const requests = [];
+  page.on('pageerror', e => errors.push(e.message));
+  await page.route('https://**', async route => {
+    const url = new URL(route.request().url());
+    requests.push(url.pathname);
+    if (url.href !== config.auth + '/get-session') return route.abort();
+    await route.fulfill({ status: 200, body: 'null', contentType: 'application/json',
+      headers: { 'Access-Control-Allow-Origin': 'http://localhost:5173', 'Access-Control-Allow-Credentials': 'true',
+        'Access-Control-Allow-Headers': route.request().headers()['access-control-request-headers'] || 'content-type' } });
+  });
+  try {
+    server.listen(5173, 'localhost');
+    await once(server, 'listening');
+    await page.goto('http://localhost:5173/');
+    await page.getByRole('button', { name: 'Continue with Google' }).waitFor({ timeout: 9000 });
+    assert.ok(requests.some(path => path.endsWith('/get-session')));
+    assert.deepEqual(errors, []);
+    assert.equal(await page.locator('input').count(), 0);
+    console.log('Bundled Neon client reached signed-out screen');
+  } finally {
+    await page.close();
+    server.close();
+  }
+}
+
 const app = preview(config, mock.outputFiles[0].contents);
 try {
+  await signedOut();
   app.listen(5173, 'localhost');
   await once(app, 'listening');
   for (const width of [320, 1024, 1440]) {
