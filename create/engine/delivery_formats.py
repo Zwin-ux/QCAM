@@ -12,6 +12,7 @@ import zipfile
 
 import project
 import schema
+import viewer
 from exchange import FACET
 
 MESH = {
@@ -106,43 +107,49 @@ def _package(files):
     return target.getvalue()
 
 
-def mill_pair(base, current, read):
+def _pair(base, current, read, *, require_step):
     """Package a checked parent and child. read supplies only verified revision bytes."""
     if not 1 <= base < current:
         raise ValueError("Select a revision with an earlier parent.")
-    files, models, records = {}, [], []
+    files, models, records, meshes = {}, [], [], []
     for number in (base, current):
-        step = read(number, "model.step")
+        mesh = read(number, "model.stl")
         params = read(number, "parameters.json")
         report = json.loads(read(number, "report.json"))
         spec = dict(schema.parse(params), units="mm")
         nominal = schema.expected(spec)
-        hashes = {
-            name: sha256(data).hexdigest()
-            for name, data in (("model.step", step), ("parameters.json", params))
-        }
+        if require_step and not report.get("step"):
+            raise ValueError("Both revisions need a checked STEP solid.")
+        step = read(number, "model.step") if report.get("step") else None
+        inputs = {"model.stl": mesh, "parameters.json": params}
+        if step is not None:
+            inputs["model.step"] = step
+        hashes = {name: sha256(data).hexdigest() for name, data in inputs.items()}
         if (
             json.loads(params) != spec
             or report.get("nominal") != nominal
-            or (report.get("step") or {}).get("solids") != 1
+            or (step is not None and (not step or report["step"].get("solids") != 1))
             or not report.get("stl", {}).get("closed_edges")
             or any(report.get("sha256", {}).get(k) != v for k, v in hashes.items())
         ):
             raise ValueError("The STEP and dimensions do not match the checked revision.")
         stem = f"rev-{number:02d}"
         models.append(spec)
-        files[stem + ".step"] = step
         files[stem + ".qpart"] = params
-        records.append(
-            dict(
-                revision=number,
-                step=stem + ".step",
-                part=stem + ".qpart",
-                step_sha256=hashes["model.step"],
-                part_sha256=hashes["parameters.json"],
-                volume_mm3=nominal["volume_mm3"],
-            )
+        record = dict(
+            revision=number,
+            part=stem + ".qpart",
+            part_sha256=hashes["parameters.json"],
+            volume_mm3=nominal["volume_mm3"],
         )
+        if step is not None:
+            files[stem + ".step"] = step
+            record.update(step=stem + ".step", step_sha256=hashes["model.step"])
+        records.append(record)
+        points, faces = _mesh(mesh)
+        if len(points) > 65535:
+            raise ValueError("Too many vertices for this comparison.")
+        meshes.append(dict(points=points, faces=faces, size=viewer.size_text(nominal["bounds_mm"])))
     a, b = models
     if a["kind"] != b["kind"]:
         raise ValueError("Choose two revisions of the same part family.")
@@ -159,6 +166,20 @@ def mill_pair(base, current, read):
         changes=changes,
         nominal_volume_delta_mm3=delta,
     )
+    files["compare.html"] = viewer.comparison(summary, meshes, files)
+    return files, summary
+
+
+def comparison_page(base, current, read):
+    files, _ = _pair(base, current, read, require_step=False)
+    return files["compare.html"]
+
+
+def mill_pair(base, current, read):
+    files, summary = _pair(base, current, read, require_step=True)
+    records = [summary["parent"], summary["selected"]]
+    changes = summary["changes"]
+    delta = summary["nominal_volume_delta_mm3"]
     files["changes.json"] = json.dumps(summary, indent=2, sort_keys=True, allow_nan=False).encode()
     lines = [
         f"{key.replace('_', ' ')}  {v['before']:g} -> {v['after']:g} {v['unit']}"
@@ -168,7 +189,7 @@ def mill_pair(base, current, read):
         [
             f"Create Mill    Revision {base:02d} -> {current:02d}",
             "",
-            "Extract this ZIP. Open the STEP files in Create Mill.",
+            "Extract this ZIP. Open compare.html in your browser or the STEP files in Create Mill.",
             f"Parent    {records[0]['step']}",
             f"Selected  {records[1]['step']}",
             "Use Open part in Create to edit either QPART.",
@@ -317,9 +338,16 @@ def select(values, *, portable=False):
     return list(dict.fromkeys(selected))
 
 
-def write(path, formats, *, desktop=False):
+def write(path, formats, *, desktop=False, before=None):
     # Extra files live beside the original folder. Its strict inventory stays valid.
     data = exports(formats, lambda key: (path / key).read_bytes())
+    if before is not None:
+        # Rebuild the baseline from dimensions in private scratch space. Never load an external path.
+        mode = "step" if (path / "model.step").is_file() else "portable"
+        with tempfile.TemporaryDirectory(prefix="create-before-") as temp:
+            baseline, _ = project.generate(before, Path(temp), mode=mode, bundle=False)
+            sources = {1: baseline, 2: path}
+            data["compare.html"] = comparison_page(1, 2, lambda n, key: (sources[n] / key).read_bytes())
     folder = Path(tempfile.mkdtemp(prefix="exports-", dir=path.parent))
     try:
         for filename, blob in data.items():

@@ -30,6 +30,9 @@ class SessionActions:
         self.save_project_action = self.new_menu.addAction(
             icon("export"), "Save project as…", self.save_project_file
         )
+        self.compare_action = self.new_menu.addAction(
+            icon("export"), "Save browser comparison…", self.export_comparison
+        )
         self.mill_action = self.new_menu.addAction(
             icon("export"), "Export for Create Mill…", self.export_mill
         )

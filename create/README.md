@@ -56,17 +56,32 @@ To run the same portable export from the command line, send a part specification
 
 Set a local stdio client to run your Python interpreter with `-IB` and the absolute path to `create/engine/server.py` as separate arguments. Use the desktop environment for STEP. The local server keeps its existing `qcam-create` identifier. The separate hosted service has its own tools and limits.
 
-Try **Build P08 for Blender and SolidWorks** or **Make a plate 100 x 60 x 8 mm**. The `create_part` prompt template prepares a request without generating files. The `qcam_prompt` tool accepts an example or supported dimensions, plus an optional edit. For example, here are the tool arguments for a plate with a 66 mm slot and all available formats.
+Try **Build P08 for Blender and SolidWorks** or **Make a plate 100 x 60 x 8 mm**. The `create_part` prompt template prepares a request without generating files. The `qcam_prompt` tool accepts an example or supported dimensions, plus an optional edit. Set `compare` to `true` to include both versions in `compare.html`. Leave it out for the edited part alone.
 
 ```json
-{"prompt":"Build P08","edit":"Set slot_length=66 units=mm","exports":["all"]}
+{"prompt":"Build P08","edit":"Set slot_length=66 units=mm","compare":true,"exports":["all"]}
 ```
 
 `qcam_create` also accepts `exports` alongside its flat dimensions. Choose formats by file extension or use `blender`, `solidworks`, `fusion`, `freecad` or `openscad`. The result names a fresh export folder under `~/QCAM Models` with separate files and `exports.zip`. The original checked model folder stays unchanged. A prompt without an export choice includes GLB and an editable part.
 
+## Compare revisions offline
+
+Edit a part, then choose **Export → Save browser comparison**. Open the saved HTML in a browser. Drag across the model to rotate both revisions or move the divider to compare the same location. Select **A** or **B** to see one side. With the model focused, use the arrow keys, +, − and Home. Tab to the divider and use the arrows to slide it.
+
+The page includes both editable QPART files and any available STEP files. Use the download links under the revision you want. The difference in nominal volume is B minus A. Equal volumes can describe different shapes.
+
+From `create/`, pass two JSON objects on separate lines to compare custom parts. The second is the active model. Find `compare.html` in the exports folder and in `exports.zip`.
+
+```sh
+python3 -IB engine/create.py --chat --compare <<'PARTS'
+{"kind":"plate","length":126,"width":70,"thickness":8,"slot_length":66,"slot_width":15}
+{"kind":"plate","length":126,"width":70,"thickness":8,"slot_length":70,"slot_width":15}
+PARTS
+```
+
 ## Compare revisions in Create Mill
 
-After a local edit, choose **Export → Export for Create Mill**. The numbers show the actual parent and selected revision. Both must have checked STEP solids in the same part family. Extract the ZIP, then open each STEP in Create Mill. Read `README.txt` for the changed dimensions and signed nominal volume change. `changes.json` includes file hashes. Use **File → Open part** on either QPART to edit it again.
+After a local edit, choose **Export → Export for Create Mill**. The numbers show the actual parent and selected revision. Both must have checked STEP solids in the same part family. Extract the ZIP. Open `compare.html` to inspect the change or open each STEP in Create Mill. Read `README.txt` for the changed dimensions and signed nominal volume change. `changes.json` includes file hashes. Use **File → Open part** on either QPART to edit it again.
 
 Only the two models and their comparison are included. No conversation, machine setup or toolpaths are shared. To transfer one revision, use the STEP export.
 

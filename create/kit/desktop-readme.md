@@ -6,6 +6,8 @@ Create a plate, flange or L-bracket from stated dimensions. Ask for **P08** to m
 
 ## What changes on your computer
 
+To compare an edit, use `qcam_prompt` with `prompt`, `edit` and `compare: true`. Open `compare.html` in the exports folder. It contains both editable parts and available STEP files.
+
 The three local tools run Python 3.9+ on your machine. `qcam_prd` reads the bundled example register. `qcam_create` and `qcam_prompt` each write a new private folder under **QCAM Models** in your home directory on each request. The model path is chosen locally. The tools accept supported part descriptions, dimensions and export names. Optional exports go in a separate new folder. GLB and glTF are in metres. STEP is a solid without the native feature history. Import STL, OBJ and PLY at one millimetre per unit. It has no network client, account integration, shell, machine communication or overwrite action. As with any assistant, content that the chat client receives may be processed by that service. Use a public example first.
 
 Open **model.html** in a browser to orbit the geometry. Press 1–4 over the focused model for Iso, XY, XZ and YZ, Home to fit, E for edges. Share **part.zip** for the model, dimensional recipe, editable OpenSCAD, preview and readback report. Set STL units to mm in the receiving application.

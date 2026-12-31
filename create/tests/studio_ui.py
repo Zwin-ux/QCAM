@@ -598,6 +598,8 @@ def check_part(ui, work):
     capture(ui, "project-restored")
     if expects_step:
         check_mill_pair(ui, work, 3, 0)
+    else:
+        files_match_page(ui, work, 3)
     with (
         patch.object(W.QFileDialog, "getOpenFileName", return_value=(str(saved), "")),
         patch.object(W.QMessageBox, "question", return_value=W.QMessageBox.Yes),
@@ -634,10 +636,23 @@ def check_part(ui, work):
     )
 
 
+def files_match_page(ui, work, current):
+    assert ui.revision_pair() == (1, current) and ui.compare_action.isEnabled()
+    path = work / f"compare-r01-r{current:02d}.html"
+    with patch.object(W.QFileDialog, "getSaveFileName", return_value=(str(path), "")) as picker:
+        ui.compare_action.trigger()
+        assert Path(picker.call_args.args[2]).name == path.name
+    page = path.read_bytes()
+    assert b"__PAIR__" not in page and b"Set slot_length" not in page
+    assert f"rev-{current:02d}.qpart".encode() in page
+    assert (b"rev-01.step" in page) == expects_step
+    return page
+
+
 def check_mill_pair(ui, work, current, delta):
     import zipfile
 
-    assert ui.mill_revisions() == (1, current)
+    assert ui.revision_pair(mill=True) == (1, current)
     name = f"create-mill-r01-r{current:02d}.zip"
     target = work / name
     with patch.object(W.QFileDialog, "getSaveFileName", return_value=(str(target), "")) as picker:
@@ -649,7 +664,8 @@ def check_mill_pair(ui, work, current, delta):
         assert changes["changes"] == (
             {"slot_length": {"before": 66, "after": 70, "unit": "mm"}} if delta else {}
         )
-        inventory = {"README.txt", "changes.json"}
+        inventory = {"README.txt", "changes.json", "compare.html"}
+        assert files_match_page(ui, work, current) == source.read("compare.html")
         for key, number in (("parent", 1), ("selected", current)):
             info = changes[key]
             assert info["revision"] == number
@@ -707,13 +723,20 @@ def check_exports(ui, work):
 
     if expects_step:
         check_mill_pair(ui, work, 2, -480)
+    else:
+        files_match_page(ui, work, 2)
     target = work / "stale"
 
     def stale(*_args, **_options):
         ui.show_revision(1)
         return str(target), ""
 
-    saves = [entries["3D printing · 3MF…"].trigger, ui.save_session, ui.reviewer.export_zip]
+    saves = [
+        entries["3D printing · 3MF…"].trigger,
+        ui.save_session,
+        ui.reviewer.export_zip,
+        entries["Save browser comparison · 01 → 02…"].trigger,
+    ]
     if expects_step:
         saves.append(ui.mill_action.trigger)
     for save in saves:
@@ -721,7 +744,7 @@ def check_exports(ui, work):
             save()
             picker.assert_called_once()
         assert not list(work.glob("stale*"))
-        assert ui.index == 0 and not ui.mill_action.isEnabled()
+        assert ui.index == 0 and not ui.mill_action.isEnabled() and not ui.compare_action.isEnabled()
         ui.show_revision(2)
         with patch.object(W.QFileDialog, "getSaveFileName", return_value=("", "")) as picker:
             save()

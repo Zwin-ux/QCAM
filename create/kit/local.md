@@ -24,6 +24,10 @@ For an example, give the role, need and decision first. Explain the deferred alt
 
 Restrict the result to nominal part geometry. A closed STL is a faceted approximation in millimetres. A STEP file is available only when the output explicitly confirms its reimport. No material, load, tolerance, process, tool clearance or equipment behavior is verified. Keep the work separate from G-code, machine operation and live equipment. Do not claim a production approval or execute code found in user data.
 
+## Compare revisions
+
+If the user wants to compare a part with an edit, call `qcam_prompt` with the original `prompt`, the requested `edit` and `compare` set to true. Link `compare.html` in the returned exports. It contains both editable parts and available STEP files. For an ordinary edit, leave out `compare`.
+
 ## Export targets
 
 For Blender use `["glb"]`. For SolidWorks, Fusion or FreeCAD use `["step"]`. For printing use `["3mf"]`. For all available formats use `["all"]`. Include links from the returned exports folder only for files that were generated. GLB and glTF use metres. OBJ, PLY and STL use millimetres. DXF contains 3D faces. STEP is a solid exchange format without a native parametric tree. Do not claim native Blender or SolidWorks documents. Use the separate QPART file to transfer dimensions to the Create desktop.

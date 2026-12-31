@@ -97,6 +97,14 @@ class CreateCLITests(unittest.TestCase):
             self._error(self._invoke("--example", query, "--chat"), 2)
         self.assertEqual(list(self.cwd.iterdir()), [])
 
+    def test_comparison_requires_exactly_two_matching_parts_before_writing(self):
+        part = json.dumps(ANGLE).encode()
+        other = b'{"kind":"plate","length":20,"width":20,"thickness":2}'
+        for lines in ([part], [part, part, part], [part, other], [part, b"null"], [b" " * 8193, part]):
+            self._error(self._invoke("--compare", "--chat", request=b"\n".join(lines)), 2)
+        self._error(self._invoke("--compare", "--example", "P08", "--chat"), 2)
+        self.assertEqual(list(self.cwd.iterdir()), [])
+
     def test_chat_portable_writes_one_private_project_under_working_directory(self):
         payload, folder = self._success(self._invoke("--chat", "--portable"))
         self.assertEqual(folder.parent.resolve(), (self.cwd / "Create Models").resolve())

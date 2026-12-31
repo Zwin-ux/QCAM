@@ -242,11 +242,12 @@ class ServerTests(unittest.TestCase):
 
     def test_prompt_exports_checked_part_separately_from_original_inventory(self):
         args = {"prompt": "Build P08 for Blender and 3MF", "edit": "Set slot_length=66 units=mm"}
-        original, prompt = self.run_frames(
+        original, prompt, compared = self.run_frames(
             modern("tools/call", 1, {"name": "qcam_create", "arguments": dict(PART, exports=["obj"])}),
             modern("tools/call", 2, {"name": "qcam_prompt", "arguments": args}),
+            modern("tools/call", 3, {"name": "qcam_prompt", "arguments": dict(args, compare=True)}),
         )
-        for reply in (original, prompt):
+        for reply in (original, prompt, compared):
             self.assertFalse(reply["result"]["isError"])
             text, preview = reply["result"]["content"]
             self.assertEqual(preview["mimeType"], "image/png")
@@ -255,7 +256,8 @@ class ServerTests(unittest.TestCase):
             exports = self.home / summary["exports"]["folder"][2:]
             self.assertEqual(set(summary["files"]), {p.name for p in output.iterdir()})
             self.assertEqual(set(summary["exports"]["files"]), {p.name for p in exports.iterdir()})
-            if reply is prompt:
+            self.assertEqual((exports / "compare.html").exists(), reply is compared)
+            if reply is not original:
                 self.assertEqual(json.loads((output / "parameters.json").read_bytes())["slot_length"], 66)
                 self.assertEqual((exports / "model.glb").read_bytes()[:4], b"glTF")
                 self.assertTrue((exports / "model.3mf").is_file())
@@ -264,6 +266,8 @@ class ServerTests(unittest.TestCase):
 
     def test_invalid_export_or_incomplete_prompt_writes_nothing(self):
         invalid = [
+            {"prompt": "Build P08", "compare": True},
+            {"prompt": "Build P08", "edit": "Set slot_length=66 units=mm", "compare": "true"},
             {"prompt": "Build P08", "exports": ["../file"]},
             {"prompt": "Build P08", "exports": []},
             {"prompt": "Build P08", "exports": "obj"},

@@ -60,8 +60,17 @@ class ClientKits(unittest.TestCase):
                 original = Path(json.loads(example.stdout)["folder"]) / "parameters.json"
                 self.assertEqual(language.part_file(original.read_bytes()), dict(spec, slot_length=62))
                 result = subprocess.run(
-                    [sys.executable, "-IB", str(entry), "--chat", "--portable", "--export", "all"],
-                    input=json.dumps(spec).encode(),
+                    [
+                        sys.executable,
+                        "-IB",
+                        str(entry),
+                        "--chat",
+                        "--portable",
+                        "--export",
+                        "all",
+                        "--compare",
+                    ],
+                    input=original.read_bytes().replace(b"\n", b"") + b"\n" + json.dumps(spec).encode(),
                     cwd=dest,
                     env=env,
                     check=True,
@@ -72,5 +81,9 @@ class ClientKits(unittest.TestCase):
                 output = Path(files["folder"])
                 self.assertEqual(output.parent, dest / "Create Models")
                 self.assertEqual(language.part_file((output / "model.qpart").read_bytes()), spec)
+                page = (output / "compare.html").read_bytes()
+                self.assertIn(b"rev-01.qpart", page)
+                self.assertIn(b"rev-02.qpart", page)
+                self.assertNotIn(b"rev-01.step", page)
                 outputs.append((output / "exports.zip").read_bytes())
             self.assertEqual(outputs[0], outputs[1])

@@ -469,7 +469,19 @@ class Window(SessionActions, W.QMainWindow):
         self.export.setEnabled(has and idle and not self.stock.plan)
         self.export.setText(f"Export · {self.index + 1:02d}" if has else "Export")
         self.export.setAccessibleName(f"Export revision {self.index + 1:02d}" if has else "Export")
-        pair = self.mill_revisions()
+        pair = self.revision_pair()
+        self.compare_action.setEnabled(bool(pair))
+        self.compare_action.setText(
+            f"Save browser comparison · {pair[0]:02d} → {pair[1]:02d}…"
+            if pair
+            else "Save browser comparison…"
+        )
+        self.compare_action.setToolTip(
+            "Save both revisions in one offline page with editable parts and available STEP files."
+            if pair
+            else "Make an edit to compare two revisions of the same kind."
+        )
+        pair = self.revision_pair(mill=True)
         self.mill_action.setEnabled(bool(pair))
         self.mill_action.setText(
             f"Export for Create Mill · {pair[0]:02d} → {pair[1]:02d}…" if pair else "Export for Create Mill…"
@@ -504,6 +516,8 @@ class Window(SessionActions, W.QMainWindow):
         self.file_menu.addAction("Save supplier review…", self.reviewer.export_zip)
         self.file_menu.addAction("Save conversation…", self.save_session)
         self.file_menu.addAction(self.save_project_action)
+        if self.compare_action.isEnabled():
+            self.file_menu.addAction(self.compare_action)
         if self.mill_action.isEnabled():
             self.file_menu.addAction(self.mill_action)
         self.file_menu.addSeparator()
@@ -529,7 +543,7 @@ class Window(SessionActions, W.QMainWindow):
             if name in data["sha256"]:
                 more.addAction(text + "…", lambda checked=False, k=name: self.save_as(k))
 
-    def mill_revisions(self):
+    def revision_pair(self, *, mill=False):
         n = self.index + 1
         if not self.project_ready() or not 1 <= n <= len(self.revisions):
             return None
@@ -537,12 +551,18 @@ class Window(SessionActions, W.QMainWindow):
         if not base or not 1 <= base < n:
             return None
         a, b = self.revisions[base - 1], self.revisions[n - 1]
-        if a["step"] and b["step"] and a["spec"]["kind"] == b["spec"]["kind"]:
+        if a["spec"]["kind"] == b["spec"]["kind"] and (not mill or (a["step"] and b["step"])):
             return base, n
         return None
 
     def export_mill(self):
-        pair = self.mill_revisions()
+        self._export_pair(mill=True)
+
+    def export_comparison(self):
+        self._export_pair(mill=False)
+
+    def _export_pair(self, *, mill):
+        pair = self.revision_pair(mill=mill)
         if pair is None:
             return
         base, n = pair
@@ -558,7 +578,7 @@ class Window(SessionActions, W.QMainWindow):
 
         def recheck():
             if (
-                self.mill_revisions() != pair
+                self.revision_pair(mill=mill) != pair
                 or any(self.revisions[i - 1] is not revision for i, revision in selected.items())
                 or any(
                     documents.checked_file(self.output, selected[i], key)[1] != data
@@ -568,21 +588,30 @@ class Window(SessionActions, W.QMainWindow):
                 raise ValueError("The selected pair changed. Choose the revisions again.")
 
         try:
-            data = delivery_formats.mill_pair(base, n, read)
+            if mill:
+                data = delivery_formats.mill_pair(base, n, read)
+                caption = "Create Mill"
+                name = f"create-mill-r{base:02d}-r{n:02d}.zip"
+            else:
+                data = delivery_formats.comparison_page(base, n, read)
+                caption = "Save comparison with both models"
+                name = f"compare-r{base:02d}-r{n:02d}.html"
             if documents.new_document(
                 self,
-                f"Create Mill · Revisions {base:02d} → {n:02d}",
-                f"create-mill-r{base:02d}-r{n:02d}.zip",
+                f"{caption} · Revisions {base:02d} → {n:02d}",
+                name,
                 data,
                 before_write=recheck,
             ):
                 self.notify_status(
-                    f"Saved revisions {base:02d} and {n:02d}. Extract the ZIP to open both STEP files in Create Mill."
+                    "Extract the ZIP to compare both revisions or open the STEP files in Create Mill."
+                    if mill
+                    else f"Open the saved HTML file to compare revisions {base:02d} and {n:02d} offline."
                 )
         except ValueError as exc:
             self.warn(str(exc))
         except (OSError, transport.Unavailable):
-            self.warn("Couldn’t verify both STEP revisions. Check the original files.")
+            self.warn("Couldn’t verify both revisions. Check the original files.")
 
     def export_formats(self, fmt):
         index = self.index
@@ -1289,6 +1318,7 @@ class Window(SessionActions, W.QMainWindow):
             self.open_part,
             self.open_project_action,
             self.save_project_action,
+            self.compare_action,
             self.mill_action,
             self.restore_action,
             self.open_saved,

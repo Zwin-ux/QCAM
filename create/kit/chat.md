@@ -20,6 +20,10 @@ For an example, give the role, need and decision first. Explain the deferred alt
 3. In the chat’s writable downloads folder, run `python3 -IB <skill-folder>/engine/create.py --chat --export qpart`. Resolve the script relative to this skill. For an unmodified catalog part, add `--example` and its exact ID, such as `P08`. For edits and custom parts, omit that option and send the complete dimensions as JSON on standard input. Use a subprocess argument array, never shell interpolation. Add one `--export` argument per requested format from the list below. The generator works offline. If code execution is unavailable, give the parameters and explain what remains to be built.
 4. Read the JSON result. Show `preview.png` from `folder`. Link the requested files and `model.qpart` from `exports.folder`, or offer `exports.zip` for multiple formats. Use `part.zip` for the original model and check report. List only actual outputs. State the size and checks. To keep editing, download `model.qpart` and use **File → Open part** in Create.
 
+## Compare two revisions
+
+When the user asks for a before-and-after comparison, add `--compare` and supply two complete JSON objects on separate lines of standard input, original first. Omit `--example`. Use one part family. Link `compare.html` from the exports folder and explain that it includes both editable parts and any available STEP files. Other requested exports use the second revision. Keep ordinary edits to a single model unless the user asks for both.
+
 ## Export choices
 
 - Use `glb` for Blender or `gltf` for the web. Both are in metres, Y up.

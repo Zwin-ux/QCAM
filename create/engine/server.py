@@ -108,6 +108,7 @@ def listing():
             "Build one local plate, flange or angle from a supported description or example ID. "
             "Try 'Build P08 for Blender and SolidWorks' or 'Make a plate 100 x 60 x 8 mm'. "
             "Optional edit applies to this part only, e.g. 'Set slot_length=66 units=mm'. "
+            "Set compare to true with an edit to include both revisions in compare.html. "
             "Use exports for extra files. No network, commands, paths or machine control."
         ),
         "inputSchema": {
@@ -117,6 +118,10 @@ def listing():
             "properties": {
                 "prompt": {"type": "string", "minLength": 1, "maxLength": 1300},
                 "edit": {"type": "string", "minLength": 1, "maxLength": 1300},
+                "compare": {
+                    "type": "boolean",
+                    "description": "Include both revisions in an interactive offline comparison.",
+                },
                 "exports": OUTPUTS,
             },
         },
@@ -135,9 +140,12 @@ def _part(name, args):
     fields = args.copy()
     formats = delivery.select(fields.pop("exports")) if "exports" in fields else []
     if name == "qcam_create":
-        return fields, formats
+        return fields, formats, None
+    compare = fields.pop("compare", False)
+    if type(compare) is not bool or (compare and "edit" not in fields):
+        raise schema.Invalid("Use compare=true with an edit to include both revisions.")
     if set(fields) - {"prompt", "edit"}:
-        raise schema.Invalid("Use prompt, optional edit and exports only.")
+        raise schema.Invalid("Use prompt, optional edit, compare and exports only.")
     phrase = _text(fields.get("prompt"))
     pieces = re.split(r"\s+for\s+", phrase, flags=re.I)
     if len(pieces) == 2:
@@ -151,9 +159,12 @@ def _part(name, args):
             formats = list(dict.fromkeys(formats + extra))
             phrase = pieces[0]
     spec = language.parse(phrase)
+    before = spec.copy() if compare else None
     if "edit" in fields:
         spec = language.parse(_text(fields["edit"]), spec)
-    return spec, formats or ["glb", "qpart"]
+    if before and before["kind"] != spec["kind"]:
+        raise schema.Invalid("Choose two revisions of the same part family.")
+    return spec, formats or ["glb", "qpart"], before
 
 
 def _error(ident, code, extra=None):
@@ -181,12 +192,12 @@ def invoke(name, args):
             result = library.find(args["query"], args.get("page", 1))
             attachments = []
         elif name in ("qcam_create", "qcam_prompt"):
-            spec, formats = _part(name, args)
+            spec, formats, before = _part(name, args)
             path, report = project.generate(spec)
             result = project.summary(path, report, desktop=True)
             if formats:
                 try:
-                    result["exports"] = delivery.write(path, formats, desktop=True)
+                    result["exports"] = delivery.write(path, formats, desktop=True, before=before)
                 except Exception:
                     shutil.rmtree(path, ignore_errors=True)
                     raise

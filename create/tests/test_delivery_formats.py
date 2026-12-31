@@ -3,6 +3,8 @@
 import base64
 from io import BytesIO
 import json
+from hashlib import sha256
+import re
 from pathlib import Path
 import tempfile
 import struct
@@ -20,6 +22,37 @@ from studio import language
 
 
 class DeliveryTests(unittest.TestCase):
+    def test_portable_comparison_is_self_contained_and_binds_the_mesh(self):
+        with tempfile.TemporaryDirectory() as root:
+            paths = {}
+            for i, length in [(1, 66), (3, 70)]:
+                spec = dict(language.parse("P08"), slot_length=length)
+                paths[i], _ = project.generate(spec, Path(root), mode="portable")
+
+            def read(i, key):
+                return (paths[i] / key).read_bytes()
+
+            page = delivery.comparison_page(1, 3, read)
+            self.assertNotIn(str(root).encode(), page)
+            self.assertNotIn(b"rev-02", page)
+            self.assertNotIn(b"__PAIR__", page)
+            script = page.split(b"<script>")[1].split(b"</script>")[0]
+            self.assertIn(b"sha256-" + base64.b64encode(sha256(script).digest()), page)
+            payload = json.loads(re.search(rb"const pair = (.+);", script).group(1))
+            self.assertEqual(payload["delta"], -480)
+            self.assertEqual(len(payload["changes"]), 1)
+            self.assertEqual(set(payload["downloads"]), {"rev-01.qpart", "rev-03.qpart"})
+            for which, i in enumerate((1, 3)):
+                raw = base64.b64decode(payload["downloads"][f"rev-{i:02d}.qpart"], validate=True)
+                self.assertEqual(raw, read(i, "parameters.json"))
+                points, faces = delivery._mesh(read(i, "model.stl"))
+                self.assertEqual(payload["meshes"][which]["points"], list(map(list, points)))
+                self.assertEqual(payload["meshes"][which]["faces"], list(map(list, faces)))
+            with self.assertRaisesRegex(ValueError, "checked STEP"):
+                delivery.mill_pair(1, 3, read)
+            with self.assertRaisesRegex(ValueError, "checked revision"):
+                delivery.comparison_page(1, 3, lambda i, key: read(1 if key == "model.stl" else i, key))
+
     @unittest.skipUnless(project.has_step(), "requires STEP")
     def test_mill_pair_rejects_mismatched_inputs(self):
         with tempfile.TemporaryDirectory() as root:

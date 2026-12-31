@@ -43,6 +43,9 @@ ENGINE = (
     "server.py",
     "viewer.html",
     "viewer.js",
+    "viewport.js",
+    "compare.html",
+    "compare.js",
     "viewer.py",
 )
 STUDIO = (

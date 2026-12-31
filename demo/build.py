@@ -58,7 +58,7 @@ def samples():
 def build():
     models = samples()
     digest = sha256(models.encode()).hexdigest()
-    js = ("(() => {\n" + read("viewport.js") + "\n"
+    js = ("(() => {\n" + read("../create/engine/viewport.js") + read("viewport.js") + "\n"
           + f'const samplesHash="{digest}";\n' + read("Screening.js") + "\n})();")
     css = read("Screening.css")
     assets = {

@@ -221,3 +221,11 @@ A model export identifies the selected revision. The Mill ZIP follows the record
 A save stages a complete file beside its destination, verifies that the selection and source bytes still match, and publishes it without replacing an existing file. Use a local volume that supports hard links. If a network or removable volume refuses the save, save locally first and copy the file across.
 
 Conversation files include messages and local references. A Mill comparison contains only the two checked STEP files, two editable parts, and a text and JSON summary. The action never launches another app or sends a file.
+
+## Compare two chat revisions in a browser
+
+A reviewer can open one offline HTML file from Export, the Mill ZIP, a local MCP edit or the portable CLI. Use a divider and a shared camera so a small edit stays in the same place. The demo and comparison use the same viewport code. The demo frames individual parts separately. A comparison uses the union of the two projected bounds and one scale, preserving offsets even when a part grows on one side.
+
+An ordinary edit exports the selected result. A comparison explicitly includes both editable models. The desktop follows the recorded parent. The CLI receives two complete specifications. The local prompt tool builds the original separately only when the caller requests a comparison. The viewer receives verified meshes and fixed downloads, with no prompts, names of local folders, machining data or requests to a service.
+
+The number is signed nominal volume change. The split view shows two faceted surfaces. Neither is a measure of a swept cutter volume. A position change can leave volume unchanged. The original viewer and its saved model hashes remain unchanged.

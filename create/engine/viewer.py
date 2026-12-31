@@ -102,3 +102,33 @@ def assemble(spec, report, files, *, beta=False):
     for key, value in tokens.items():
         page = page.replace("__" + key + "__", value)
     return page.encode("utf-8")
+
+
+def comparison(summary, meshes, files):
+    """One offline document. Only checked geometry, dimensions and fixed download names."""
+    records = [summary["parent"], summary["selected"]]
+    title = TITLES[summary["kind"]]
+    details = [dict(label=LABELS[key], **item) for key, item in summary["changes"].items()]
+    payload = dict(
+        kind=summary["kind"],
+        versions=records,
+        meshes=meshes,
+        changes=details,
+        delta=summary["nominal_volume_delta_mm3"],
+        downloads={name: _encode(raw) for name, raw in files.items()},
+    )
+    raw = json.dumps(payload, ensure_ascii=True, separators=(",", ":"), allow_nan=False).replace(
+        "<", "\\u003c"
+    )
+    script = (ROOT / "viewport.js").read_text("utf-8") + (ROOT / "compare.js").read_text("utf-8")
+    script = script.replace("__PAIR__", raw)
+    if "</script" in script.lower():
+        raise ValueError("Invalid comparison page.")
+    page = (ROOT / "compare.html").read_text("utf-8")
+    return (
+        page.replace("__TITLE__", escape(title))
+        .replace("__ICON__", _encode((ROOT.parent / "assets" / "icon.png").read_bytes()))
+        .replace("__INTEGRITY__", _encode(sha256(script.encode()).digest()))
+        .replace("__SCRIPT__", script)
+        .encode("utf-8")
+    )
