@@ -341,7 +341,7 @@ class Reference(W.QDialog):
         top = W.QWidget()
         top.setObjectName("topBar")
         row = box(top,True,(16,9,12,9),10)
-        row.addWidget(label("QCAM","wordmark"))
+        row.addWidget(label("Create","wordmark"))
         row.addWidget(label("Drawing    /","breadcrumb"))
         self.message = label("Open an ASCII DXF to inspect model space.","breadcrumb",True)
         row.addWidget(self.message,1)

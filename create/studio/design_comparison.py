@@ -225,7 +225,7 @@ class Comparison(W.QWidget):
         bar.setFixedHeight(56)
         top = row(bar, (15, 0, 14, 0), 8)
         main.addWidget(bar)
-        top.addWidget(label("QCAM", "mark"))
+        top.addWidget(label("Create", "mark"))
         self.back = button("Back to design", self.leave, role="line", symbol="left")
         top.addWidget(self.back)
         top.addSpacing(4)

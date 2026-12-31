@@ -59,7 +59,7 @@ export function interactions(env, { now = Date.now, build = render, send = fetch
     try {
       result = await build(job.spec, job);
     } catch {
-      result = { error: 'QCAM could not check this part. Try simpler dimensions.' };
+      result = { error: 'Create could not check this part. Try simpler dimensions.' };
     }
     const controls = result.error ? [] : cards.save(job, result);
     const target = 'https://discord.com/api/v10/webhooks/' + app + '/' + encodeURIComponent(token)
@@ -108,7 +108,7 @@ export function interactions(env, { now = Date.now, build = render, send = fetch
       }
     }
     if (active || total >= 12 || mine >= 3) {
-      return { reply: privateReply('QCAM is busy. Try again in a minute.') };
+      return { reply: privateReply('Create is busy. Try again in a minute.') };
     }
     const id = event.id;
     seen.set(id, { time, user });
@@ -121,7 +121,7 @@ export function interactions(env, { now = Date.now, build = render, send = fetch
           await deliver(event.token, { ...request, id, owner: user, channel: event.channel_id });
         } catch {
           // Network errors can contain the webhook token. Never log request data or exceptions.
-          console.error('QCAM could not deliver a reply to Discord.');
+          console.error('Create could not deliver a reply to Discord.');
         } finally {
           active = false;
         }

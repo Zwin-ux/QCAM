@@ -1,9 +1,9 @@
 ---
 name: qcam-create
-description: Generate a simple plate, circular flange, spacer or right-angle bracket with checked model files, or write an engineering PRD from one of 100 dimensioned decisions. Use for QCAM part requests, product requirements, design tradeoffs and example verification.
+description: Generate a simple plate, circular flange, spacer or right-angle bracket with checked model files, or write an engineering PRD from one of 100 dimensioned decisions. Use for Create and legacy QCAM part requests, product requirements, design tradeoffs and example verification.
 ---
 
-# QCAM Create
+# Create
 
 Follow the user's requested outcome. A brief or design discussion needs no model write. For a model request, build one part from explicit dimensions and show the result. The user can also choose an example ID. Keep variants separate. Never replace a previous part.
 

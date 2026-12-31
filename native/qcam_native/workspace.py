@@ -632,7 +632,7 @@ class MainWindow(W.QMainWindow):
         self.caption.setToolTip(title)
         self.status.setText(self.status.fontMetrics().elidedText(note,Qt.ElideMiddle,max(250,self.width()-395)))
         self.status.setToolTip(note)
-        self.setWindowTitle("QCAM · "+(title or self.mode.capitalize()))
+        self.setWindowTitle("Create · "+(title or self.mode.capitalize()))
 
     def find_in_context(self):
         if self.mode=="catalog":

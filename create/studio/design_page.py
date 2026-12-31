@@ -140,7 +140,7 @@ class DesignPage(W.QWidget):
         mark = label()
         mark.setPixmap(self.owner.windowIcon().pixmap(30, 30))
         cells.addWidget(mark)
-        cells.addWidget(label("QCAM", "mark"))
+        cells.addWidget(label("Create", "mark"))
         cells.addSpacing(7)
         self.back = button(
             "Back", self.leave, symbol="left", role="line", tip="Return to Create and keep this design open"

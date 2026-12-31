@@ -60,7 +60,7 @@ def tools():
             "securitySchemes": [{"type": "noauth"}],
             "_meta": {"securitySchemes": [{"type": "noauth"}]},
             "description": (
-                "Look up an authored QCAM mechanical design example by ID, such as P08, or search "
+                "Look up an authored Create mechanical design example by ID, such as P08, or search "
                 "the 100 example briefs by a few terms. A specific ID includes exact dimensions, "
                 "a design decision, an alternative and a proposed test. No model is generated."
             ),
@@ -201,4 +201,4 @@ class Parts:
                 "The review service is at capacity. Wait a minute and try the same dimensions again."
             )
         except Exception:
-            return failure("QCAM could not verify a model for those dimensions. Try a simpler part.")
+            return failure("Create could not verify a model for those dimensions. Try a simpler part.")

@@ -1,4 +1,4 @@
-# Contributing to QCAM
+# Contributing to Create
 
 Fork the repository and create a branch from `main`. Keep each pull request focused on one change. Include a public example, the result you expected, what changed and the checks you ran.
 

@@ -927,6 +927,29 @@ def native(paths, views, run_root):
                 QTest.keyClick(dialog, Qt.Key_Escape)
 
             modal(owner, f.save_dialog, W.QMessageBox, disclosure)
+            project_path = folder / "resume.millproject"
+            def approve(dialog):
+                assert "Flat cutter" in dialog.informativeText()
+                QTest.mouseClick(dialog.button(W.QMessageBox.Save), Qt.LeftButton)
+
+            with patch.object(W.QFileDialog, "getSaveFileName", return_value=(str(project_path), "")):
+                modal(owner, f.save_stock_dialog, W.QMessageBox, approve)
+            selected = f.stock_selection()
+            assert selected == (baseline_project, setup, "stock")
+            assert mill_project.load_stock(project_path) == selected
+            raw_project = project_path.read_bytes()
+            for target, pin in ((project_path, raw_project[:64].decode()), (folder / "stale.millproject", "0"*64)):
+                try:
+                    mill_project.save_stock(target, *selected, pin)
+                except ValueError:
+                    pass
+                else:
+                    raise AssertionError("Replaced an existing project or accepted stale consent")
+            assert project_path.read_bytes() == raw_project and not (folder / "stale.millproject").exists()
+            broken = folder / "changed.millproject"
+            broken.write_bytes(raw_project[:-3])
+            assert not f.open_path(broken)
+            assert f.stock_selection() == selected
             assert f.drafts.protect() and f.drafts.retained()
             assert mill_project.decode(f.drafts.entry.data) == baseline_project
             destination = folder / "entered.millreview"
@@ -969,6 +992,17 @@ def native(paths, views, run_root):
                     capture = views / f"reopened-{width}.png"
                     assert cold.grab().save(str(capture))
                     capture.chmod(0o600)
+                modal(cold, lambda: cm.files.open_path(project_path), W.QMessageBox,
+                      lambda dialog: QTest.keyClick(dialog, Qt.Key_Escape))
+                assert cm.job is None and cp.local_preview is None
+                modal(cold, lambda: cm.files.open_path(project_path), W.QMessageBox,
+                      lambda dialog: QTest.mouseClick(dialog.button(W.QMessageBox.Open), Qt.LeftButton))
+                wait(lambda: cm.job is None, "verified project rebuild")
+                assert cm.files.stock_selection() == selected, cm.editor.status.text()
+                assert cp.index == 25 and cp.line == 33 and not cp.timer.isActive()
+                close(cp.view.surface.cursor.volume, 35)
+                if views:
+                    assert cold.grab().save(str(views / f"project-{width}.png"))
             finally:
                 cold.hide()
                 cold.deleteLater()
@@ -1131,6 +1165,18 @@ def cold_reopen(paths, inputs, run_root):
         assert m.files.capture() == project and m.files.drafts.entry is None
         assert mill_project.load(saved) == project
         assert mill_recovery.scan(drafts) == ((slot,), 0) and mill_recovery.recover(drafts, slot) == sibling
+        from unittest.mock import patch
+        with patch.object(m.files, "_confirm_stock", return_value=True):
+            assert m.files.open_path(folder / "resume.millproject")
+        for _ in range(1000):
+            if m.job is None:
+                break
+            QTest.qWait(10)
+        assert m.job is None and p.local_preview is not None
+        assert m.files.capture() == project and p.display.currentData() == "stock"
+        assert (p.index, p.line) == (25, 33) and not p.timer.isActive()
+        close(p.view.surface.cursor.volume, 35)
+        print("PASS cold Mill project and rebuilt temporary stock")
     finally:
         m.cancel()
         owner.hide()

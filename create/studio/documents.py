@@ -3,6 +3,7 @@
 import os
 from pathlib import Path
 import stat
+import tempfile
 from hashlib import sha256
 from PySide6 import QtWidgets as W
 from studio import transport
@@ -20,7 +21,7 @@ def read_document(filename, limit):
         return data
 
 
-def new_document(parent, description, filename, data, *, before_write=None):
+def new_document(parent, description, filename, data, *, before_write=None, atomic=False):
     """Create a new file after the chooser and optional freshness validation."""
     suffix = Path(filename).suffix.lower()
     selected, _ = W.QFileDialog.getSaveFileName(
@@ -38,6 +39,15 @@ def new_document(parent, description, filename, data, *, before_write=None):
     if before_write is not None:
         before_write()
     try:
+        if atomic:
+            with tempfile.TemporaryDirectory(dir=dest.parent, prefix=".create-") as stage:
+                tmp = Path(stage) / "snapshot"
+                with tmp.open("xb") as file:
+                    file.write(data)
+                    file.flush()
+                    os.fsync(file.fileno())
+                os.link(tmp, dest)
+            return True
         with dest.open("xb") as file:
             file.write(data)
     except FileExistsError:

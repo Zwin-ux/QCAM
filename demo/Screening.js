@@ -148,7 +148,7 @@ function loadMovie(key,shouldPlay){
     t.id="cc";t.label="English";t.kind="captions";t.srclang="en";t.src=entry.cc;
     v.replaceChildren(t);
     v.src=entry.film;
-    v.setAttribute("aria-label",wide?"QCAM engineering showcase":"The 8 mm revision in QCAM");
+    v.setAttribute("aria-label",wide?"Create engineering showcase":"The 8 mm revision in Create");
     v.load();
     t.track.mode=captions?"showing":"hidden";
   }
@@ -167,8 +167,8 @@ function switchMovie(key){
 }
 const formats = {
   step: ["STEP", "application/octet-stream"],
-  qdesign: ["QCAM design", "application/octet-stream"],
-  qcompare: ["QCAM comparison", "application/octet-stream"],
+  qdesign: ["Create design", "application/octet-stream"],
+  qcompare: ["Create comparison", "application/octet-stream"],
   zip: ["ZIP", "application/zip"]
 };
 function chooseFile(){
@@ -178,7 +178,7 @@ function chooseFile(){
   get("qcompare").disabled = selected === base;
   get("deltaNote").textContent = selected === base
     ? "Select a longer slot to compare it with this original."
-    : "Inspect "+get("change").textContent+" mm³ removed in QCAM.";
+    : "Inspect "+get("change").textContent+" mm³ removed in Create.";
   dialog.showModal();
   dialog.scrollTop = 0;
 }

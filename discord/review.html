@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'unsafe-inline'; style-src 'unsafe-inline'; base-uri 'none'; form-action 'none'">
-<title>QCAM · Part review</title>
+<title>Create · Part review</title>
 <style>
   :root {
     color-scheme: light dark;
@@ -113,7 +113,7 @@
     <svg aria-hidden="true" viewBox="0 0 32 32" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linejoin="round">
       <path d="M16 2 29 9.5v13L16 30 3 22.5v-13Z M3 9.5 16 17 29 9.5M16 17v13"/>
       <path d="m9.5 5.7 13 7.5v6.4"/>
-    </svg>QCAM
+    </svg>Create
   </div>
   <span>Part review</span>
   <a id="download" download="model.stl">
@@ -154,7 +154,7 @@
       <p id="size"></p>
     </div>
     <a id="editable" download="model.qpart" aria-describedby="edit-help">Download editable part</a>
-    <p id="edit-help">In QCAM Create, choose <strong>Create → Open part</strong> and select the .qpart file.</p>
+    <p id="edit-help">In Create, choose <strong>File → Open part</strong> and select the .qpart file.</p>
     <table aria-label="Part dimensions"><thead><tr id="head"></tr></thead><tbody id="rows"></tbody></table>
     <div class="data"><span>Nominal volume</span><span id="volume"></span></div>
     <p id="delta" hidden></p>
@@ -183,7 +183,7 @@ const views = [...get('views').children];
 const format = new Intl.NumberFormat('en-US', { maximumFractionDigits: 3 });
 const pressed = (button, value) => button.setAttribute('aria-pressed', String(value));
 
-// Read only the checked binary STLs embedded by QCAM. There is no file input.
+// Read only the checked binary STLs embedded by Create. There is no file input.
 function mesh(encoded) {
   const bytes = Uint8Array.from(atob(encoded), c => c.charCodeAt(0));
   const view = new DataView(bytes.buffer);

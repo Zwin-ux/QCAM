@@ -237,22 +237,24 @@ def native(paths, views, scratch):
             if not opened:
                 assert self.v.width() >= self.p.width() - 2, (self.v.size(), self.p.size())
 
-        def stable(self):
+        def stable(self, *, panes=None):
             """Invariant settings and accepted bytes across a normal explicit jump."""
             p, v, editor = self.p, self.v, self.m.editor
             surface = v.surface
+            if panes is None:
+                panes = p.left_button.isChecked(), p.side_button.isChecked()
             return (id(p.study), id(p.local_preview), id(surface), id(surface.result), id(surface.cursor),
                     p.local_preview.key, p.mode.currentData(), p.display.currentData(), p.unit.currentData(),
                     (v.yaw, v.pitch, v.zoom, v.pan.x(), v.pan.y()), v.pin, p.this_feed.isChecked(),
-                    p.left_button.isChecked(), p.side_button.isChecked(), dict(p.stops.choice.filters),
+                    *panes, dict(p.stops.choice.filters),
                     editor.session.original.data, editor.session.working.data,
                     editor.session.revision, editor.dirty(), self.m.record,
                     surface.result.offsets, surface.result.volumes,
                     tuple(surface.history(v.pin)) if v.pin is not None else ())
 
-        def state(self):
+        def state(self, *, panes=None):
             cursor = self.v.surface.cursor
-            return (self.stable(), self.position(), cursor.index, cursor.volume,
+            return (self.stable(panes=panes), self.position(), cursor.index, cursor.volume,
                     sha256(cursor.heights.tobytes()).digest(), self.p.timer.isActive())
 
         def receipt(self):
@@ -513,6 +515,10 @@ def native(paths, views, scratch):
 
         def resize_owner(self, *, dialog=None):
             before, token = self.state(), self.rapids.token
+            # The starting Material layout has both panes. The other width
+            # remembers its own inspector-only layout across repeated resizes.
+            assert self.p.left_button.isChecked() and self.p.side_button.isChecked()
+            alternate = self.state(panes=(False, True))
             selection = self.selected(dialog) if dialog is not None else None
             for width in (1079, 1080, 1189, 1190, 1279, 1280, 1279, self.width):
                 self.owner.resize(width, self.height)
@@ -520,10 +526,13 @@ def native(paths, views, scratch):
                 assert self.owner.size() == C.QSize(width, self.height), self.owner.size()
                 assert self.m.review.text() == ("Path" if width < 1080 else "Path review")
                 self.owner_fit()
-                assert self.state() == before and self.rapids.token is token
+                other = (width < 1190) != (self.width < 1190)
+                assert self.p.left_side.isVisible() == (not other) and self.p.info.isVisible()
+                assert self.state() == (alternate if other else before) and self.rapids.token is token
                 if dialog is not None:
                     assert self.selected(dialog) == selection
                     self.dialog_fit(dialog)
+            assert self.state() == before
 
         def rotate(self, *, depth):
             p, v = self.p, self.v

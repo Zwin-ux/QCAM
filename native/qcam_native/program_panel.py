@@ -485,7 +485,7 @@ class ProgramPanel(W.QWidget):
         path, _ = W.QFileDialog.getOpenFileName(parent, "Open program document")
         if not path:
             return None
-        if path.endswith(".millreview"):
+        if path.endswith((".millreview", ".millproject")):
             self.open_review.emit(path)
             return True
         return self.open_path(path)

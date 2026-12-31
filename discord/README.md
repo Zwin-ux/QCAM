@@ -1,8 +1,8 @@
-# QCAM for Discord
+# Create for Discord
 
 Type `/qcam example` for a slotted plate, or choose **plate**, **flange** or **bracket**. Each result includes a PNG preview, a checked binary STL, an offline 3D viewer and an editable **model.qpart**.
 
-To keep editing, download **model.qpart** and choose **Create → Open part…** in [QCAM Create](../create/#desktop). For a comparison, **model.qpart** contains the latest version. To take either side, select **Before** or **After** in the viewer and download the editable part. The file contains only dimensions in millimetres and the part type. On older builds, paste the JSON into Local chat.
+To keep editing, download **model.qpart** and choose **File → Open part…** in [Create](../create/#desktop). For a comparison, **model.qpart** contains the latest version. To take either side, select **Before** or **After** in the viewer and download the editable part. The file contains only dimensions in millimetres and the part type. On older builds, paste the JSON into Local chat.
 
 - **Edit size** or **Edit features** opens a form with the current values. Use zero to omit optional features. A valid edit makes a private copy and compares it with the version you edited. The original stays available.
 - **Turn 90°** makes a private PNG preview from a different angle. The STL stays in its original coordinates.
@@ -50,7 +50,7 @@ Open `qcam-review-check.html` in a browser to verify the download label, filenam
 
 Use the steps below with these changes for a public release. Enable both **User Install** and **Guild Install** in the Discord portal. Keep the scope at `applications.commands` only. Set `DISCORD_SCOPE=global` on the service and the registration machine and leave `DISCORD_GUILD_ID` unset. The default without an explicit global flag still requires one server ID. Never give the running service a bot token.
 
-The service exposes the install page at `/`, usage help at `/support`, and Discord-specific terms and privacy notices at `/terms` and `/privacy`. The notices describe the QCAM deployment on Railway. If you run your own copy, update the contact, provider and policy text for your deployment before publishing. Enter the HTTPS policy links and `/interactions` URL in the portal. Use `/healthz` for the host health check.
+The service exposes the install page at `/`, usage help at `/support`, and Discord-specific terms and privacy notices at `/terms` and `/privacy`. The notices describe the Create deployment on Railway. If you run your own copy, update the contact, provider and policy text for your deployment before publishing. Enter the HTTPS policy links and `/interactions` URL in the portal. Use `/healthz` for the host health check.
 
 Run `node discord/register.mjs` to preview the global command, then use the same one-time registration step below. Global registration only creates or updates `/qcam`. It enables servers, bot DMs and private channels. Test a user installation first, including a private edit. Global registration, installation and App Directory verification are separate steps. Disconnect the endpoint and stop the service to take the handler offline.
 

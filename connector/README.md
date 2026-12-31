@@ -1,12 +1,12 @@
-# QCAM Create shared MCP
+# Create shared MCP
 
-A small, single-process review server for the portable QCAM Create engine. It accepts a catalog ID or non-confidential dimensions. There are no accounts, secrets in the client, file uploads, remote scripts, persistent projects, machine commands or STEP dependencies.
+A small, single-process review server for the portable Create engine. It accepts a catalog ID or non-confidential dimensions. There are no accounts, secrets in the client, file uploads, remote scripts, persistent projects, machine commands or STEP dependencies.
 
 ## Try a real design change
 
 Add the HTTPS origin followed by `/mcp` as a Streamable HTTP server with no authentication. An MCP client may ask you to approve a tool call.
 
-1. Ask “Look up QCAM P08. How much travel does its 14 mm bushing have?”
+1. Ask “Look up P08. How much travel does its 14 mm bushing have?”
 2. Ask “Make P08 and show the interactive model here.”
 3. Ask “Change only the slot length to 66 mm. Show the new model and the change in nominal volume.”
 

@@ -11,7 +11,7 @@ from parts import BRIEF, MODEL, schema, tools
 CURRENT = "2026-07-28"
 PRIOR = ("2025-11-25", "2025-06-18", "2025-03-26", "2024-11-05")
 NS = "io.modelcontextprotocol/"
-SERVER = {"name": "qcam-create", "title": "QCAM Create", "version": "0.2.0"}
+SERVER = {"name": "qcam-create", "title": "Create", "version": "0.2.0"}
 CAPABILITIES = {"tools": {}, "resources": {}}
 CACHE = {"ttlMs": 0, "cacheScope": "private"}
 MESSAGES = {

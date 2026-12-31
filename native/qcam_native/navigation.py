@@ -13,7 +13,7 @@ def key(value):
 def brand(bar,finish="paper"):
     mark = label()
     mark.setFixedSize(32,32)
-    word = label("QCAM","wordmark")
+    word = label("Create","wordmark")
     word.setSizePolicy(W.QSizePolicy.Fixed,W.QSizePolicy.Preferred)
     bar.addWidget(mark)
     bar.addWidget(word)

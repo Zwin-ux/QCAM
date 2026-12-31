@@ -4,7 +4,7 @@ import json
 from pathlib import Path
 from threading import Event, Thread
 
-from qcam_core import mill_project, mill_receipt, mill_replay, setup_project
+from qcam_core import mill_local_stock, mill_project, mill_receipt, mill_replay, setup_project
 from . import picker
 from .mill_drafts import Drafts
 from .qt_compat import Qt, QtCore as C, QtWidgets as W, Signal
@@ -55,10 +55,11 @@ class MillFiles(C.QObject):
             item.setEnabled(enabled)
             item.triggered.connect(lambda _: callback())
         add("Open program…", m._open, not self.drafts.pending)
-        add("Open review…", self.open_dialog, not self.drafts.pending)
+        add("Open review or project…", self.open_dialog, not self.drafts.pending)
         menu.addSeparator()
         add("Save review as…", self.save_dialog,
             m.editor.session.working is not None and not m.editor._pending() and not self.drafts.pending)
+        add("Save project with stock…", self.save_stock_dialog, self.can_save_stock())
         current = m._current(m.study)
         add("Save receipt…", lambda: self.save_dialog(receipt=True), current)
         add("Verify receipt…", self.verify_dialog, current)
@@ -89,13 +90,70 @@ class MillFiles(C.QObject):
         if m.editor._refuse_replacement():
             m.show_editor()
             return
-        path, _ = W.QFileDialog.getOpenFileName(m, "Open offline review", "",
-                                              "Mill review (*.millreview)")
+        path, _ = W.QFileDialog.getOpenFileName(m, "Open offline review or project", "",
+                                              "Mill files (*.millreview *.millproject)")
         if path:
             self.open_path(path)
 
     def open_path(self, path):
         return self.reopen(path,None)
+
+    def can_save_stock(self):
+        m = self.mill
+        return (m.job is None and m._stock_scope() and not m.editor._pending()
+                and m.player.local_preview is not None)
+
+    def stock_selection(self):
+        if not self.can_save_stock():
+            raise ValueError("Preview stock on the current Working path first.")
+        p = self.mill.player
+        review = self.capture()
+        preview = p.local_preview
+        if not preview.current(p.study, review.original, review.working, preview.setup):
+            raise ValueError("Preview stock again for this Working path.")
+        return review, preview.setup, p.display.currentData()
+
+    def _confirm_stock(self, selection, saving):
+        project, setup, view = selection
+        dialog = W.QMessageBox(self.mill)
+        dialog.setWindowTitle("Save Mill project" if saving else "Open Mill project")
+        dialog.setTextFormat(Qt.PlainText)
+        dialog.setText("Save both programs and stock settings unencrypted?" if saving else
+                       "Rebuild the stock preview using these assumptions?")
+        details = (f"Working line {project.line}  ·  {view.title()}\n"
+                   f"Stock min {setup.lo} mm\nStock max {setup.hi} mm\n"
+                   f"Flat cutter Ø{setup.diameter:g} mm  ·  spacing {setup.pitch/1000:g} mm")
+        if setup.interpolate_xy:
+            details += "\nInclude interpolated XY arcs. Actual motion is unknown."
+        dialog.setInformativeText(details + "\n\nSampled estimate only. No physical clearance check.")
+        dialog.setDetailedText(mill_project.preflight(project).summary)
+        accept = W.QMessageBox.Save if saving else W.QMessageBox.Open
+        dialog.setStandardButtons(accept | W.QMessageBox.Cancel)
+        dialog.setDefaultButton(W.QMessageBox.Cancel)
+        try:
+            return dialog.exec() == accept
+        finally:
+            dialog.deleteLater()
+
+    def save_stock_dialog(self):
+        try:
+            chosen = self.stock_selection()
+            pin = mill_project.stock_document(*chosen)[:64].decode("ascii")
+            if not self._confirm_stock(chosen, True):
+                return
+            suffix = mill_project.STOCK_SUFFIX
+            suggested = picker.suggestion("Mill project", suffix, self.mill.editor.source_path)
+            file, _ = W.QFileDialog.getSaveFileName(
+                self.mill, "Save Mill project", suggested, f"Mill project (*{suffix})",
+                options=W.QFileDialog.DontConfirmOverwrite)
+            if not file:
+                return
+            path = self._path(file if file.endswith(suffix) else file + suffix)
+            mill_project.save_stock(path, *self.stock_selection(), pin)
+            self.mill.editor.mark_saved()
+            self._notice("Mill project saved. Reopen to rebuild stock at this event.", selection=True)
+        except (ValueError, OSError) as exc:
+            self._notice(str(exc) if isinstance(exc, ValueError) else "Could not save the Mill project.")
 
     def reopen(self, path, draft):
         m = self.mill
@@ -110,6 +168,17 @@ class MillFiles(C.QObject):
         except (TypeError, ValueError):
             self._notice("Choose a local review outside the application and drafts folder.")
             return False
+        stock = None
+        if draft is None and path.suffix == mill_project.STOCK_SUFFIX:
+            state = m.editor.session, m.editor.session.revision, m.study
+            try:
+                stock = mill_project.load_stock(path)
+            except (ValueError, OSError):
+                self._notice("Could not verify the Mill project. Current review retained.")
+                return False
+            if (not self._confirm_stock(stock, False) or m.job is not None or self.drafts.pending
+                    or state != (m.editor.session, m.editor.session.revision, m.study) or m.editor.dirty()):
+                return False
         # Hiding the player discards the active feed overlay. Retain the
         # last accepted page until a complete, current replay replaces it.
         keep = (m.pages.currentWidget() in (m.player, m.passes)
@@ -126,11 +195,19 @@ class MillFiles(C.QObject):
         def work():
             payload, issue = None, ""
             try:
-                project = mill_project.load(path) if draft is None else mill_project.decode(draft.data)
+                project = (stock[0] if stock else mill_project.load(path) if draft is None
+                           else mill_project.decode(draft.data))
                 replay = mill_replay.resume(project, cancelled=token.is_set)
-                if draft is None and project != mill_project.load(path):
+                preview = None
+                if stock:
+                    preview = mill_local_stock.solve(replay[1], project.original, project.working,
+                                                     stock[1], cancelled=token.is_set)
+                    if (not preview.current(replay[1], project.original, project.working, stock[1])
+                            or stock != mill_project.load_stock(path)):
+                        raise ValueError("Mill project changed during replay. Open it again.")
+                elif draft is None and project != mill_project.load(path):
                     raise ValueError("The review changed during replay. Open it again.")
-                payload = before, path, project, replay, draft
+                payload = before, path, project, replay, draft, preview, stock[2] if stock else None
             except ValueError as exc:
                 issue = str(exc)
             except Exception:
@@ -156,7 +233,7 @@ class MillFiles(C.QObject):
             self._notice(issue, selection=True)
             m._sync()
             return
-        before, path, project, (session, result, selection), draft = payload
+        before, path, project, (session, result, selection), draft, preview, stock_view = payload
         if before != (m.editor.session, m.editor.session.revision) or m.editor.dirty():
             self._notice("The editor changed during replay. Reopen the review when ready.")
             m._sync()
@@ -174,6 +251,9 @@ class MillFiles(C.QObject):
             m.player.bind(result, session, "working" if project.page=="editor" else project.page,
                           selection,record=project.record)
             m.player.display.setCurrentIndex(m.player.display.findData(project.display))
+            if preview is not None:
+                m.player.adopt_local_preview(preview)
+                m.player.display.setCurrentIndex(m.player.display.findData(stock_view))
         if draft:
             self.drafts.adopt(draft,project)
         if project.page == "editor":
@@ -186,6 +266,8 @@ class MillFiles(C.QObject):
             self._notice("Save interrupted. Use Check save before editing. Destination left closed.")
         elif result is None:
             self._notice("Draft text restored. Path unavailable. Check the program and profile before review.")
+        elif preview is not None:
+            self._notice("Rebuilt the stock estimate from saved settings. Playback paused.")
         else:
             self._notice("Local draft restored." if draft else "Replayed the embedded programs. Playback paused.")
 

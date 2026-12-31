@@ -96,7 +96,7 @@ class TranslationDialog(WorkspaceDialog):
         top=W.QWidget()
         top.setObjectName("topBar")
         bar=box(top,True,(16,9,12,9),10)
-        bar.addWidget(label("QCAM","wordmark"))
+        bar.addWidget(label("Create","wordmark"))
         bar.addSpacing(7)
         bar.addWidget(label("Mill    /    Setup review    /","breadcrumb"))
         self.filename=_elastic(label())

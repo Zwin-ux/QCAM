@@ -212,7 +212,7 @@ def preflight(project: Project) -> Disclosure:
     return Disclosure(pin, "\n".join(summary), len(encoded))
 
 
-def _review_path(path):
+def _review_path(path, suffix=".millreview"):
     try:
         name = os.fspath(path)
     except Exception:
@@ -220,14 +220,14 @@ def _review_path(path):
     try:
         if isinstance(name, str):
             name = str.__str__(name)
-        _require(isinstance(name, str) and name.endswith(".millreview")
+        _require(isinstance(name, str) and name.endswith(suffix)
                  and ":" not in name[len(Path(name).drive):] and "\0" not in name
                  and not name.startswith(("//", "\\\\")),
-                 "Choose a local file with the .millreview extension.")
+                 f"Choose a local file with the {suffix} extension.")
         os.fsencode(name)
         target = Path(name).absolute()
-        _require(target.suffix == ".millreview" and not target.anchor.startswith(("//", "\\\\")),
-                 "Choose a local .millreview file with a basename.")
+        _require(target.suffix == suffix and not target.anchor.startswith(("//", "\\\\")),
+                 f"Choose a local {suffix} file with a basename.")
         for parent in reversed(target.parents):
             _require(stat.S_ISDIR(parent.lstat().st_mode),
                      "Choose an existing directory without symlink components.")
@@ -289,3 +289,49 @@ def load(path) -> Project:
     _require(project.page != "editor", "Open this working draft from the local recovery list.")
     _require(_read_review(target) == raw, "Review changed during open. Try reopening it.")
     return project
+# A separate opt-in document. Standard reviews, drafts and receipts stay unchanged.
+STOCK_SUFFIX = ".millproject"
+STOCK_LIMIT = LIMIT + 1024
+
+
+def stock_document(project, setup, view):
+    from . import mill_local_stock
+
+    _require(project.page == "working" and project.display == "path"
+             and view in ("path", "stock", "depth"), "Choose a Working preview.")
+    setup = mill_local_stock._setup(setup)
+    header = dict(schema="qcam.mill-project/1", min_mm=setup.lo, max_mm=setup.hi,
+                  diameter_mm=setup.diameter, pitch_um=setup.pitch,
+                  interpolate_xy=setup.interpolate_xy, view=view)
+    body = json.dumps(header, sort_keys=True, separators=(",", ":"), allow_nan=False).encode("ascii")
+    content = body + b"\n" + encode(project)
+    return setup_project.digest(content).encode("ascii") + b"\n" + content
+
+
+def load_stock(path):
+    from .mill_local_stock import Setup
+
+    raw = setup_project.read_bounded(_review_path(path, STOCK_SUFFIX), STOCK_LIMIT)
+    try:
+        _, header, data = raw.split(b"\n", 2)
+        _require(len(header) <= 900, "Invalid project header.")
+        fields = json.loads(header)
+        setup = Setup(tuple(fields["min_mm"]), tuple(fields["max_mm"]), fields["diameter_mm"],
+                      fields["pitch_um"], interpolate_xy=fields["interpolate_xy"])
+        project = decode(data)
+        view = fields["view"]
+        _require(stock_document(project, setup, view) == raw, "Changed document.")
+    except (ValueError, KeyError, TypeError, OverflowError, RecursionError):
+        raise ProjectError("The Mill project or its stock settings could not be verified.") from None
+    return project, setup, view
+
+
+def save_stock(path, project, setup, view, approved_pin):
+    raw = stock_document(project, setup, view)
+    _require(approved_pin == raw[:64].decode("ascii"), "The preview changed. Confirm it again.")
+    target = _review_path(path, STOCK_SUFFIX)
+    try:
+        setup_project._write_snapshot(target, raw, None, STOCK_LIMIT)
+    except (OSError, setup_project.SetupError):
+        raise ProjectError("Choose a fresh filename in a writable folder.") from None
+    _require(load_stock(target) == (project, setup, view), "Could not verify the saved project.")

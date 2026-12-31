@@ -1,6 +1,6 @@
-# QCAM Create
+# Create
 
-QCAM Create 0.4 lets you [measure both STEP sections at the same position](docs/Manual.md#measure-along-z) in a [design comparison](docs/Manual.md#compare-two-manual-designs). Draw profiles, edit earlier features, isolate added and removed material in 3D, inspect a [bearing seat section](docs/Manual.md#inspect-a-bearing-seat), then save the pair or export a reopened STEP solid. [Manual modeling, assembly review and build checks](docs/Manual.md) covers this workflow and its limits.
+Create 0.4 lets you [measure both STEP sections at the same position](docs/Manual.md#measure-along-z) in a [design comparison](docs/Manual.md#compare-two-manual-designs). Draw profiles, edit earlier features, isolate added and removed material in 3D, inspect a [bearing seat section](docs/Manual.md#inspect-a-bearing-seat), then save the pair or export a reopened STEP solid. [Manual modeling, assembly review and build checks](docs/Manual.md) covers this workflow and its limits.
 
 The separate chat workflow turns dimensions in a conversation into a plate, a flange or an angle bracket. It can reopen the resulting solid, compare mounting layouts and package one specific revision for a supplier. Local design chat works offline. No account or machine connection is required.
 
@@ -14,6 +14,52 @@ printf '%s\n' '{"kind":"flange","units":"mm","diameter":120,"thickness":8,"bore_
 
 The generator creates a fresh folder in `~/QCAM Models` with an offline HTML viewer, an STL mesh, OpenSCAD source, a preview, parameters, a check report and a ZIP. The optional STEP path requires `cadquery-ocp==7.7.2` in the process running the engine. Use `--step` to require it. No tool installs packages on startup.
 
+## Mac installation
+
+Install Python 3.12 and the Xcode Command Line Tools. Double-click **Install Create.command** in the repository root. It downloads the pinned binary dependencies into a new environment under `~/Library/Application Support/Create`, then builds **Create** and **Create Mill** in `~/Applications/Create`. Both are local, ad-hoc signed builds. Keep the apps, Python and runtime in place. The installer refuses to overwrite an existing installation.
+
+For an offline build with an existing, trusted Python 3.12 virtual environment made with `--copies` and the pinned dependencies, run this from the repository root. Choose a new private destination inside your home, outside the source.
+
+```sh
+CREATE_PYTHON="/absolute/path/to/.venv/bin/python" "./Install Create.command" --destination "$HOME/Applications/Create Test"
+```
+
+## Local projects
+
+1. In design chat, try **Build P08**, then **Set slot_length=66 units=mm**.
+2. Choose **File → Save project as…** and use a new filename. A `.createproject` holds up to 30 checked revisions and their parent links, including the active selection, within 32 MiB. It contains part data. Chat text, notes and pin checks stay separate. Use **Save conversation…** to keep the conversation locally.
+3. Choose **File → Open project…**. Create rebuilds in new folders in `~/QCAM Models` and checks the results against the saved bundles. Use the same engine version and STEP support. A failed check leaves your open work in place.
+4. Choose an earlier revision from the **Rev** menu. Use **Review** to compare revisions. **File → Restore as new revision** adds a copy at the end. Save a new project to keep that change.
+
+Manual sketches and comparisons keep their own design and comparison formats. [Create Mill](../native/) uses a separate `.millproject` for stock reviews. No sign-in or cloud sync is involved.
+
+## Prompt through local MCP
+
+Set a local stdio client to run your Python interpreter with `-IB` and the absolute path to `create/engine/server.py` as separate arguments. Use the desktop environment for STEP. The local server keeps its existing `qcam-create` identifier. The separate hosted service has its own tools and limits.
+
+Try **Build P08 for Blender and SolidWorks** or **Make a plate 100 x 60 x 8 mm**. The `create_part` prompt template prepares a request without generating files. The `qcam_prompt` tool accepts an example or supported dimensions, plus an optional edit. For example, here are the tool arguments for a plate with a 66 mm slot and all available formats.
+
+```json
+{"prompt":"Build P08","edit":"Set slot_length=66 units=mm","exports":["all"]}
+```
+
+`qcam_create` also accepts `exports` alongside its flat dimensions. Choose formats by file extension or use `blender`, `solidworks`, `fusion`, `freecad` or `openscad`. The result names a fresh export folder under `~/QCAM Models` with separate files and `exports.zip`. The original checked model folder stays unchanged. A prompt without an export choice includes GLB and an editable part.
+
+## Export a generated part
+
+Choose **Export** from a local part revision. **All available formats** packages these files together. **More formats** offers additional individual files and the original bundle.
+
+| Target | File | What opens |
+| --- | --- | --- |
+| Blender or a web viewer | GLB, embedded glTF | Triangles in metres, Y up |
+| SolidWorks, Fusion or FreeCAD | STEP | A reopened solid with no native feature tree. Requires the pinned STEP kernel. |
+| Mesh editors | OBJ, PLY, STL | Unitless triangles. Set 1 unit to 1 mm. |
+| Printing | 3MF | Triangles with millimetre units |
+| CAD mesh viewers | DXF | 3D faces in mm. No 2D cutting profile. |
+| Edit or share | QPART, OpenSCAD, PNG, HTML | Editable dimensions, source, preview and standalone viewer |
+
+These exports apply to generated plates, flanges and angles. Manual drawings retain their separate **Export STEP** workflow. The files contain design data. Check before sharing.
+
 ## Desktop
 
 Start in a fresh Python 3.12 environment on a platform with binary wheels for the [pinned desktop dependencies](requirements-desktop.txt). The packages include the STEP engine and Qt. Once installed, the built-in tools work offline.
@@ -24,7 +70,7 @@ python3.12 -m venv .venv
 .venv/bin/python -IB studio/launch.py
 ```
 
-To edit a part from [Discord](../discord/), download **model.qpart** and choose **Create → Open part…**. QCAM rebuilds the dimensions locally as a new revision. For example, type `Set slot_length=70 units=mm` to change the slot in P08.
+To edit a part from [Discord](../discord/), download **model.qpart** and choose **File → Open part…**. Create rebuilds the dimensions locally as a new revision. For example, type `Set slot_length=70 units=mm` to change the slot in P08.
 
 Choose **Sketch a part** to draw in millimetres, edit the feature history and export STEP. The source desktop can display a single solid in software without Metal or a sample project. With just Qt installed, **Set up sketching…** explains how to add STEP support. The app never installs it on your behalf. See [manual drawing and the optional Mac build](docs/Manual.md), [chat behavior](docs/Studio.md) and the [parameter contract](kit/parameters.md).
 
@@ -34,7 +80,7 @@ On macOS, you can also [build the Metal-accelerated desktop](docs/Manual.md#buil
 
 Try **Build F07** or **Make a flange Ø120 mm, 8 mm thick, with a Ø48 mm bore and 8 holes Ø6 mm on a Ø94 mm bolt circle.** Make a second revision with **Make the bore 60 mm.** Then try **Use 12 holes, what is the minimum web between adjacent bolt holes?** in LOCAL. The nominal distance between adjacent hole edges is now 18.32899 mm. Use **Show on model** to see it and **Revision** to return to that part. See [checking a change in LOCAL](docs/Studio.md#checking-a-change-in-local) for slot walls, hole spacing and pin clearance. Seven stages of work are represented in the 100 example prompts in `docs`.
 
-- Use **Create → Keep chat local** to disable the optional clients during the current app session. Selecting an external chat and sending a request shares the prompt and active dimensions through its installed command-line client. Save notes from Review separately.
+- Use **File → Keep chat local** to disable the optional clients during the current app session. Selecting an external chat and sending a request shares the prompt and active dimensions through its installed command-line client. Save notes from Review separately.
 - A saved `.qcamchat` contains the completed conversation, optional private notes and references to local models. Keep the original model folders. Reopening checks each referenced model against a new build and never replays a prompt.
 - A supplier ZIP carries the selected revision, comparison, model files and an empty diameter worksheet. Checking a returned package compares its contents to the chosen revision. A match does not establish who sent it. Entered inspection limits and results need an independent source.
 - The private desktop build can optionally use a separate verified QCAM analyzer and a locally selected Fusion library. Its source archive and third-party libraries are independent of the Create distribution. This feature remains hidden without the matching analyzer.

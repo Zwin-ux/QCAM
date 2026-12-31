@@ -9,7 +9,7 @@ from studio.controls import icon, label, row, Selector
 def speaker(kind, style):
     who = transport.NAMES[kind]
     if style == "summary":
-        return "QCAM · Checked " + who + " model"
+        return "Create · Checked " + who + " model"
     if style == "advice":
         return who + " · Reply only"
     return who
@@ -24,6 +24,14 @@ class SessionActions:
         self.stop_opening = False
         self.new_menu.addSeparator()
         self.open_part = self.new_menu.addAction(icon("folder"), "Open part…", self.import_part)
+        self.open_project_action = self.new_menu.addAction(
+            icon("folder"), "Open project…", self.open_project_file
+        )
+        self.save_project_action = self.new_menu.addAction(
+            icon("export"), "Save project as…", self.save_project_file
+        )
+        self.restore_action = self.new_menu.addAction("Restore as new revision", self.restore_revision)
+        self.new_menu.addSeparator()
         self.open_saved = self.new_menu.addAction(icon("folder"), "Open conversation…", self.open_session)
         self.save_saved = self.new_menu.addAction(icon("export"), "Save conversation…", self.save_session)
         self.note_action = self.new_menu.addAction("Review note…", self.edit_note)
@@ -47,6 +55,75 @@ class SessionActions:
                 W.QMessageBox.Cancel,
             )
             == W.QMessageBox.Yes
+        )
+
+    def project_ready(self):
+        return (
+            not self.opening
+            and self._pending is None
+            and not self._closing
+            and self.pages.currentIndex() == 0
+            and not self.stock.plan
+            and not self.project_key
+        )
+
+    def save_project_file(self):
+        if not self.project_ready() or self.index < 0:
+            return
+        snapshot = tuple(self.revisions)
+        active = self.index + 1
+        parents = [self.parent_number(n) for n in range(1, len(snapshot) + 1)]
+
+        def recheck():
+            if not self.project_ready() or active != self.index + 1 or tuple(self.revisions) != snapshot:
+                raise ValueError("The selected project changed. Save again.")
+            for item in snapshot:
+                documents.checked_set(self.output, item)
+
+        try:
+            raw = conversation.encode_project(
+                snapshot,
+                parents,
+                active,
+                lambda item: documents.checked_file(self.output, item, "part.zip")[1],
+            )
+            name = f"{snapshot[active - 1]['spec']['kind']}-r{active:02d}.createproject"
+            if documents.new_document(self, "Save project as", name, raw, before_write=recheck, atomic=True):
+                self.notify_status(
+                    "Project saved with all revisions. Chat, notes and pin checks stay separate."
+                )
+        except ValueError as exc:
+            self.warn(str(exc))
+        except (OSError, transport.Unavailable):
+            self.warn("Couldn’t verify or save the project. Use a fresh name on a local disk.")
+
+    def open_project_file(self):
+        if not self.project_ready():
+            return
+        try:
+            raw = documents.pick_document(self, "Open project", ".createproject", conversation.PROJECT_LIMIT)
+            if raw and self.project_ready() and self.safe_to_replace() and self.project_ready():
+                self.load_session(raw, project_file=True)
+        except (ValueError, OSError):
+            self.warn("Couldn’t read this Create project. Choose a file up to 32 MiB.")
+
+    def restore_revision(self):
+        if not self.project_ready() or not 0 <= self.index < len(self.revisions) - 1:
+            return
+        if self.chat.prompt.toPlainText().strip():
+            self.warn("Send or clear the draft before restoring a revision.")
+            return
+        try:
+            item = self.revisions[self.index]
+            documents.checked_set(self.output, item)
+        except (ValueError, OSError, transport.Unavailable):
+            self.warn("The revision files changed. Reopen the saved project.")
+            return
+        self.chat.choose("local")
+        self.submit(
+            "local",
+            json.dumps(item["spec"], allow_nan=False),
+            caption=f"Restore revision {self.index + 1:02d} as a new revision",
         )
 
     def save_session(self):
@@ -92,13 +169,13 @@ class SessionActions:
         except (ValueError, OSError):
             self.warn("The original recording file is unavailable.")
 
-    def load_session(self, raw):
+    def load_session(self, raw, *, project_file=False):
         if self._pending is not None or self.opening:
             return
         try:
-            request = conversation.parse(raw)
+            request = conversation.parse_project(raw) if project_file else conversation.parse(raw)
         except ValueError:
-            self.warn(conversation.INVALID)
+            self.warn("Couldn’t verify this Create project." if project_file else conversation.INVALID)
             return
         proc = C.QProcess(self)
         self.opening = proc
@@ -114,7 +191,9 @@ class SessionActions:
         proc.errorOccurred.connect(
             lambda e: self.reopened(proc, False) if e == C.QProcess.FailedToStart else None
         )
-        proc.start(str(self.worker_python), ["-IB", str(self.root / "studio/conversation.py")])
+        proc.setProperty("projectFile", project_file)
+        args = ["-IB", str(self.root / "studio/conversation.py")]
+        proc.start(str(self.worker_python), args + ["--project"] if project_file else args)
         proc.write(raw)
         proc.closeWriteChannel()
 
@@ -133,6 +212,7 @@ class SessionActions:
         if self._closing:
             return
         self.chat.waiting(False)
+        project_file = proc.property("projectFile")
         try:
             if self.stop_opening:
                 self.warn("Reopen cancelled. The current conversation is unchanged.")
@@ -152,8 +232,13 @@ class SessionActions:
             self.reviewer.pins = {(p["base"], p["revision"]): p for p in data.get("pins", [])}
             self.revisions = data["revisions"]
             self.show_revision(data["active"])
+            if project_file:
+                self.chat.choose("local")
             self.chat.append(
-                "QCAM", "Saved conversation · Models checked locally. No requests sent.", status=True
+                "Create",
+                ("Project reopened" if project_file else "Saved conversation")
+                + " · Models checked locally. No requests sent.",
+                status=True,
             )
             for turn in self.turns:
                 self.chat.append("You", turn["request"])
@@ -161,7 +246,9 @@ class SessionActions:
             self.focus_prompt()
         except (ValueError, KeyError, AttributeError, OSError, TypeError, transport.Unavailable):
             self.warn(
-                "Couldn’t reopen this conversation. Check that the matching files are still in QCAM Models."
+                "Couldn’t rebuild the saved project exactly. Check your Create version and STEP support."
+                if project_file
+                else "Couldn’t reopen this conversation. Check that the matching files are still in QCAM Models."
             )
         finally:
             self.controls()

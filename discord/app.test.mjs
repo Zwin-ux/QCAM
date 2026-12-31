@@ -252,7 +252,7 @@ function session() {
     assert.equal(file.name, 'model.qpart');
     assert.equal(card.attachments[3].filename, file.name);
     assert.deepEqual(JSON.parse(await file.text()), { ...versions.at(-1).spec, units: 'mm' });
-    assert.match(card.embeds[0].fields.at(-1).value, /Create → Open part/);
+    assert.match(card.embeds[0].fields.at(-1).value, /File → Open part/);
     return { ...card, versions, mesh, png };
   }
   return { invoke, click, submit, finish, advance: ms => { clock += ms; } };

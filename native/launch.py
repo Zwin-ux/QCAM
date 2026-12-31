@@ -361,6 +361,7 @@ def run():
             raise SystemExit(issue + " Set QCAM_READER_PYTHON and run --check.") from None
     app=QtWidgets.QApplication([str(ROOT/'launch.py')])
     app.setApplicationName("QCAM")
+    app.setApplicationDisplayName("Create Mill")
     # Diagnostics and tests never open the signed-in user's recovery folder.
     recovery = None if args.smoke else Recovery.local()
     window=MainWindow(reader_python=reader,reader_issue=issue,recovery=recovery)

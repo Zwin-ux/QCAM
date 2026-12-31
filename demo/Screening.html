@@ -4,12 +4,12 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'sha256-!SCRIPT!'; style-src 'sha256-!STYLE!'; img-src data:; media-src data: blob:; connect-src 'none'; frame-src 'none'; object-src 'none'; base-uri 'none'; form-action 'none'">
-<title>QCAM · The 8 mm revision</title>
+<title>Create · The 8 mm revision</title>
 <link rel="icon" href="data:image/png;base64,!ICON!">
 <style>!CSS!</style>
 </head>
 <body>
-<header><div class="brand"><img alt="" width="37" height="37" src="data:image/png;base64,!ICON!"><b>QCAM</b></div><i class="separator"></i><span class="file">The 8 mm revision</span>
+<header><div class="brand"><img alt="" width="37" height="37" src="data:image/png;base64,!ICON!"><b>Create</b></div><i class="separator"></i><span class="file">The 8 mm revision</span>
 <button class="action" id="watch" disabled><svg viewBox="0 0 18 18" width="18" height="18" aria-hidden="true"><path fill="currentColor" d="M5 2.9a.7.7 0 0 1 1.08-.6l9.2 6.1q.7.6 0 1.2l-9.2 6.1A.7.7 0 0 1 5 15Z"/></svg>Play films</button></header>
 <main>
  <section class="bench" aria-label="Plate viewer">
@@ -59,7 +59,7 @@
    </div>
    <p id="finding"></p>
    <div class="bottom">
-    <button id="save" class="save" disabled aria-haspopup="dialog" aria-controls="exports"><svg aria-hidden="true" viewBox="0 0 20 20"><path d="M4 13v3h12v-3M10 3v9M6.5 8.5 10 12l3.5-3.5"/></svg><span id="saveLabel">Save 44 mm part</span><small>STEP · QCAM · ZIP</small></button>
+    <button id="save" class="save" disabled aria-haspopup="dialog" aria-controls="exports"><svg aria-hidden="true" viewBox="0 0 20 20"><path d="M4 13v3h12v-3M10 3v9M6.5 8.5 10 12l3.5-3.5"/></svg><span id="saveLabel">Save 44 mm part</span><small>STEP · Create · ZIP</small></button>
     <span id="feedback" role="status"></span>
    </div>
  </section>
@@ -79,7 +79,7 @@
    <code>.step</code>
   </button>
   <button type="button" id="qdesign">
-   <span><b>Editable design</b><small>Change the plate, holes or slot in QCAM.</small></span>
+   <span><b>Editable design</b><small>Change the plate, holes or slot in Create.</small></span>
    <code>.qdesign</code>
   </button>
   <button type="button" id="qcompare">
@@ -93,14 +93,14 @@
  </div>
  <p class="exportNote">Design files only. No toolpaths or machine instructions.</p>
 </dialog>
-<dialog id="screen" aria-label="QCAM beta film">
+<dialog id="screen" aria-label="Create beta film">
  <div class="framehead"><div class="choose" role="group" aria-label="Film">
   <button id="wideFilm" type="button" aria-pressed="true">Showcase</button>
   <button id="slotFilm" type="button" aria-pressed="false">Slot edit</button>
   </div><span>19.8 s</span>
   <button type="button" id="slow" aria-pressed="false" aria-label="Half speed" title="Half speed">½×</button>
   <button type="button" id="dismiss" autofocus aria-label="Back to part" title="Back to part">×</button></div>
- <div class="picture"><video controls playsinline preload="auto" id="movie" aria-label="The 8 mm revision in QCAM"><track label="English" kind="captions" srclang="en" id="cc"></video></div>
+ <div class="picture"><video controls playsinline preload="auto" id="movie" aria-label="The 8 mm revision in Create"><track label="English" kind="captions" srclang="en" id="cc"></video></div>
  <div class="filmfoot"><span>Time compressed. Simulated stock. Native chat availability depends on provider review.</span>
  <button type="button" id="inspect">Inspect the slot →</button></div>
 </dialog>

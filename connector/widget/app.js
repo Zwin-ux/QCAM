@@ -288,7 +288,7 @@ function setContext(part) {
   // Send only the same public dimensions already used in the tool call.
   if(!ready || !host.updateModelContext) return;
   const summary={part:part.spec, nominal_volume_mm3:part.data.nominal_volume_mm3};
-  rpc("ui/update-model-context",{content:[{type:"text",text:"Selected QCAM model "+JSON.stringify(summary)}]},4500)
+  rpc("ui/update-model-context",{content:[{type:"text",text:"Selected Create model "+JSON.stringify(summary)}]},4500)
     .catch(()=>{});
 }
 async function accept(result) {
@@ -469,7 +469,7 @@ window.addEventListener("message",event=>{
   if(m.method==="ui/notifications/tool-cancelled" && !initial && !cancelled) {
     cancelled=true;
     ++reading;
-    inform("Model generation canceled. Ask QCAM to create the part again.",true);
+    inform("Model generation canceled. Ask for the part again in Create.",true);
   }
 });
 function legacy(globals) {
@@ -505,5 +505,5 @@ void initialize();
 legacy(window.openai);
 setTimeout(()=>{
   if(!initial && !closed && byId("notice").dataset.error!=="true")
-    inform("The chat hasn’t supplied a model. Ask QCAM to create the part again.",true);
+    inform("The chat hasn’t supplied a model. Ask for the part again in Create.",true);
 },35000);

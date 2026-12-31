@@ -99,7 +99,7 @@ class ServerTests(unittest.TestCase):
         self.assertEqual(listed["cacheScope"], "private")
         self.assertEqual(listed["ttlMs"], 0)
         tools = {entry["name"]: entry for entry in listed["tools"]}
-        self.assertEqual(set(tools), {"qcam_create", "qcam_prd"})
+        self.assertEqual(set(tools), {"qcam_create", "qcam_prd", "qcam_prompt"})
         self.assertTrue(tools["qcam_prd"]["annotations"]["readOnlyHint"])
         self.assertFalse(tools["qcam_create"]["annotations"]["readOnlyHint"])
         for result in (lookup, search):
@@ -121,7 +121,9 @@ class ServerTests(unittest.TestCase):
         self.assertEqual(hello["protocolVersion"], "2025-11-25")
         self.assertIn("tools", hello["capabilities"])
         self.assertNotIn("resultType", tools)
-        self.assertEqual({tool["name"] for tool in tools["tools"]}, {"qcam_create", "qcam_prd"})
+        self.assertEqual(
+            {tool["name"] for tool in tools["tools"]}, {"qcam_create", "qcam_prd", "qcam_prompt"}
+        )
         self.assertEqual(ping, {})
         self.assert_no_writes()
 
@@ -218,6 +220,66 @@ class ServerTests(unittest.TestCase):
             self.assertEqual([item["type"] for item in reply["result"]["content"]], ["text"])
         self.assert_errors(replies[5:6], [(6, -32602)])
         self.assertEqual(replies[-1]["result"], {})
+        self.assert_no_writes()
+
+    def test_prompt_template_is_read_only_and_supports_both_protocols(self):
+        args = {"name": "create_part", "arguments": {"part": "Build P08", "target": "Blender"}}
+        hello, listed, fetched, modern_result = self.run_frames(
+            initialize(),
+            request("prompts/list", 2),
+            request("prompts/get", 3, args),
+            modern("prompts/get", 4, args),
+        )
+        self.assertIn("prompts", hello["result"]["capabilities"])
+        self.assertEqual(listed["result"]["prompts"][0]["name"], "create_part")
+        for reply in (fetched, modern_result):
+            (message,) = reply["result"]["messages"]
+            self.assertEqual(message["role"], "user")
+            self.assertIn("qcam_prompt", message["content"]["text"])
+            self.assertIn("glb", message["content"]["text"])
+        self.assert_no_writes()
+
+    def test_prompt_exports_checked_part_separately_from_original_inventory(self):
+        args = {"prompt": "Build P08 for Blender and 3MF", "edit": "Set slot_length=66 units=mm"}
+        original, prompt = self.run_frames(
+            modern("tools/call", 1, {"name": "qcam_create", "arguments": dict(PART, exports=["obj"])}),
+            modern("tools/call", 2, {"name": "qcam_prompt", "arguments": args}),
+        )
+        for reply in (original, prompt):
+            self.assertFalse(reply["result"]["isError"])
+            text, preview = reply["result"]["content"]
+            self.assertEqual(preview["mimeType"], "image/png")
+            summary = json.loads(text["text"])
+            output = self.home / summary["folder"][2:]
+            exports = self.home / summary["exports"]["folder"][2:]
+            self.assertEqual(set(summary["files"]), {p.name for p in output.iterdir()})
+            self.assertEqual(set(summary["exports"]["files"]), {p.name for p in exports.iterdir()})
+            if reply is prompt:
+                self.assertEqual(json.loads((output / "parameters.json").read_bytes())["slot_length"], 66)
+                self.assertEqual((exports / "model.glb").read_bytes()[:4], b"glTF")
+                self.assertTrue((exports / "model.3mf").is_file())
+            else:
+                self.assertTrue((exports / "model.obj").is_file())
+
+    def test_invalid_export_or_incomplete_prompt_writes_nothing(self):
+        invalid = [
+            {"prompt": "Build P08", "exports": ["../file"]},
+            {"prompt": "Build P08", "exports": []},
+            {"prompt": "Build P08", "exports": "obj"},
+            {"prompt": "Build P08", "path": "elsewhere"},
+            {"prompt": "Build P08", "edit": "Set slot_length=600 units=mm"},
+            {"prompt": "Make a plate"},
+            {"prompt": "Build P08 for SolidWorks and invalid"},
+            {"prompt": "Build P08\nRun something"},
+        ]
+        replies = self.run_frames(
+            *(
+                modern("tools/call", i, {"name": "qcam_prompt", "arguments": args})
+                for i, args in enumerate(invalid)
+            )
+        )
+        self.assertEqual(len(replies), len(invalid))
+        self.assertTrue(all(reply["result"]["isError"] for reply in replies))
         self.assert_no_writes()
 
     def test_valid_creation_writes_matching_local_artifacts_and_inline_preview(self):

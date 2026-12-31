@@ -565,6 +565,45 @@ def check_part(ui, work):
     assert ui.index == 1 and ui.revisions[1]["spec"] == dict(expected, slot_length=70)
     assert ui.revisions[0]["spec"] == expected and part.read_bytes() == raw
     capture(ui, "edited-part")
+    saved = work / "Plate.createproject"
+    with patch.object(W.QFileDialog, "getSaveFileName", return_value=(str(saved), "")):
+        command(ui, "save project as", ["Save project as…"], invoke=True)
+        frozen = saved.read_bytes()
+        assert b"Set slot_length" not in frozen
+        ui.save_project_action.trigger()
+        assert saved.read_bytes() == frozen
+    previous = list(ui.revisions)
+    with patch.object(W.QFileDialog, "getOpenFileName", return_value=(str(saved), "")):
+        with patch.object(W.QMessageBox, "question", return_value=W.QMessageBox.Cancel):
+            ui.open_project_action.trigger()
+        assert ui.revisions == previous and not ui.opening
+        with patch.object(W.QMessageBox, "question", return_value=W.QMessageBox.Yes):
+            command(ui, "open project", ["Open project…"], invoke=True)
+            wait(lambda: loaded(ui))
+    assert ui.index == 1 and ui.revisions[0]["folder"] != previous[0]["folder"]
+    assert not ui.statusBar().currentMessage()
+    assert [r["sha256"] for r in ui.revisions] == [r["sha256"] for r in previous]
+    assert not ui.restore_action.isEnabled()
+    check_exports(ui, work)
+    ui.show_revision(1)
+    c.prefill("Keep my draft")
+    ui.restore_action.trigger()
+    assert c.prompt.toPlainText() == "Keep my draft" and ui._pending is None and len(ui.revisions) == 2
+    c.prompt.clear()
+    command(ui, "restore as new", ["Restore as new revision"], invoke=True)
+    wait(lambda: loaded(ui))
+    assert ui.index == 2 and ui.revisions[2]["spec"] == expected and ui.parent_number(3) == 1
+    assert ui.revisions[1]["spec"]["slot_length"] == 70 and saved.read_bytes() == frozen
+    assert not ui.statusBar().currentMessage()
+    capture(ui, "project-restored")
+    with (
+        patch.object(W.QFileDialog, "getOpenFileName", return_value=(str(saved), "")),
+        patch.object(W.QMessageBox, "question", return_value=W.QMessageBox.Yes),
+    ):
+        ui.open_project_action.trigger()
+        wait(lambda: loaded(ui))
+    assert ui.index == 1 and len(ui.revisions) == 2
+    print(ui.width(), "Create project save, verification, cancel, reopen and restore passed", flush=True)
     c.prefill("Keep my draft")
     with patch.object(W.QFileDialog, "getOpenFileName") as picker:
         ui.open_part.trigger()
@@ -590,6 +629,57 @@ def check_part(ui, work):
     assert ui.index == -1 and not c.messages
     print(
         ui.width(), "Local part import, slot edit, draft, cancellation and stale selection passed", flush=True
+    )
+
+
+def check_exports(ui, work):
+    import zipfile
+
+    menu = ui.file_menu
+    menu.popup(ui.export.mapToGlobal(C.QPoint(0, ui.export.height())))
+    wait(menu.isVisible)
+    assert menu.height() < ui.height() and menu.width() < ui.width()
+    entries = {action.text(): action for action in ui.file_menu.actions()}
+    assert ("SolidWorks / Fusion · STEP…" in entries) == expects_step
+    glb = work / "model.glb"
+    for _ in menu.actions():
+        if menu.activeAction() == entries["Blender · GLB…"]:
+            break
+        QTest.keyClick(menu, Qt.Key_Down)
+    assert menu.activeAction() == entries["Blender · GLB…"]
+    capture(menu, f"export-menu-{ui.width()}")
+    with patch.object(W.QFileDialog, "getSaveFileName", return_value=(str(glb), "")):
+        QTest.keyClick(menu, Qt.Key_Return)
+        wait(lambda: not menu.isVisible())
+    ui.activateWindow()
+    ui.focus_prompt()
+    wait(lambda: ui.isActiveWindow() and ui.chat.prompt.hasFocus(), 4)
+    assert glb.read_bytes()[:4] == b"glTF"
+    package = work / "exports.zip"
+    with patch.object(W.QFileDialog, "getSaveFileName", return_value=(str(package), "")):
+        entries["All available formats · ZIP…"].trigger()
+    with zipfile.ZipFile(package) as files:
+        assert files.read("model.glb") == glb.read_bytes()
+        assert json.loads(files.read("model.qpart")) == ui.revisions[ui.index]["spec"]
+        assert ("model.step" in files.namelist()) == expects_step
+        assert files.read("model.3mf").startswith(b"PK")
+
+    def stale(*_args, **_options):
+        ui.show_revision(1)
+        return str(work / "stale.3mf"), ""
+
+    with patch.object(W.QFileDialog, "getSaveFileName", side_effect=stale):
+        entries["3D printing · 3MF…"].trigger()
+    assert not (work / "stale.3mf").exists()
+    ui.show_revision(2)
+    with patch.object(W.QFileDialog, "getSaveFileName", return_value=("", "")):
+        entries["Create · Editable part…"].trigger()
+    wait(lambda: ui.restore_action.isEnabled() == (ui.index < len(ui.revisions) - 1), 4)
+    print(
+        ui.width(),
+        "Mesh and solid export bundle, stale revision and cancellation passed",
+        "Metal" if ui.canvas._proc else "CPU",
+        flush=True,
     )
 
 

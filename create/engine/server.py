@@ -6,21 +6,46 @@ import json
 import os
 from pathlib import Path
 import re
+import shutil
 import sys
+import tempfile
 
 if __name__ == "__main__":
     sys.path.insert(0, str(Path(__file__).resolve().parent))
+    sys.path.insert(1, str(Path(__file__).resolve().parents[1]))
 
+import delivery_formats as delivery
 import library
 import project
 import schema
+from studio import language
 
 LIMIT = 65536
 CURRENT = "2026-07-28"
 PRIOR = ["2025-11-25", "2025-06-18", "2025-03-26", "2024-11-05"]
 PROTOCOL = "io.modelcontextprotocol/"
 INFO = {"name": "qcam-create", "version": project.VERSION}
-CAPABILITIES = {"tools": {}}
+CAPABILITIES = {"tools": {}, "prompts": {}}
+PROMPT = {
+    "name": "create_part",
+    "description": "Build a dimensioned part and choose local exports.",
+    "arguments": [
+        {
+            "name": "part",
+            "description": "Example ID or complete dimensions, e.g. Build P08",
+            "required": True,
+        },
+        {"name": "target", "description": "E.g. Blender, SolidWorks, 3MF, or all", "required": False},
+    ],
+}
+OUTPUTS = {
+    "type": "array",
+    "minItems": 1,
+    "maxItems": 16,
+    "uniqueItems": True,
+    "items": {"type": "string", "enum": [*delivery.FORMATS, *delivery.ALIASES, "all"]},
+    "description": "Optional local exports. Blender uses GLB. SolidWorks uses STEP with the pinned CAD engine.",
+}
 CACHE = {"ttlMs": 0, "cacheScope": "private"}
 ERRORS = {
     -32700: "Parse error",
@@ -35,7 +60,7 @@ ERRORS = {
 def listing():
     build = {
         "name": "qcam_create",
-        "title": "Create a QCAM part",
+        "title": "Create a part from dimensions",
         "description": (
             "Create a new local 3D part from explicit dimensions under ~/QCAM Models. "
             "Plate requires length, width and thickness. Flange requires diameter and thickness. "
@@ -76,7 +101,98 @@ def listing():
             "openWorldHint": False,
         },
     }
-    return [build, lookup]
+    build["inputSchema"]["properties"]["exports"] = OUTPUTS
+    prompt = {
+        "name": "qcam_prompt",
+        "title": "Create a part from a prompt",
+        "description": (
+            "Build one local plate, flange or angle from a supported description or example ID. "
+            "Try 'Build P08 for Blender and SolidWorks' or 'Make a plate 100 x 60 x 8 mm'. "
+            "Optional edit applies to this part only, e.g. 'Set slot_length=66 units=mm'. "
+            "Use exports for extra files. No network, commands, paths or machine control."
+        ),
+        "inputSchema": {
+            "type": "object",
+            "additionalProperties": False,
+            "required": ["prompt"],
+            "properties": {
+                "prompt": {"type": "string", "minLength": 1, "maxLength": 1300},
+                "edit": {"type": "string", "minLength": 1, "maxLength": 1300},
+                "exports": OUTPUTS,
+            },
+        },
+        "annotations": build["annotations"],
+    }
+    return [build, lookup, prompt]
+
+
+def _text(value):
+    if type(value) is not str or not value.strip() or len(value) > 1300 or not value.isprintable():
+        raise schema.Invalid("Use one line of part dimensions or an example such as Build P08.")
+    return value.strip()
+
+
+def _formats(values):
+    if type(values) is not list or not 1 <= len(values) <= 16:
+        raise schema.Invalid("Choose one or more export formats.")
+    selected = []
+    for item in values:
+        name = _text(item).casefold()
+        if name == "all":
+            selected.extend(f for f in delivery.FORMATS if f != "step" or project.has_step())
+            continue
+        name = delivery.ALIASES.get(name, name)
+        if name not in delivery.FORMATS:
+            raise schema.Invalid("Choose Blender, SolidWorks, all, or " + ", ".join(delivery.FORMATS) + ".")
+        if name == "step" and not project.has_step():
+            raise schema.Invalid(
+                "For STEP use the pinned cadquery-ocp 7.7.2 environment. Other formats work offline."
+            )
+        selected.append(name)
+    return list(dict.fromkeys(selected))
+
+
+def _part(name, args):
+    fields = args.copy()
+    formats = _formats(fields.pop("exports")) if "exports" in fields else []
+    if name == "qcam_create":
+        return fields, formats
+    if set(fields) - {"prompt", "edit"}:
+        raise schema.Invalid("Use prompt, optional edit and exports only.")
+    phrase = _text(fields.get("prompt"))
+    pieces = re.split(r"\s+for\s+", phrase, flags=re.I)
+    if len(pieces) == 2:
+        try:
+            extra = _formats(re.split(r"\s*(?:,|\band\b|\+)\s*", pieces[1].rstrip("."), flags=re.I))
+        except schema.Invalid:
+            # A catalog instruction can contain 'for' in the description.
+            if not phrase.casefold().startswith("use qcam create."):
+                raise
+        else:
+            formats = list(dict.fromkeys(formats + extra))
+            phrase = pieces[0]
+    spec = language.parse(phrase)
+    if "edit" in fields:
+        spec = language.parse(_text(fields["edit"]), spec)
+    return spec, formats or ["glb", "qpart"]
+
+
+def _deliver(path, formats):
+    # Extra files live beside the original folder. Its strict inventory stays valid.
+    data = delivery.exports(formats, lambda key: (path / key).read_bytes())
+    folder = Path(tempfile.mkdtemp(prefix="exports-", dir=path.parent))
+    try:
+        for filename, blob in data.items():
+            project._write(folder / filename, blob)
+        project._write(folder / "exports.zip", delivery.bundle(data))
+        return {
+            "folder": "~/" + project.FOLDER + "/" + folder.name,
+            "files": [*data, "exports.zip"],
+            "mesh_units": "GLB and glTF metres, other meshes mm",
+        }
+    except BaseException:
+        shutil.rmtree(folder, ignore_errors=True)
+        raise
 
 
 def _error(ident, code, extra=None):
@@ -103,9 +219,16 @@ def invoke(name, args):
                 raise schema.Invalid("Use one query, for example F07.")
             result = library.find(args["query"], args.get("page", 1))
             attachments = []
-        elif name == "qcam_create":
-            path, report = project.generate(args)
+        elif name in ("qcam_create", "qcam_prompt"):
+            spec, formats = _part(name, args)
+            path, report = project.generate(spec)
             result = project.summary(path, report, desktop=True)
+            if formats:
+                try:
+                    result["exports"] = _deliver(path, formats)
+                except Exception:
+                    shutil.rmtree(path, ignore_errors=True)
+                    raise
             attachments = [
                 {
                     "type": "image",
@@ -114,7 +237,7 @@ def invoke(name, args):
                 }
             ]
         else:
-            return _failure("Select qcam_prd or qcam_create.")
+            return _failure("Select qcam_prd, qcam_prompt or qcam_create.")
         return {
             "content": [{"type": "text", "text": json.dumps(result, ensure_ascii=False)}] + attachments,
             "isError": False,
@@ -203,6 +326,29 @@ class Connection:
             result = {}
         elif not (modern or self.legacy):
             return _error(ident, -32602)
+        elif method == "prompts/list" and not params:
+            result = dict(CACHE if modern else {}, prompts=[PROMPT])
+        elif method == "prompts/get":
+            args = params.get("arguments")
+            if (
+                set(params) != {"name", "arguments"}
+                or params["name"] != PROMPT["name"]
+                or not _object(args)
+                or set(args) - {"part", "target"}
+            ):
+                return _error(ident, -32602)
+            try:
+                query = {"prompt": _text(args.get("part"))}
+                if "target" in args:
+                    query["exports"] = _formats([args["target"]])
+                _part("qcam_prompt", query)
+            except (ValueError, TypeError, OverflowError, RecursionError):
+                return _error(ident, -32602)
+            message = (
+                "Create this local part with qcam_prompt and show the preview and export folder. "
+                + json.dumps(query)
+            )
+            result = {"messages": [{"role": "user", "content": {"type": "text", "text": message}}]}
         elif method == "tools/list":
             if params:
                 return _error(ident, -32602)
@@ -212,7 +358,7 @@ class Connection:
             if (
                 set(params) - {"name", "arguments"}
                 or not _object(args)
-                or name not in ("qcam_prd", "qcam_create")
+                or name not in ("qcam_prd", "qcam_create", "qcam_prompt")
             ):
                 return _error(ident, -32602)
             result = invoke(name, args)

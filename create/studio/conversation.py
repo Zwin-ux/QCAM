@@ -1,8 +1,10 @@
 """Saved local chat transcripts. A file never selects a provider or runs a request."""
 
+from base64 import b64encode
 import json
 import os
 import re
+import shutil
 import sys
 from hashlib import sha256
 from pathlib import Path
@@ -23,6 +25,8 @@ NOTE_KINDS = ("Decision", "Open question", "Observation")
 LIMIT = 512 * 1024
 MAX_MODELS = 30
 MAX_TURNS = 180
+PROJECT_FORMAT = "create.project/1"
+PROJECT_LIMIT = 32 * 1024 * 1024
 DIGEST = re.compile(r"[a-f0-9]{64}")
 MISSING = "A model is missing or has changed. Restore the original files in QCAM Models."
 INVALID = "Choose a valid QCAM Create conversation saved on this computer."
@@ -144,6 +148,100 @@ def parse(raw):
         raise ValueError(INVALID) from None
 
 
+def _project_bytes(data):
+    return json.dumps(data, sort_keys=True, separators=(",", ":"), allow_nan=False).encode("ascii")
+
+
+def encode_project(revisions, parents, active, bundle):
+    """Keep the checked design lineage only. Never include paths, prompts or notes."""
+    require(1 <= len(revisions) <= MAX_MODELS, "Save up to 30 revisions per project.")
+    require(len(parents) == len(revisions))
+    models = []
+    total = 0
+    for revision, parent in zip(revisions, parents):
+        raw = bundle(revision)
+        require(sha256(raw).hexdigest() == revision["sha256"]["part.zip"], MISSING)
+        total += len(raw)
+        require(total <= PROJECT_LIMIT * 3 // 4, "This project exceeds 32 MiB.")
+        models.append(
+            dict(
+                spec=revision["spec"],
+                base=parent,
+                step=revision["step"],
+                bundle=b64encode(raw).decode("ascii"),
+            )
+        )
+    data = _project_bytes(dict(format=PROJECT_FORMAT, active=active, models=models))
+    raw = sha256(data).hexdigest().encode("ascii") + b"\n" + data
+    parse_project(raw)
+    return raw
+
+
+def parse_project(raw):
+    try:
+        require(type(raw) is bytes and 65 < len(raw) <= PROJECT_LIMIT and raw[64] == 10)
+        require(raw[:64] == sha256(raw[65:]).hexdigest().encode("ascii"))
+        data = json.loads(raw[65:].decode("ascii"), object_pairs_hook=schema._unique)
+        require(type(data) is dict and set(data) == {"format", "active", "models"})
+        require(data["format"] == PROJECT_FORMAT and type(data["models"]) is list)
+        require(type(data["active"]) is int and 1 <= data["active"] <= len(data["models"]) <= MAX_MODELS)
+        for index, item in enumerate(data["models"]):
+            require(type(item) is dict and set(item) == {"base", "spec", "bundle", "step"})
+            require(type(item["base"]) is int and (1 if index else 0) <= item["base"] <= index)
+            require(type(item["step"]) is bool)
+            require(type(item["bundle"]) is str and 0 < len(item["bundle"]) <= 4 * transport.LIMIT // 3)
+            require(
+                type(item["spec"]) is dict and item["spec"] == dict(schema.validate(item["spec"]), units="mm")
+            )
+        return data
+    except (ValueError, KeyError, TypeError, RecursionError, OverflowError):
+        raise ValueError("Choose an intact Create project with up to 30 revisions and 32 MiB.") from None
+
+
+def restore_project(raw):
+    """Never extract or execute stored contents. Only the local engine writes model files."""
+    data = parse_project(raw)
+    revisions, turns, generated = [], [], []
+    try:
+        for n, model in enumerate(data["models"], 1):
+            spec = model["spec"]
+            folder, report = project.generate(spec, mode="step" if model["step"] else "portable")
+            generated.append(folder)
+            require(b64encode(transport.checked_bytes(folder, "part.zip")).decode("ascii") == model["bundle"])
+            summary = project.summary(folder, report, desktop=True)
+            hashes = {
+                key: sha256(transport.checked_bytes(folder, key)).hexdigest() for key in summary["files"]
+            }
+            revisions.append(
+                dict(
+                    spec=spec,
+                    folder=folder.name,
+                    size=summary["size_mm"],
+                    sha256=hashes,
+                    features=summary["through_features"],
+                    volume=summary["nominal_volume_mm3"],
+                    step=summary["step_reopened"],
+                    closed=bool(summary["stl_closed"]),
+                )
+            )
+            base = model["base"]
+            turns.append(
+                dict(
+                    provider="local",
+                    request=f"Revision {n:02d}" + (f" from {base:02d}" if base else ""),
+                    reply=f"Verified {spec['kind']} · {summary['size_mm']}",
+                    base=base,
+                    revision=n,
+                    style="reply",
+                )
+            )
+        return dict(active=data["active"], revisions=revisions, turns=turns, notes=[])
+    except BaseException:
+        for folder in generated:
+            shutil.rmtree(folder, ignore_errors=True)
+        raise
+
+
 def restore(raw):
     """Regenerate and compare private files. Never use text as a path or instruction."""
     d = parse(raw)
@@ -178,7 +276,10 @@ def restore(raw):
 def main():
     os.umask(0o077)
     try:
-        value = restore(sys.stdin.buffer.read(LIMIT + 1))
+        if sys.argv[1:] == ["--project"]:
+            value = restore_project(sys.stdin.buffer.read(PROJECT_LIMIT + 1))
+        else:
+            value = restore(sys.stdin.buffer.read(LIMIT + 1))
     except Exception:
         value = {"error": "Couldn’t reopen the conversation. Check its format and the original model files."}
     print(json.dumps(value, allow_nan=False, ensure_ascii=True))

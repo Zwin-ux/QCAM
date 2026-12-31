@@ -32,7 +32,7 @@ class ContextDialog(W.QDialog):
         self.window = window
         self.token = window.context_token()
         self.artifact = window.context_artifact()
-        self.setWindowTitle("QCAM · Review context")
+        self.setWindowTitle("Create · Review context")
         self.setObjectName("review")
         self.setStyleSheet("""
             QDialog#review {background:white;}

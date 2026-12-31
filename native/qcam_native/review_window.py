@@ -10,7 +10,7 @@ class ReviewWindow(WorkspaceDialog):
     def __init__(self,parent,sketch=False):
         super().__init__(parent)
         self.destination = None
-        self.setWindowTitle("Plate sketch" if sketch else "Virtual Mill")
+        self.setWindowTitle("Plate sketch" if sketch else "Create Mill")
         self.resize(min(1320 if sketch else 1560, parent.width()-24),
                     min(900 if sketch else 1100, parent.height()-24))
         layout = box(self,spacing=0)
@@ -137,6 +137,8 @@ class ReviewWindow(WorkspaceDialog):
             for b in buttons:
                 if b.isEnabled() and b.isVisibleTo(self):
                     name = b.text() if len(b.text())>1 else b.accessibleName()
+                    if b is m.files.button and name == "File":
+                        name = "File · Open or save review or stock project"
                     if b is m.scope_button:
                         name = "Profile scope…"
                     if b is m.review:

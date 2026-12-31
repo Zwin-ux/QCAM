@@ -9,6 +9,7 @@ from hashlib import sha256
 from PySide6 import QtGui as G, QtWidgets as W, QtCore as C
 from PySide6.QtCore import Qt
 
+import delivery_formats
 import project
 import schema
 import viewer
@@ -91,7 +92,7 @@ class Window(SessionActions, W.QMainWindow):
         self._closing = False
         self._view_scale = 1
         self.shortcuts = []
-        self.setWindowTitle("QCAM Create")
+        self.setWindowTitle("Create")
         self.setWindowIcon(G.QIcon(str(self.root / "assets/icon.png")))
         self.setMinimumSize(1024, 680)
         self.resize(1440, 900)
@@ -115,13 +116,13 @@ class Window(SessionActions, W.QMainWindow):
         self.mark = label()
         self.mark.setPixmap(self.windowIcon().pixmap(30, 30))
         bar.addWidget(self.mark)
-        bar.addWidget(label("QCAM", "mark"))
+        bar.addWidget(label("Create", "mark"))
         bar.addSpacing(6)
-        self.create = button("Create", None, role="primary")
+        self.create = button("File", None, role="primary")
         self.create.setFixedWidth(109)
         self.create.setIcon(icon("down", "#ffffff"))
         self.create.setLayoutDirection(Qt.RightToLeft)
-        self.create.setAccessibleName("Create actions")
+        self.create.setAccessibleName("File and project actions")
         bar.addWidget(self.create)
         self.new_menu = W.QMenu(self.create)
         self.create.setMenu(self.new_menu)
@@ -449,6 +450,9 @@ class Window(SessionActions, W.QMainWindow):
         for preview in self.cutters.simulations:
             preview.setEnabled(idle)
         self.open_saved.setEnabled(idle)
+        self.open_project_action.setEnabled(self.project_ready())
+        self.save_project_action.setEnabled(self.project_ready() and has)
+        self.restore_action.setEnabled(self.project_ready() and has and self.index < len(self.revisions) - 1)
         self.open_part.setEnabled(idle and not self.stock.plan and not self.project_key)
         self.keep_local.setEnabled(idle)
         self.enlarge.setEnabled(self.chat.font_step < 3)
@@ -466,7 +470,7 @@ class Window(SessionActions, W.QMainWindow):
         self.new.setEnabled(idle)
         self.fresh.setEnabled(idle)
         self.history.setText(("Rev %02d" % (self.index + 1)) if has else "History")
-        self.setWindowTitle(self.doc.text() + " · QCAM Create" if has else "QCAM Create")
+        self.setWindowTitle(self.doc.text() + " · Create" if has else "Create")
 
     def rebuild_history(self):
         self.history_menu.clear()
@@ -487,17 +491,71 @@ class Window(SessionActions, W.QMainWindow):
         self.file_menu.addSeparator()
         self.file_menu.addAction("Save supplier review…", self.reviewer.export_zip)
         self.file_menu.addAction("Save conversation…", self.save_session)
+        self.file_menu.addAction(self.save_project_action)
         self.file_menu.addSeparator()
+        self.file_menu.addAction("All available formats · ZIP…", lambda: self.export_formats("all"))
+        if "model.step" in data["sha256"]:
+            self.file_menu.addAction("SolidWorks / Fusion · STEP…", lambda: self.save_as("model.step"))
+        self.file_menu.addAction("Blender · GLB…", lambda: self.export_formats("glb"))
+        self.file_menu.addAction("3D printing · 3MF…", lambda: self.export_formats("3mf"))
+        self.file_menu.addAction("Create · Editable part…", lambda: self.export_formats("qpart"))
+        more = self.file_menu.addMenu("More formats")
+        for fmt, text in delivery_formats.MESH.items():
+            if fmt not in ("glb", "3mf"):
+                more.addAction(text + "…", lambda checked=False, f=fmt: self.export_formats(f))
         for name, text in [
-            ("part.zip", "All files · ZIP"),
-            ("model.step", "STEP"),
-            ("model.stl", "STL"),
+            ("part.zip", "Original model · ZIP"),
+            ("model.stl", "STL · mm"),
             ("model.scad", "OpenSCAD"),
+            ("preview.png", "Preview · PNG"),
+            ("model.html", "Offline viewer · HTML"),
             ("parameters.json", "Dimensions · JSON"),
             ("report.json", "Checks · JSON"),
         ]:
             if name in data["sha256"]:
-                self.file_menu.addAction("Save " + text + "…", lambda checked=False, k=name: self.save_as(k))
+                more.addAction(text + "…", lambda checked=False, k=name: self.save_as(k))
+
+    def export_formats(self, fmt):
+        index = self.index
+        if not 0 <= index < len(self.revisions) or not self.export.isEnabled():
+            return
+        revision = self.revisions[index]
+        formats = [fmt]
+        if fmt == "all":
+            formats = [f for f in delivery_formats.FORMATS if f != "step" or revision["step"]]
+        sources = {}
+
+        def read(key):
+            if key not in sources:
+                sources[key] = documents.checked_file(self.output, revision, key)[1]
+            return sources[key]
+
+        def recheck():
+            if (
+                self._closing
+                or self.index != index
+                or not self.export.isEnabled()
+                or index >= len(self.revisions)
+                or self.revisions[index] is not revision
+                or any(self.verified_file(k)[1] != data for k, data in sources.items())
+            ):
+                raise ValueError("The checked export changed. Choose the current revision and try again.")
+
+        try:
+            files = delivery_formats.exports(formats, read)
+            data = delivery_formats.bundle(files) if fmt == "all" else next(iter(files.values()))
+            name = title(revision["spec"]).lower().replace(" ", "-") + f"-r{index + 1:02d}"
+            name += "-exports.zip" if fmt == "all" else "." + fmt
+            if documents.new_document(self, "Export part", name, data, before_write=recheck, atomic=True):
+                self.notify_status(
+                    "Exported " + str(len(files)) + " formats."
+                    if fmt == "all"
+                    else "Exported " + fmt.upper() + "."
+                )
+        except ValueError as exc:
+            self.warn(str(exc))
+        except (OSError, transport.Unavailable):
+            self.warn("Couldn’t export this revision. Check the original and use a new filename.")
 
     def verified_file(self, key):
         return documents.checked_file(self.output, self.revisions[self.index], key)
@@ -517,7 +575,7 @@ class Window(SessionActions, W.QMainWindow):
 
     def warn(self, message):
         self.focus_prompt()
-        self.chat.append("QCAM", message, error=True)
+        self.chat.append("Create", message, error=True)
 
     def open_folder(self, key=None):
         if self.stock.plan:
@@ -728,12 +786,15 @@ class Window(SessionActions, W.QMainWindow):
         elif self.reviewer.mounts:
             self.reviewer.check_mounts()
 
-    def _enter_workspace(self, page):
-        # A notice from chat must leave with it so its expiry cannot reframe the new view.
+    def clear_status(self):
         status = self.findChild(W.QStatusBar)
         if status is not None:
             status.clearMessage()
             status.hide()
+
+    def _enter_workspace(self, page):
+        # A notice from chat must leave with it so its expiry cannot reframe the new view.
+        self.clear_status()
         for shortcut in self.shortcuts:
             shortcut.setEnabled(False)
         self.pages.setCurrentWidget(page)
@@ -750,7 +811,7 @@ class Window(SessionActions, W.QMainWindow):
             notice.setText("Sketching needs the local STEP engine.")
             notice.setInformativeText(
                 "The desktop can still make parts from chat. To draw and edit profiles, install the pinned "
-                "desktop requirements in a Python 3.12 environment and reopen QCAM with that interpreter. "
+                "desktop requirements in a Python 3.12 environment and reopen Create with that interpreter. "
                 "See the Desktop section in README.md."
             )
             notice.setDetailedText(
@@ -840,6 +901,7 @@ class Window(SessionActions, W.QMainWindow):
         self.reset_workspace()
 
     def reset_workspace(self):
+        self.clear_status()
         if self.stock.plan:
             self.tab(0)
         self.project_key = None
@@ -967,7 +1029,7 @@ class Window(SessionActions, W.QMainWindow):
         layout.addWidget(label(title(spec) + "   ·   " + transport.NAMES[provider], "lead"))
         layout.addWidget(
             label(
-                "QCAM checked the geometry. It couldn’t independently match your words to every dimension. Review the proposed values before adding this model.",
+                "Create checked the geometry. It couldn’t independently match your words to every dimension. Review the proposed values before adding this model.",
                 "muted",
                 True,
             )
@@ -1027,7 +1089,7 @@ class Window(SessionActions, W.QMainWindow):
         try:
             if self._cancelled:
                 self.chat.append(
-                    "QCAM",
+                    "Create",
                     "Stopped. The active revision is unchanged. Any completed files remain in QCAM Models.",
                 )
             else:
@@ -1035,13 +1097,13 @@ class Window(SessionActions, W.QMainWindow):
                     raise ValueError()
                 data = json.loads(bytes(proc.readAllStandardOutput()))
                 if isinstance(data.get("error"), str):
-                    self.chat.append("QCAM", data["error"], error=True)
+                    self.chat.append("Create", data["error"], error=True)
                 else:
                     check_result(data, self.output)
                     ident = len(self.revisions) + 1 if data.get("folder") else 0
                     proposal = ident and data.get("proposal")
                     if proposal and not self.review_proposal(provider, self._request, data["spec"]):
-                        self.chat.append("QCAM", "Proposal declined. The current design is unchanged.")
+                        self.chat.append("Create", "Proposal declined. The current design is unchanged.")
                     else:
                         if proposal:
                             check_result(data, self.output)
@@ -1059,13 +1121,14 @@ class Window(SessionActions, W.QMainWindow):
                         )
                         self.turns.append(turn)
                         if ident:
+                            self.clear_status()
                             self.revisions.append(data)
                             self.show_revision(ident)
                         self.present_turn(turn)
                         accepted = True
         except (AttributeError, TypeError, ValueError, KeyError, OSError, transport.Unavailable):
             self.chat.append(
-                "QCAM", "I couldn’t verify the response. The current revision is unchanged.", error=True
+                "Create", "I couldn’t verify the response. The current revision is unchanged.", error=True
             )
         if not accepted:
             self.chat.prefill(self._request)
@@ -1150,6 +1213,9 @@ class Window(SessionActions, W.QMainWindow):
         visible.extend(("Use " + transport.NAMES[key], w) for key, w in self.chat.providers.items())
         actions = (
             self.open_part,
+            self.open_project_action,
+            self.save_project_action,
+            self.restore_action,
             self.open_saved,
             self.browse_action,
             self.design_action,

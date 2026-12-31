@@ -1,4 +1,4 @@
-# QCAM Create · design chat
+# Create · design chat
 
 ## Task
 - Layout and user — Plate. A mechanical designer can open an empty workspace, request a part, orbit it and revise one dimension through a different chat provider.

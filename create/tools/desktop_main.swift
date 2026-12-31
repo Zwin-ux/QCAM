@@ -1,14 +1,14 @@
-// Finder entry point for the local QCAM Create bundle.
+// Finder entry point for the local Create bundle.
 import AppKit
 import Darwin
 import Foundation
 
 func fail(_ message: String, alert: Bool = false) -> Never {
-    fputs("QCAM Create. \(message)\n", stderr)
+    fputs("Create. \(message)\n", stderr)
     if alert {
         NSApplication.shared.setActivationPolicy(.accessory)
         let panel = NSAlert()
-        panel.messageText = "QCAM Create could not start"
+        panel.messageText = "Create could not start"
         panel.informativeText = message
         panel.alertStyle = .warning
         panel.runModal()

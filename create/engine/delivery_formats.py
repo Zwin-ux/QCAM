@@ -1,0 +1,211 @@
+"""Local part exports. Keep the original, verified part.zip byte-for-byte intact."""
+
+import base64
+import io
+import json
+import struct
+import zipfile
+
+from exchange import FACET
+
+MESH = {
+    "glb": "Blender · GLB · metres",
+    "gltf": "Web · glTF · metres",
+    "obj": "Wavefront · OBJ · mm",
+    "ply": "Mesh · PLY · mm",
+    "3mf": "3D printing · 3MF · mm",
+    "dxf": "CAD mesh · DXF 3D faces · mm",
+}
+ORIGINAL = {
+    "step": "model.step",
+    "stl": "model.stl",
+    "scad": "model.scad",
+    "png": "preview.png",
+    "html": "model.html",
+    "qpart": "parameters.json",
+}
+FORMATS = (*MESH, *ORIGINAL)
+ALIASES = {"blender": "glb", "solidworks": "step", "fusion": "step", "freecad": "step", "openscad": "scad"}
+
+
+def _mesh(stl):
+    """Index the verified, single-precision triangles without changing their winding."""
+    if len(stl) < 84:
+        raise ValueError("Missing mesh.")
+    count = struct.unpack_from("<I", stl, 80)[0]
+    if not 4 <= count <= 100000 or len(stl) != 84 + count * FACET.size:
+        raise ValueError("Invalid mesh size.")
+    points, faces = {}, []
+    for record in FACET.iter_unpack(memoryview(stl)[84:]):
+        face = []
+        for start in (3, 6, 9):
+            xyz = record[start : start + 3]
+            face.append(points.setdefault(xyz, len(points)))
+        faces.append(tuple(face))
+    return list(points), faces
+
+
+def _gltf(points, faces, binary):
+    # Right-handed Z-up mm to right-handed Y-up metres.
+    xyz = struct.Struct("<3f")
+    vertices = b"".join(xyz.pack(x / 1000, z / 1000, -y / 1000) for x, y, z in points)
+    coords = tuple(zip(*xyz.iter_unpack(vertices)))
+    indices = b"".join(struct.pack("<3I", *f) for f in faces)
+    blob = vertices + indices
+    buffer = {"byteLength": len(blob)}
+    doc = {
+        "asset": {"version": "2.0", "generator": "Create"},
+        "scene": 0,
+        "scenes": [{"nodes": [0]}],
+        "nodes": [{"mesh": 0, "name": "Create part"}],
+        "meshes": [{"primitives": [{"attributes": {"POSITION": 0}, "indices": 1}]}],
+        "buffers": [buffer],
+        "bufferViews": [
+            {"buffer": 0, "byteLength": len(vertices), "target": 34962},
+            {"buffer": 0, "byteOffset": len(vertices), "byteLength": len(indices), "target": 34963},
+        ],
+        "accessors": [
+            {
+                "bufferView": 0,
+                "componentType": 5126,
+                "count": len(points),
+                "type": "VEC3",
+                "min": list(map(min, coords)),
+                "max": list(map(max, coords)),
+            },
+            {"bufferView": 1, "componentType": 5125, "count": 3 * len(faces), "type": "SCALAR"},
+        ],
+    }
+    if not binary:
+        buffer["uri"] = "data:application/octet-stream;base64," + base64.b64encode(blob).decode("ascii")
+    data = json.dumps(doc, allow_nan=False, separators=(",", ":")).encode("ascii")
+    if not binary:
+        return data
+    data += b" " * (-len(data) % 4)
+    return (
+        struct.pack("<4sIII4s", b"glTF", 2, 28 + len(data) + len(blob), len(data), b"JSON")
+        + data
+        + struct.pack("<I4s", len(blob), b"BIN\0")
+        + blob
+    )
+
+
+def _package(files):
+    target = io.BytesIO()
+    with zipfile.ZipFile(target, "w") as archive:
+        for name, data in files.items():
+            entry = zipfile.ZipInfo(name)
+            entry.external_attr = 0o100600 << 16
+            archive.writestr(entry, data, compress_type=zipfile.ZIP_DEFLATED)
+    return target.getvalue()
+
+
+def _printing(points, faces):
+    vertices = "".join('<vertex x="%.9g" y="%.9g" z="%.9g"/>' % point for point in points)
+    triangles = "".join('<triangle v1="%d" v2="%d" v3="%d"/>' % f for f in faces)
+    model = (
+        '<model unit="millimeter" xml:lang="en-US" xmlns="http://schemas.microsoft.com/3dmanufacturing/core/2015/02">'
+        '<resources><object id="1" type="model"><mesh><vertices>'
+        + vertices
+        + "</vertices><triangles>"
+        + triangles
+        + "</triangles></mesh></object></resources>"
+        '<build><item objectid="1"/></build></model>'
+    )
+    return _package(
+        {
+            "[Content_Types].xml": '<Types xmlns="http://schemas.openxmlformats.org/package/2006/content-types">'
+            '<Default Extension="rels" ContentType="application/vnd.openxmlformats-package.relationships+xml"/>'
+            '<Default Extension="model" ContentType="application/vnd.ms-package.3dmanufacturing-3dmodel+xml"/></Types>',
+            "_rels/.rels": '<Relationships xmlns="http://schemas.openxmlformats.org/package/2006/relationships">'
+            '<Relationship Target="/3D/3dmodel.model" Id="rel0" '
+            'Type="http://schemas.microsoft.com/3dmanufacturing/2013/01/3dmodel"/></Relationships>',
+            "3D/3dmodel.model": model,
+        }
+    )
+
+
+def _dxf(points, faces):
+    lines = [
+        "0",
+        "SECTION",
+        "2",
+        "HEADER",
+        "9",
+        "$ACADVER",
+        "1",
+        "AC1015",
+        "9",
+        "$INSUNITS",
+        "70",
+        "4",
+        "0",
+        "ENDSEC",
+        "0",
+        "SECTION",
+        "2",
+        "ENTITIES",
+    ]
+    for a, b, c in faces:
+        lines.extend(("0", "3DFACE", "100", "AcDbEntity", "8", "0", "100", "AcDbFace"))
+        for i, v in enumerate((a, b, c, c)):
+            for group, value in zip((10, 20, 30), points[v]):
+                lines.extend((str(group + i), format(value, ".9g")))
+    lines.extend(("0", "ENDSEC", "0", "EOF", ""))
+    return "\r\n".join(lines).encode("ascii")
+
+
+def _convert(fmt, points, faces):
+    if fmt in ("glb", "gltf"):
+        return _gltf(points, faces, fmt == "glb")
+    if fmt == "3mf":
+        return _printing(points, faces)
+    if fmt == "dxf":
+        return _dxf(points, faces)
+    if fmt == "obj":
+        text = "# Create, millimetres, Z up\n" + "".join("v %.9g %.9g %.9g\n" % p for p in points)
+        return (text + "".join(f"f {a + 1} {b + 1} {c + 1}\n" for a, b, c in faces)).encode("ascii")
+    if fmt == "ply":
+        header = (
+            "ply\nformat binary_little_endian 1.0\ncomment millimetres, Z up\n"
+            f"element vertex {len(points)}\nproperty float x\nproperty float y\nproperty float z\n"
+            f"element face {len(faces)}\nproperty list uchar int vertex_indices\nend_header\n"
+        )
+        return (
+            header.encode("ascii")
+            + b"".join(struct.pack("<3f", *p) for p in points)
+            + b"".join(struct.pack("<B3i", 3, *f) for f in faces)
+        )
+    raise ValueError("Unsupported export.")
+
+
+def exports(formats, read):
+    """Only the fixed model inventory can supply export bytes."""
+    output = {}
+    mesh = None
+    for fmt in formats:
+        if fmt in ORIGINAL:
+            key = ORIGINAL[fmt]
+            data = read(key)
+            if fmt == "html":
+                # Change only the exported presentation. Original part archives are pinned by hash.
+                data = data.replace(b"QCAM Create</title>", b"Create</title>", 1)
+                data = data.replace(b"<strong>QCAM Create</strong>", b"<strong>Create</strong>", 1)
+            output["model.qpart" if fmt == "qpart" else key] = data
+        else:
+            if fmt not in MESH:
+                raise ValueError("Unsupported export.")
+            if mesh is None:
+                mesh = _mesh(read("model.stl"))
+            output["model." + fmt] = _convert(fmt, *mesh)
+    return output
+
+
+def bundle(files):
+    guide = (
+        "Create\n\nGLB and glTF use metres, Y up. The other mesh files use millimetres, Z up.\n"
+        "OBJ and PLY are unitless. Import at 1 unit = 1 mm. DXF contains triangulated 3D faces.\n"
+        "When included, STEP is an exchange solid without the original parametric feature tree.\n"
+        "Open model.qpart with File > Open part in Create to edit the dimensions.\n"
+    )
+    return _package({**files, "README.txt": guide})

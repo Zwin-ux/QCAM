@@ -79,7 +79,7 @@ class Application:
                 status, mime, body, extra = BUSY
         except Exception:
             # Do not echo a prompt, file, request path, stack trace or private token on failure.
-            status, mime, body, extra = 500, PLAIN, b"QCAM could not complete that request.", {}
+            status, mime, body, extra = 500, PLAIN, b"Create could not complete that request.", {}
         headers = {
             "Content-Type": mime,
             "Content-Length": str(len(body)),

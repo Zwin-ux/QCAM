@@ -5,12 +5,12 @@
 #include <string.h>
 
 static int unavailable(int argc) {
-    const char *message = "QCAM needs its original local runtimes. Rebuild the app in a new folder from the verified source.";
+    const char *message = "Create Mill needs its original local runtimes. Rebuild the app in a new folder from the verified source.";
     fprintf(stderr, "%s\n", message);
     if (argc == 1) {
         [NSApplication sharedApplication];
         NSAlert *alert = [[NSAlert alloc] init];
-        alert.messageText = @"Unable to launch QCAM";
+        alert.messageText = @"Unable to launch Create Mill";
         alert.informativeText = [NSString stringWithUTF8String:message];
         [alert runModal];
     }

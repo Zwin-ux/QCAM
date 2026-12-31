@@ -1,4 +1,6 @@
-# QCAM Native
+# Create Mill
+
+Create is the desktop product name. Existing QCAM launch commands, profile locations and file formats remain compatible.
 
 Open a local part with **Open file** (⌘O) or drop one STEP file, DXF drawing or QCAM project onto Home. Choose **Review folder** to return to saved work. **Mill** opens Virtual Mill. A library, login or sample job is optional.
 
@@ -138,6 +140,8 @@ No AI model has been trained. These geometric comparisons cannot establish machi
 **N51** is a native Python and Qt 6 preview. It opens your files and keeps local drafts separate. This checkout launches without Godot, a cloud account, an external example folder or a machine connection.
 
 ## Virtual Mill in N51
+
+**Resume with stock.** On an eligible Working path, set the stock and preview it. Choose **File → Save project with stock…**. A new unencrypted `.millproject` includes both complete programs, any paired evidence, the selected event and display, blank bounds in mm, flat cutter diameter, spacing and the XY arc choice. Keep it private. Use **File → Open review or project…** to inspect the settings and explicitly approve rebuilding. The engine verifies the review and resamples the stock before replacing the current work. Playback starts paused. No grid, pins or rapid summary are stored. Ordinary reviews, receipts and drafts still omit these settings. No simulation establishes physical clearance.
 
 If interpretation stops before there is a path to draw, the empty plot shows the blocking line, the reason and how far QCAM got through the program.
 
@@ -387,7 +391,7 @@ On the Mac with the existing Qt and reader environments, a shared Python library
 
 ~~~sh
 "$QCAM_PYTHON" -IB macos/build.py --reader-python "$QCAM_READER_PYTHON" "../QCAM local"
-open "../QCAM local/QCAM N51.app"
+open "../QCAM local/Create Mill.app"
 ~~~
 
 This candidate ships as source only. The optional build produces a bundle that copies verified Python source and renders its icon from code. It uses relative paths to the two existing runtimes. Rebuild if either environment moves. This ad-hoc signed launcher is specific to the local machine. It has no Developer ID signature or notarization.

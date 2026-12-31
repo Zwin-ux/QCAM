@@ -12,7 +12,7 @@ import unittest
 from unittest.mock import patch
 
 from studio import launch
-from tools import desktop_macos
+from tools import desktop_macos, install_macos
 
 
 class BundleTests(unittest.TestCase):
@@ -159,7 +159,7 @@ class BundleTests(unittest.TestCase):
             compiled = [
                 Path(call.args[-1]).name for call in native.call_args_list if call.args[0] == "swiftc"
             ]
-            types = ["Display", "QCAM Create", "Assembly"] if single else ["Display", "QCAM Create"]
+            types = ["Display", "Create", "Assembly"] if single else ["Display", "Create"]
             self.assertEqual(compiled, types)
 
     def mock_single_venv(self):
@@ -207,6 +207,63 @@ class BundleTests(unittest.TestCase):
         with patch.object(sys, "version_info", (3, 11)):
             with self.assertRaisesRegex(ValueError, "3.12"):
                 launch.runtime_worker(True)
+
+
+class InstallerTests(unittest.TestCase):
+    def setUp(self):
+        stack = ExitStack()
+        self.addCleanup(stack.close)
+        self.home = Path(stack.enter_context(TemporaryDirectory())).resolve()
+        self.target = self.home / "Applications" / "Create"
+        stack.enter_context(patch.object(Path, "home", return_value=self.home))
+        stack.enter_context(patch.object(sys, "platform", "darwin"))
+        stack.enter_context(patch.object(sys, "version_info", (3, 12)))
+        stack.enter_context(patch.object(sys, "path", sys.path.copy()))
+        stack.enter_context(patch.dict(sys.modules, desktop_macos=desktop_macos))
+        self.run_tool = stack.enter_context(patch.object(install_macos, "run"))
+        self.promote = stack.enter_context(patch.object(desktop_macos, "_rename_new"))
+
+    def test_existing_or_linked_destination_stops_before_compilation(self):
+        self.target.mkdir(parents=True)
+        previous = self.target / "Create.app"
+        previous.write_bytes(b"previous")
+        alias = self.home / "alias"
+        alias.symlink_to(self.target, target_is_directory=True)
+        for dest in (self.target, alias / "new", self.home.parent / "other"):
+            with self.assertRaises(ValueError):
+                install_macos.install(dest)
+        self.run_tool.assert_not_called()
+        self.promote.assert_not_called()
+        self.assertEqual(previous.read_bytes(), b"previous")
+
+    def test_second_build_failure_removes_only_new_environment_and_staging(self):
+        support = self.home / "Library" / "Application Support" / "Create"
+        old = support / "runtime-previous"
+        old.mkdir(parents=True)
+
+        def simulate(*args):
+            if "--single-runtime" in args:
+                args[-2].mkdir()
+            if "--app-only" in args:
+                raise OSError("Mill unavailable")
+
+        self.run_tool.side_effect = simulate
+        with patch.object(sys, "prefix", sys.base_prefix), self.assertRaisesRegex(OSError, "Mill"):
+            install_macos.install(self.target)
+        self.promote.assert_not_called()
+        self.assertEqual(list(support.iterdir()), [old])
+        self.assertEqual(list(self.target.parent.iterdir()), [])
+
+    def test_existing_venv_and_both_checks_precede_publication(self):
+        with patch.object(sys, "prefix", str(self.home / "environment")):
+            install_macos.install(self.target)
+        calls = [entry.args for entry in self.run_tool.call_args_list]
+        self.assertFalse(any("pip" in call for call in calls))
+        stage, final = self.promote.call_args.args
+        self.assertEqual(final, self.target)
+        self.assertEqual(stage.parent, final.parent)
+        for call, name in zip(calls[-2:], ("Create.app", "Create Mill.app")):
+            self.assertEqual(call, ("/usr/bin/codesign", "--verify", "--deep", "--strict", stage / name))
 
 
 if __name__ == "__main__":

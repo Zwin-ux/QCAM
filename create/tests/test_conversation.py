@@ -189,6 +189,52 @@ class ConversationRestoreTests(unittest.TestCase):
         model = self._model()
         return conversation.encode([model], [_turn(PLATE, model["reply"], 0, 1)], 1), model
 
+    def _portable_project(self):
+        models = [self._model(PLATE), self._model(FLANGE), self._model("Build P08.")]
+        raw = conversation.encode_project(
+            models,
+            [0, 1, 1],
+            2,
+            lambda item: (self.models / item["folder"] / "part.zip").read_bytes(),
+        )
+        return raw, models
+
+    def test_project_has_independent_revisions_without_prompts_or_source_folders(self):
+        raw, models = self._portable_project()
+        self.assertNotIn(PLATE.encode(), raw)
+        self.assertNotIn(models[0]["folder"].encode(), raw)
+        self.models.rename(self.home / "missing")
+        result = conversation.restore_project(raw)
+        self.assertEqual(result["active"], 2)
+        self.assertEqual([t["base"] for t in result["turns"]], [0, 1, 1])
+        self.assertEqual([r["sha256"] for r in result["revisions"]], [m["sha256"] for m in models])
+        self.assertEqual(result["notes"], [])
+
+    def test_project_rejects_bad_geometry_history_and_damaged_files(self):
+        raw, _ = self._portable_project()
+        before = self._snapshot()
+
+        def wire(data):
+            payload = _raw(data)
+            return sha256(payload).hexdigest().encode() + b"\n" + payload
+
+        for key, value in (
+            ("base", 3),
+            ("base", True),
+            ("step", 1),
+            ("path", "invalid"),
+            ("spec", {"units": "mm"}),
+            ("bundle", "damaged"),
+        ):
+            doc = conversation.parse_project(raw)
+            doc["models"][-1][key] = value
+            with self.assertRaises(ValueError):
+                conversation.restore_project(wire(doc))
+            self.assertEqual(before, self._snapshot())
+        for bad in (raw[:-1], b"", raw + b" ", b"{}"):
+            with self.assertRaises(ValueError):
+                conversation.parse_project(bad)
+
     def _snapshot(self):
         return {
             folder.name: {file.name: sha256(file.read_bytes()).hexdigest() for file in folder.iterdir()}

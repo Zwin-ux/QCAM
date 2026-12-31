@@ -52,7 +52,7 @@ def skills_index(rows):
 
 def openai(local):
     interface = dict(
-        displayName="QCAM Create",
+        displayName="Create",
         shortDescription="Make a 3D part or draft a mechanical design brief",
         longDescription=SUMMARY
         + " Edit dimensions, inspect a preview and download a closed STL."
@@ -63,7 +63,9 @@ def openai(local):
         composerIcon="./assets/icon.png",
         logo="./assets/icon.png",
         defaultPrompt=[
-            "Create a slotted plate using P08 and show the measurements.",
+            "Build P08 for Blender and 3MF."
+            if local
+            else "Create a slotted plate using P08 and show the measurements.",
             "Turn F07 into a short interface PRD with a repeatable check.",
             "Build bracket A17 and explain its gauge clearance.",
         ],
@@ -99,7 +101,7 @@ def marketplace(host):
         return encoded(
             {
                 "name": MARKET,
-                "interface": {"displayName": "QCAM Create"},
+                "interface": {"displayName": "Create"},
                 "plugins": [
                     {
                         "name": NAME,
@@ -145,6 +147,9 @@ def packages():
     local = {
         **core,
         SKILL + "SKILL.md": source("kit/local.md"),
+        "studio/__init__.py": source("studio/__init__.py"),
+        "studio/language.py": source("studio/language.py"),
+        "engine/delivery_formats.py": source("engine/delivery_formats.py"),
         SKILL + "references/parameters.md": source("kit/parameters.md"),
         **{"engine/" + name: source("engine/" + name) for name in ("desktop.py", "server.py", "library.py")},
         "README.md": source("kit/desktop-readme.md"),

@@ -2,6 +2,17 @@
 
 These are the choices we made beyond the brief. The project name, the three coordinated layouts, multiple providers in one menu, and a real desktop build on camera came from the brief.
 
+## Portable part projects
+
+Create is the product name. QCAM was the beta. Local MCP and the desktop share the same checked geometry. Use GLB for Blender and STEP for solid exchange. Keep additional exports separate from the original model folder so archived conversations can still check the exact original files.
+
+| Choice | What it buys the designer | Trade-off |
+| --- | --- | --- |
+| Use Create and Create Mill in the desktop launchers, with File for documents. | The name and the command have separate jobs. Existing model folders, plugins and file associations keep their identifiers. | Some older format names still include QCAM. |
+| Save a checked part history in one local file. Keep conversation, notes and pin checks separate. | A collaborator can recover a design without its original folders or an account. No prompt is replayed. | The project contains full design data and needs a compatible engine to reproduce every bundle. |
+| Restore by appending a revision with a link to its source. | Users can compare the result with later work and keep both branches. | Save a new file to retain the longer history. |
+| Publish both local Mac apps together in a new folder only after both builds verify. | A failed build leaves prior installations usable. | The apps still depend on a local Python environment. |
+
 ## First use
 
 | Choice | What it buys the designer | Other options considered |

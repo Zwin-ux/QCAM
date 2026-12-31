@@ -1,4 +1,4 @@
-# QCAM Create
+# Create
 
 Ask **Create P08 and give me the model** or **Draft a verification brief for F07**. For a custom part, name a plate, flange or L-bracket and give its overall dimensions, any holes, slots or bore, and units. A missing dimension may require a follow-up question.
 

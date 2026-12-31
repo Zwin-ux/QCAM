@@ -378,7 +378,7 @@ class Chat(W.QWidget):
                 if self.provider == "local"
                 else "Waiting for " + NAMES[self.provider] + "…"
             )
-            self._waiting = self.append("QCAM" if notice else NAMES[self.provider], state, status=True)
+            self._waiting = self.append("Create" if notice else NAMES[self.provider], state, status=True)
             self.submit_button.setFocus()
         else:
             if self._waiting is not None:
@@ -414,7 +414,9 @@ class Chat(W.QWidget):
         else:
             header = row(gap=7)
             pic = label()
-            pic.setPixmap(icon("cube" if who.startswith(("QCAM", "LOCAL")) else "chat", BLUE).pixmap(18, 18))
+            pic.setPixmap(
+                icon("cube" if who.startswith(("Create", "QCAM", "LOCAL")) else "chat", BLUE).pixmap(18, 18)
+            )
             header.addWidget(pic)
             header.addWidget(label(who, "speaker"))
             header.addStretch()

@@ -79,8 +79,9 @@ def setup():
     from PySide6 import QtCore as C, QtWidgets as W, QtGui as G
 
     os.umask(0o077)
-    app = W.QApplication(["QCAM Create"])
+    app = W.QApplication(["Create"])
     app.setApplicationName("QCAM Create")
+    app.setApplicationDisplayName("Create")
     app.setStyle("Fusion")
     if sys.platform == "darwin":
         app.setFont(G.QFontDatabase.systemFont(G.QFontDatabase.GeneralFont))

@@ -127,7 +127,7 @@ class DesignReview(W.QWidget):
         bar.setFixedHeight(56)
         head = row(bar, (15, 0, 14, 0), 9)
         main.addWidget(bar)
-        head.addWidget(label("QCAM", "mark"))
+        head.addWidget(label("Create", "mark"))
         head.addWidget(spacer(20))
         head.addWidget(label("Stock review", "name"))
         name = label("", "muted")

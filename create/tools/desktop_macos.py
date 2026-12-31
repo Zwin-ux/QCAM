@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Assemble and ad-hoc sign a new local QCAM Create.app on this Mac."""
+"""Assemble and ad-hoc sign a new local Create.app on this Mac."""
 
 import argparse
 import ctypes
@@ -21,10 +21,11 @@ ROOT = Path(__file__).resolve().parents[1]
 RUNTIME = Path("Developer/Neo/QCAM-Native-Run")
 RUNTIME_KEY = "QCAMCreateRuntime"
 QT_VERSION = "6.12.1"
-NAME = "QCAM Create"
+NAME = "Create"
 ENGINE = (
     "create.py",
     "desktop.py",
+    "delivery_formats.py",
     "design_plan.py",
     "design_delta.py",
     "design_seat.py",
@@ -207,22 +208,8 @@ def _native(tool, *arguments):
     )
 
 
-def _icon(source, resources, staging):
-    iconset = staging / "QCAMCreate.iconset"
-    iconset.mkdir()
-    for pixels in (16, 32, 64, 128, 256, 512):
-        raster = staging / f"icon-{pixels}.png"
-        if pixels == 512:
-            shutil.copyfile(source, raster)
-        else:
-            size = str(pixels)
-            _native("sips", "-z", size, size, source, "--out", raster)
-        if pixels != 64:
-            shutil.copyfile(raster, iconset / f"icon_{pixels}x{pixels}.png")
-        if pixels not in (16, 128):
-            half = pixels // 2
-            shutil.copyfile(raster, iconset / f"icon_{half}x{half}@2x.png")
-    _native("iconutil", "-c", "icns", iconset, "-o", resources / "QCAMCreate.icns")
+def _icon(source, resources):
+    _native("sips", "-s", "format", "icns", source, "--out", resources / "QCAMCreate.icns")
 
 
 def _rename_new(source, destination):
@@ -359,7 +346,7 @@ def assemble(
                 },
                 handle,
             )
-        _icon(bundled / "assets/icon.png", resources, staging)
+        _icon(bundled / "assets/icon.png", resources)
         cache = module_cache if module_cache is not None else staging / "ModuleCache"
         for source, binary in zip(compiler_inputs, (macos / "Display", macos / NAME, macos / "Assembly")):
             if projects is None and not single_runtime and binary.name == "Assembly":
@@ -400,7 +387,7 @@ def main():
             single_runtime=args.single_runtime,
         )
     except (OSError, ValueError, subprocess.CalledProcessError) as error:
-        parser.exit(1, f"QCAM Create build failed. {error}\n")
+        parser.exit(1, f"Create build failed. {error}\n")
     print(args.target)
 
 

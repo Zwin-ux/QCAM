@@ -11,14 +11,14 @@ import sysconfig
 from tempfile import TemporaryDirectory
 
 ROOT = Path(__file__).resolve().parents[1]
-NAME = "QCAM N51"
+NAME = "Create Mill"
 
 
 def bundle_identity(build):
     """Bind all macOS identity fields to one verified runtime release."""
     match = re.fullmatch(r"(N[1-9][0-9]{0,3})-[a-z][a-z0-9-]*\.([1-9][0-9]?)", build)
-    if not match or NAME != "QCAM " + match[1]:
-        raise ValueError("The launcher name does not match this QCAM build.")
+    if not match or match[1] != "N51":
+        raise ValueError("The launcher does not match this Create Mill build.")
     version = match[1][1:] + "." + match[2]
     return dict(CFBundleIdentifier="dev.qcam.local." + match[1].lower(), CFBundleName=NAME,
                 CFBundleDisplayName=NAME, CFBundleExecutable=NAME, CFBundleIconFile="QCAM.icns",
@@ -40,7 +40,12 @@ def make_icon(target):
                 path = icons / f"icon_{size}x{size}{suffix}.png"
                 if not symbol(size * scale, tile=True).save(str(path)):
                     raise SystemExit("Could not draw the application icon.")
-        subprocess.run(["/usr/bin/iconutil", "-c", "icns", icons, "-o", target], check=True)
+        try:
+            subprocess.run(["/usr/bin/iconutil", "-c", "icns", icons, "-o", target], check=True)
+        except subprocess.CalledProcessError:
+            # Some build environments cannot use the iconset converter.
+            subprocess.run(["/usr/bin/sips", "-s", "format", "icns",
+                            icons / "icon_512x512.png", "--out", target], check=True)
     app.quit()
 
 
@@ -49,6 +54,7 @@ def main():
         raise SystemExit("Use macOS and the UI Python with -I -B.")
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("--reader-python", type=Path, required=True)
+    parser.add_argument("--app-only", action="store_true", help="Build at a new .app path directly")
     parser.add_argument("--mill-library", type=Path, help="Optional external public Mill inputs folder")
     parser.add_argument("destination", type=Path, help="A new folder outside the source")
     args = parser.parse_args()
@@ -69,8 +75,14 @@ def main():
     paths = dict(python=sys.executable, reader=args.reader_python, library=library)
     if args.mill_library:
         paths["examples"] = args.mill_library.resolve()
-    dest.mkdir(mode=0o700)
-    bundle = dest / (NAME + ".app")
+    if args.app_only:
+        if dest.name != NAME + ".app":
+            parser.error("Choose a new Create Mill.app path.")
+        bundle, dest = dest, dest.parent
+        bundle.mkdir(mode=0o700)
+    else:
+        dest.mkdir(mode=0o700)
+        bundle = dest / (NAME + ".app")
     contents = bundle / "Contents"
     resources = contents / "Resources"
     binary = contents / "MacOS" / NAME

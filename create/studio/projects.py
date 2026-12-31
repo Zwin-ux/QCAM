@@ -128,7 +128,7 @@ class Projects(W.QWidget):
         mark = label()
         mark.setPixmap(owner.windowIcon().pixmap(30, 30))
         band.addWidget(mark)
-        band.addWidget(label("QCAM", "mark"))
+        band.addWidget(label("Create", "mark"))
         band.addSpacing(12)
         self.tabs = {}
         for k, title in TITLES.items():
