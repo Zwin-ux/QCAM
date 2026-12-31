@@ -1,0 +1,52 @@
+name: Create checks
+on:
+  push:
+    branches: [main]
+    paths:
+      - 'create/**'
+      - 'native/**'
+      - 'Install Create.command'
+      - '.github/workflows/create.yml'
+  workflow_dispatch:
+
+permissions:
+  contents: read
+jobs:
+  comparison:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 8
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@249970729cb0ef3589644e2896645e5dc5ba9c38
+        with:
+          node-version: '26'
+      - name: Check the offline viewer in Chrome
+        run: |
+          npm ci --prefix connector/tests --ignore-scripts --no-audit --no-fund
+          NODE_PATH="$PWD/connector/tests/node_modules" node create/tests/browser_compare.cjs
+
+  mac:
+    runs-on: macos-15
+    timeout-minutes: 18
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262
+        with:
+          persist-credentials: false
+      - uses: actions/setup-python@ece7cb06caefa5fff74198d8649806c4678c61a1
+        with:
+          python-version: '3.12'
+      - name: Install fresh copies and launch both diagnostics
+        run: |
+          set -eu
+          umask 077
+          export CREATE_PYTHON="$(command -v python3.12)"
+          apps="$HOME/Applications/Create CI"
+          "./Install Create.command" --destination "$apps" --check
+          test ! -e "$apps"
+          "./Install Create.command" --destination "$apps"
+          codesign --verify --deep --strict "$apps/Create.app"
+          codesign --verify --deep --strict "$apps/Create Mill.app"
+          HOME="$(mktemp -d)" QT_QPA_PLATFORM=offscreen "$apps/Create.app/Contents/MacOS/Create" --smoke
+          "$apps/Create Mill.app/Contents/MacOS/Create Mill" --check
