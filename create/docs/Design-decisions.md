@@ -229,3 +229,9 @@ A reviewer can open one offline HTML file from Export, the Mill ZIP, a local MCP
 An ordinary edit exports the selected result. A comparison explicitly includes both editable models. The desktop follows the recorded parent. The CLI receives two complete specifications. The local prompt tool builds the original separately only when the caller requests a comparison. The viewer receives verified meshes and fixed downloads, with no prompts, names of local folders, machining data or requests to a service.
 
 The number is signed nominal volume change. The split view shows two faceted surfaces. Neither is a measure of a swept cutter volume. A position change can leave volume unchanged. The original viewer and its saved model hashes remain unchanged.
+
+## Let the handle and seam reveal a comparison
+
+Dragging the vertical seam or its round grip reveals the other revision. Dragging the rest of the part orbits both models. A full-width transparent slider took those gestures away from the model and missed the grip near either edge. Keep the native range for keyboard and assistive input, clamp the grip inside the viewport and capture pointer movement only on the seam or grip. The same controls stay available at phone and desktop widths.
+
+Run `node create/tests/browser_compare.cjs` with Playwright and Chrome installed. The test checks keyboard reach, pointer input, a fixed camera, matching silhouettes away from the edit and the bytes of each download. With the CAD environment in `CREATE_PYTHON`, pass `--step` for both solids. Use `--fixture-only` to check just the embedded files.

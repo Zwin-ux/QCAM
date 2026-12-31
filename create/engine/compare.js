@@ -65,7 +65,6 @@
     slider.value = position;
     slider.setAttribute("aria-valuetext", label(0) + " " + position + "% · " + label(1) + " " + (100-position) + "%");
     scene.style.setProperty("--split", position + "%");
-    scene.style.setProperty("--inset", position === 100 ? "-23px" : "23px");
     scene.dataset.end = String(position === 0 || position === 100);
     for (const button of all("[data-position]")) {
       const value = Number(button.dataset.position);
@@ -76,6 +75,24 @@
     button.onclick = () => reveal(Number(button.dataset.position));
   }
   slider.oninput = () => reveal(slider.valueAsNumber);
+  // The range handles keyboard and assistive input. Only the visible seam and grip drag.
+  const divider = get("divider");
+  let drag = null;
+  divider.onpointerdown = event => {
+    if (drag || event.button !== 0) return;
+    event.preventDefault();
+    slider.focus({preventScroll: true});
+    divider.setPointerCapture(event.pointerId);
+    drag = {id: event.pointerId, x: event.clientX, split: Number(slider.value)};
+  };
+  divider.onpointermove = event => {
+    if (drag?.id !== event.pointerId) return;
+    const change = (event.clientX - drag.x) * 100 / divider.getBoundingClientRect().width;
+    reveal(Math.max(0, Math.min(100, Math.round(drag.split + change))));
+  };
+  divider.onpointerup = divider.onpointercancel = divider.onlostpointercapture = event => {
+    if (drag?.id === event.pointerId) drag = null;
+  };
   reveal(50);
 
   try {

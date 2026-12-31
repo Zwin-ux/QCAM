@@ -20,7 +20,9 @@ The generator creates a fresh folder in `~/QCAM Models` with an offline HTML vie
 
 ## Mac installation
 
-Install Python 3.12 and the Xcode Command Line Tools. Double-click **Install Create.command** in the repository root. It downloads the pinned binary dependencies into a new environment under `~/Library/Application Support/Create`, then builds **Create** and **Create Mill** in `~/Applications/Create`. Both are local, ad-hoc signed builds. Keep the apps, Python and runtime in place. The installer refuses to overwrite an existing installation.
+Install Python 3.12 and the Xcode Command Line Tools. For a read-only check, run `"./Install Create.command" --check` from the repository root. This checks the signed-in account, source files, tools and destination before any install or package download.
+
+Double-click **Install Create.command** in the repository root. It downloads the pinned binary dependencies into a new environment under `~/Library/Application Support/Create`, then builds **Create** and **Create Mill** in `~/Applications/Create`. Both are local, ad-hoc signed builds. Keep the apps, Python and runtime in place. The installer refuses to overwrite an existing installation.
 
 For an offline build with an existing, trusted Python 3.12 virtual environment made with `--copies` and the pinned dependencies, run this from the repository root. Choose a new private destination inside your home, outside the source.
 

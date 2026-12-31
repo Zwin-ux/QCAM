@@ -119,6 +119,7 @@ STUDIO = (
     "window.py",
     "Viewport.metal",
 )
+COMPILER_INPUTS = ("studio/Display.swift", "tools/desktop_main.swift", "studio/Assembly.swift")
 INVENTORY = (
     "LICENSE",
     "assets/icon.png",
@@ -180,15 +181,20 @@ def _single_runtime(home):
     return {"Mode": "single-venv-1", "Venv": location}
 
 
-def check_runtime(single_runtime=False):
+def account_home():
+    """Finder resolves the runtime from the signed-in account, independent of HOME."""
     try:
-        home = Path(pwd.getpwuid(os.getuid()).pw_dir)
-    except KeyError:
+        return Path(pwd.getpwuid(os.getuid()).pw_dir).resolve(strict=True)
+    except (KeyError, OSError):
         raise ValueError(
             "macOS couldn’t verify your account home. Run Install Create from your signed-in Mac account."
         ) from None
+
+
+def check_runtime(single_runtime=False):
+    home = account_home()
     if single_runtime:
-        return _single_runtime(home.resolve(strict=True))
+        return _single_runtime(home)
     root = home / RUNTIME
     interpreter = root / ".venv/bin/python"
     if Path(sys.executable) != interpreter:
@@ -286,6 +292,13 @@ def _projects(source, bundled, display):
         (folder / (name + ".thumb")).write_bytes(frame)
 
 
+def check_sources():
+    for relative in (*INVENTORY, *COMPILER_INPUTS):
+        path = ROOT / relative
+        if not path.is_file() or path.resolve() != path:
+            raise ValueError(f"Missing regular source file {relative}.")
+
+
 def assemble(
     target, module_cache=None, example=None, analyzer=None, marks=None, projects=None, *, single_runtime=False
 ):
@@ -293,11 +306,7 @@ def assemble(
         raise ValueError("The desktop bundle builder runs on macOS.")
     if target.suffix != ".app" or os.path.lexists(target):
         raise ValueError("Choose a new .app path in an existing folder.")
-    compiler_inputs = ("studio/Display.swift", "tools/desktop_main.swift", "studio/Assembly.swift")
-    for relative in (*INVENTORY, *compiler_inputs):
-        path = ROOT / relative
-        if not path.is_file() or path.resolve() != path:
-            raise ValueError(f"Missing regular source file {relative}.")
+    check_sources()
     sys.path[:0] = [str(ROOT), str(ROOT / "engine")]
     runtime = check_runtime(single_runtime)
     from studio import VERSION, brandmarks
@@ -356,7 +365,7 @@ def assemble(
             )
         _icon(bundled / "assets/icon.png", resources)
         cache = module_cache if module_cache is not None else staging / "ModuleCache"
-        for source, binary in zip(compiler_inputs, (macos / "Display", macos / NAME, macos / "Assembly")):
+        for source, binary in zip(COMPILER_INPUTS, (macos / "Display", macos / NAME, macos / "Assembly")):
             if projects is None and not single_runtime and binary.name == "Assembly":
                 continue
             _native("swiftc", "-O", "-module-cache-path", cache, ROOT / source, "-o", binary)

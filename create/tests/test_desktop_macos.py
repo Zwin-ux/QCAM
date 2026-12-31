@@ -59,6 +59,31 @@ class BundleTests(unittest.TestCase):
         declared = dict(line.split("==") for line in requirements.read_text().splitlines() if line)
         self.assertEqual(launch._DESKTOP_PINS, declared)
 
+    def test_install_requires_matching_create_and_mill_pins_and_shared_library(self):
+        for relative in install_macos.INSTALL_INPUTS:
+            file = self.home / relative
+            file.parent.mkdir(parents=True, exist_ok=True)
+            file.touch()
+        requirements = self.home / "create/requirements-desktop.txt"
+        mill_pins = launch._DESKTOP_PINS.copy()
+        mill = {"verify": lambda: None, "pins": lambda: mill_pins}
+        config = {"LIBDIR": str(self.home), "LDLIBRARY": "libpython.dylib"}
+        with (
+            patch.object(install_macos, "ROOT", self.home),
+            patch.object(install_macos.runpy, "run_path", return_value=mill),
+            patch.object(install_macos.sysconfig, "get_config_var", side_effect=config.get),
+        ):
+            with self.assertRaisesRegex(ValueError, "pinned"):
+                install_macos.check_inputs()
+            requirements.write_text("".join(f"{name}=={version}\n" for name, version in mill_pins.items()))
+            with self.assertRaisesRegex(ValueError, "shared library"):
+                install_macos.check_inputs()
+            (self.home / config["LDLIBRARY"]).touch()
+            install_macos.check_inputs()
+            mill_pins["shiboken6"] = "0.0"
+            with self.assertRaisesRegex(ValueError, "pinned"):
+                install_macos.check_inputs()
+
     def test_new_binding_is_home_relative_and_uses_both_existing_trust_checks(self):
         # The fixtures reside under the OS temporary directory. Mock chain
         # validation here and exercise the real ownership rules separately.
@@ -231,8 +256,71 @@ class InstallerTests(unittest.TestCase):
         stack.enter_context(patch.object(sys, "version_info", (3, 12)))
         stack.enter_context(patch.object(sys, "path", sys.path.copy()))
         stack.enter_context(patch.dict(sys.modules, desktop_macos=desktop_macos))
+        self.account = stack.enter_context(
+            patch.object(desktop_macos.pwd, "getpwuid", return_value=SimpleNamespace(pw_dir=str(self.home)))
+        )
+        self.inputs = stack.enter_context(patch.object(install_macos, "check_inputs"))
+        self.binding = stack.enter_context(patch.object(desktop_macos, "_single_runtime"))
         self.run_tool = stack.enter_context(patch.object(install_macos, "run"))
         self.promote = stack.enter_context(patch.object(desktop_macos, "_rename_new"))
+
+    def test_missing_account_stops_before_creating_folders_or_downloading(self):
+        self.account.side_effect = KeyError(os.getuid())
+        for check in (False, True):
+            with patch.object(sys, "prefix", sys.base_prefix), self.assertRaisesRegex(ValueError, "account"):
+                install_macos.install(self.target, check_only=check)
+        self.run_tool.assert_not_called()
+        self.inputs.assert_not_called()
+        self.assertEqual(list(self.home.iterdir()), [])
+
+    def test_unrelated_home_cannot_redirect_installs(self):
+        account = self.home / "account"
+        account.mkdir()
+        self.account.return_value = SimpleNamespace(pw_dir=str(account))
+        with self.assertRaisesRegex(ValueError, "signed-in"):
+            install_macos.install(self.target)
+        self.run_tool.assert_not_called()
+        self.assertEqual(list(self.home.iterdir()), [account])
+
+    def test_linked_support_or_shared_destination_stops_before_compilation(self):
+        library = self.home / "Library"
+        library.symlink_to(self.home, target_is_directory=True)
+        with patch.object(sys, "prefix", sys.base_prefix), self.assertRaisesRegex(ValueError, "unlinked"):
+            install_macos.install(self.target, check_only=True)
+        self.target.parent.mkdir()
+        self.target.parent.chmod(0o770)
+        with self.assertRaisesRegex(ValueError, "private"):
+            install_macos.install(self.target)
+        self.run_tool.assert_not_called()
+        self.assertFalse(self.target.exists())
+
+    def test_check_only_verifies_inputs_and_runtime_without_installing(self):
+        for prefix in (sys.base_prefix, str(self.home / "environment")):
+            with patch.object(sys, "prefix", prefix):
+                install_macos.install(self.target, check_only=True)
+            self.assertEqual(list(self.home.iterdir()), [])
+            self.assertEqual(
+                [entry.args for entry in self.run_tool.call_args_list],
+                [("/usr/bin/xcrun", "--find", tool) for tool in ("swiftc", "clang")],
+            )
+            self.run_tool.reset_mock()
+        self.assertEqual(self.inputs.call_count, 2)
+        self.binding.assert_called_once_with(self.home)
+        self.promote.assert_not_called()
+
+    def test_failed_source_or_runtime_check_stops_before_staging(self):
+        self.inputs.side_effect = ValueError("missing source")
+        with patch.object(sys, "prefix", sys.base_prefix), self.assertRaisesRegex(ValueError, "missing"):
+            install_macos.install(self.target)
+        self.inputs.side_effect = None
+        self.binding.side_effect = ValueError("untrusted runtime")
+        with (
+            patch.object(sys, "prefix", str(self.home / "env")),
+            self.assertRaisesRegex(ValueError, "runtime"),
+        ):
+            install_macos.install(self.target)
+        self.run_tool.assert_not_called()
+        self.assertEqual(list(self.home.iterdir()), [])
 
     def test_existing_or_linked_destination_stops_before_compilation(self):
         self.target.mkdir(parents=True)
@@ -268,6 +356,7 @@ class InstallerTests(unittest.TestCase):
     def test_existing_venv_and_both_checks_precede_publication(self):
         with patch.object(sys, "prefix", str(self.home / "environment")):
             install_macos.install(self.target)
+        self.binding.assert_called_once_with(self.home)
         calls = [entry.args for entry in self.run_tool.call_args_list]
         self.assertFalse(any("pip" in call for call in calls))
         stage, final = self.promote.call_args.args
