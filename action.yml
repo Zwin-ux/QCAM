@@ -1,0 +1,29 @@
+name: Create part review
+description: Compare editable Create parts in a pull request and report dimension and nominal volume changes.
+runs:
+  using: composite
+  steps:
+    - name: Check the pull request context
+      shell: bash
+      run: |
+        if [[ "$GITHUB_EVENT_NAME" != pull_request ]]; then
+          echo "Use Create part review in a pull_request workflow."
+          exit 2
+        fi
+    - name: Read the proposed merge and both parents
+      uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262
+      with:
+        ref: ${{ github.sha }}
+        path: create-review-input
+        fetch-depth: 2
+        persist-credentials: false
+        sparse-checkout-cone-mode: false
+        sparse-checkout: |
+          /.github/workflows/
+    - name: Compare parts with the base revision
+      shell: bash
+      env:
+        BASE: ${{ github.event.pull_request.base.sha }}
+      run: |
+        python3 -IB "$GITHUB_ACTION_PATH/create/tools/part_review.py" \
+          --repo "$GITHUB_WORKSPACE/create-review-input" "$BASE" "$GITHUB_SHA" >> "$GITHUB_STEP_SUMMARY"
