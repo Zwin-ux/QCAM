@@ -17,11 +17,23 @@ jobs:
       - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262
         with:
           persist-credentials: false
+          fetch-depth: 2
       - name: Check the reviewer against temporary Git repositories
         working-directory: create
         env:
           PYTHONPATH: engine
         run: python3 -B -m unittest discover -s tests -p test_part_review.py -v
+      - name: Detect changes to the action
+        id: action
+        env:
+          BASE: ${{ github.event.pull_request.base.sha }}
+        run: |
+          if ! git diff --quiet "$BASE" "$GITHUB_SHA" -- action.yml create/tools/part_review.py .github/workflows/part-review.yml; then
+            echo "changed=true" >> "$GITHUB_OUTPUT"
+          fi
+      - name: Exercise the proposed action in the test job
+        if: steps.action.outputs.changed == 'true'
+        uses: ./
   review:
     runs-on: ubuntu-24.04
     timeout-minutes: 4
@@ -38,6 +50,6 @@ jobs:
             create/studio
       - name: Report the first installation
         if: hashFiles('create-check/action.yml') == ''
-        run: echo "The part reviewer is new to this branch. Only its tests run until it lands." >> "$GITHUB_STEP_SUMMARY"
+        run: echo "This is the first installation. The tests job checks the proposed action. Base-branch review starts after merge." >> "$GITHUB_STEP_SUMMARY"
       - uses: ./create-check
         if: hashFiles('create-check/action.yml') != ''
