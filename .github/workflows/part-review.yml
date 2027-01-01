@@ -1,0 +1,43 @@
+name: Create part review
+on:
+  pull_request:
+    paths:
+      - '**/*.[qQ][pP][aA][rR][tT]'
+      - 'action.yml'
+      - 'create/tools/part_review.py'
+      - 'create/tests/test_part_review.py'
+      - '.github/workflows/part-review.yml'
+permissions:
+  contents: read
+jobs:
+  tests:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 3
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262
+        with:
+          persist-credentials: false
+      - name: Check the reviewer against temporary Git repositories
+        working-directory: create
+        env:
+          PYTHONPATH: engine
+        run: python3 -B -m unittest discover -s tests -p test_part_review.py -v
+  review:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 4
+    steps:
+      - name: Use the reviewer from the base branch
+        uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262
+        with:
+          ref: ${{ github.event.pull_request.base.sha }}
+          path: create-check
+          persist-credentials: false
+          sparse-checkout: |
+            create/tools
+            create/engine
+            create/studio
+      - name: Report the first installation
+        if: hashFiles('create-check/action.yml') == ''
+        run: echo "The part reviewer is new to this branch. Only its tests run until it lands." >> "$GITHUB_STEP_SUMMARY"
+      - uses: ./create-check
+        if: hashFiles('create-check/action.yml') != ''
