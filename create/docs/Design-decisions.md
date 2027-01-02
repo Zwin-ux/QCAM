@@ -10,7 +10,13 @@ Create is the product name. QCAM was the beta. Local MCP and the desktop share t
 | --- | --- | --- |
 | Use Create and Create Mill in the desktop launchers, with File for documents. | The name and the command have separate jobs. Existing model folders, plugins and file associations keep their identifiers. | Some older format names still include QCAM. |
 | Save a checked part history in one local file. Keep conversation, notes and pin checks separate. | A collaborator can recover a design without its original folders or an account. No prompt is replayed. | The project contains full design data and needs a compatible engine to reproduce every bundle. |
+| Show the inspector in the part schema’s dimension order after any reload. | A familiar value stays in the same row even when the file sorts its keys. | Alphabetical order is easy to scan but moves the primary dimensions. |
+| Clear the previous save or export notice when opening a project or changing revision. Keep recovery guidance in chat. | A damaged file leaves the selected model visible and the prompt ready for the next action. | A modal would demand a separate dismissal. Cancelling the picker keeps the previous notice. |
+| Browse local projects and select a checked revision by its parent and dimension changes. | The active part stays visible until opening succeeds. | The library lists one folder at a time. |
+| Detach shared File actions before rebuilding Export and History. | Each menu and Commands keep the same live action as the selected revision changes. | Copies would need separate labels, shortcuts and enabled states. |
+| Save a separate local recovery copy only when requested. | A new copy keeps the selected revision and full model history and never overwrites an earlier copy. | Copies use disk space and later changes require another save. |
 | Restore by appending a revision with a link to its source. | Users can compare the result with later work and keep both branches. | Save a new file to retain the longer history. |
+| Put the selected revision and checked dimensions in both glTF names for desktop parts. | Blender keeps the object and mesh identifiable in either import order, even after a file rename. | Import counters depend on order. Omitting project names and notes keeps those details private. |
 | Publish both local Mac apps together in a new folder only after both builds verify. | A failed build leaves prior installations usable. | The apps still depend on a local Python environment. |
 
 ## First use
@@ -24,7 +30,8 @@ Create is the product name. QCAM was the beta. Local MCP and the desktop share t
 | Preserve the chat and manual part separately when switching views. Rename the entry Resume design while a part is open. | An exploratory sketch survives a trip back to another project. | Creating a new part on every visit or translating each sketch change into an invented chat message. |
 | Return to the first example when chat is empty. Follow the latest message while a conversation is active. | At compact heights, a pending scroll after reset can hide the greeting and the start of the example. | Always scrolling to the bottom or shrinking every example to fit. |
 | Open a .qpart from Discord as a new Local revision. Use the existing file chooser and Commands. | A complete set of dimensions can be checked and edited offline. The user keeps earlier revisions and any draft stays intact. | Importing a mesh loses the dimensions. A custom URL handler would require installing and registering an application. |
-| Keep the provider in a collapsed control. LOCAL uses a constrained parser. | The first build works offline. The selected recipient and the data being shared are explicit before sending. | Three persistent provider logos, a compulsory login, a local model download and an automatic provider fallback. |
+| Offer browser sign-in beside the composer only for the selected installed agent. | An existing session needs no extra step. Login carries no draft, and a separate Send stays deliberate. | Opening a browser on selection interrupts editing and presumes sign-in is needed. |
+| Keep the agent in a collapsed control. Offline uses a constrained parser. | The first build works offline. The selected recipient and the data being shared are explicit before sending. | Three persistent provider logos, a compulsory login, a local model download and an automatic provider fallback. |
 | Clarify ambiguous dimensions against real features. Show a choice even if one interpretation fails the bounds checks. | The user can distinguish a bore from a bolt pattern and see why one operation may fail. | Guessing the largest feature or silently choosing the only feasible change. |
 | Clear expired chat notices when entering a different workspace. | On the compact assembly view, a notice timing out moved the viewport by 22 pixels during the same camera operation. | A permanently reserved strip, clipping the model or tolerating a shifting view in the test. |
 
@@ -241,3 +248,33 @@ Run `node create/tests/browser_compare.cjs` with Playwright and Chrome installed
 Keep the one-click STEP action in the Plate header. A compact adjacent menu and Commands offer the same additional formats. Adding a format picker to every STEP save would slow the most common handoff. The compact header shortens Save and STEP to leave room for the part name.
 
 Generate mesh copies from the checked tessellation of the active design. Preserve the origin, convert the glTF coordinate frame once, and carry the chosen display finish without changing the solid. Keep the editable operation list in the ZIP because a mesh or STEP file alone cannot restore the sketch history. Recheck the active design, source hashes and finish before publishing a new file. Existing destinations stay intact.
+
+## Local catalog and selected design
+
+The project library opens files. The catalog adds user labels to a verified private snapshot. Material and fixture text are user descriptions only. Editing labels creates another edition. The filtered index requires confirmation because labels may be sensitive. The active project and its file stay independent.
+
+Only a checked A or B in a manual comparison can export an editable design with a receipt. The ZIP pairs the editable plan with its SHA-256 and selected side. An overlay cannot identify one design. A change of selection, input or view stops the export.
+
+## Find a revision and export it
+
+File groups project actions first and puts chat files, privacy and text size under Chat. Browse backups opens the recovery folder. Organize projects saves named copies and tags. These labels explain where work goes without requiring people to distinguish a library from a catalog.
+
+View revision history appears in File and the revision picker. The current row shows its starting revision, changed dimensions and units. Use this revision changes the selection. Duplicate revision appends a copy. The original names remain searchable in Commands. Export names the file type and destination, and comparison exports name both revisions. Disabled actions explain what must be selected first.
+
+## Selection and keyboard search
+
+A checked side controls both the displayed solid and its exports. The inspector follows the same rule. Listen for changes to the checked state so accessibility controls, keyboard activation and pointer clicks take the same path. Ignore signals while reflecting an existing selection back into the buttons. In Commands, keep historical keywords searchable and put an exact visible label first. Typing Back up project should select the save action even if a different action also matches its keywords.
+
+## Reading revision history
+
+The first row used to repeat every dimension and clip the part description. The revision menu and history table now share one short label. An initial part shows its name and size. A single edit shows the old and new values with units. Multiple edits show a count. Full measurements stay in the selected row's details and in search, so a dimension can still locate the original part.
+
+## A new part with an optional agent
+
+Lead with the user's installed agent and keep the local examples separate. The two entry points use one chooser. Selection never sends, changes credentials or implies a valid session. Local-only mode removes the invitation. Returning from the chooser preserves keyboard focus and the draft.
+
+Show the families the editor understands. A ring tilts to expose the bore, a plate turns to show the slot and a bracket keeps both inside faces visible. Read the existing drawing profiles for 12 catalog parts and the three exact starter prompts. This avoids a second dimension table and an idle CAD rebuild. The illustration has its own projection. It never orbits the CAD camera or changes the active export. Repaint just the illustration at 25 frames per second. Pause for typing, a chooser, hidden pages, an inactive window or a real model. Respect the system motion preference and keep the label, grid and sketch action still.
+
+Keep the style hints alive for the life of the illustration so the first window activation can read Reduce Motion. The agent picker listens for checked-state changes from pointer, keyboard and accessibility controls. Reflecting the selected destination cannot trigger a second choice.
+
+Use **Work offline** for the action, **Offline** for its state and **Keep chat offline** for the session setting. The welcome screen names the supported agents once. When one is selected, place the sharing notice beside Send. Existing command searches still find the same actions.

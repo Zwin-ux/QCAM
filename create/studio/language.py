@@ -425,7 +425,7 @@ def parse(text, prior=None):
     if identifier or library.is_catalog_prompt(phrase):
         for record in library.examples():
             if (identifier and record["id"] == identifier[1].upper()) or record["build"] == phrase:
-                return _finish(record["spec"])
+                return _finish(library.starter(record))
         if identifier:
             raise schema.Invalid("Use an example ID such as P08, F07 or A17.")
         raise schema.Invalid("Paste the complete build request or state explicit dimensions.")

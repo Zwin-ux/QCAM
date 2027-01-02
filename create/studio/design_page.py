@@ -165,16 +165,18 @@ class DesignPage(W.QWidget):
         self.review_button = button("Stock", self.review_stock, role="line", tip="Review stock for a plate")
         self.save_button = button("Save design", self.save, role="line")
         self.export_button = button("Export STEP", self.export, role="primary", symbol="export")
-        self.more_exports = button("More exports", None, only=True, symbol="down", role="line")
+        self.more_exports = button("More export formats", None, only=True, symbol="down", role="line")
         menu = W.QMenu(self.more_exports)
         self.more_exports.setMenu(menu)
         self.formats = {}
         for kind, title in {
             **delivery_formats.MESH,
-            "stl": "Mesh · STL · mm",
-            "zip": "Design, STEP and meshes · ZIP",
+            "glb": "GLB for Blender (metres)",
+            "3mf": "3MF for 3D printing (mm)",
+            "stl": "STL mesh (mm)",
+            "zip": "Editable design, STEP and meshes (.zip)",
         }.items():
-            action = menu.addAction(title)
+            action = menu.addAction(title + "…")
             action.triggered.connect(lambda checked=False, fmt=kind: self._save(fmt))
             self.formats[kind] = action
         for w in (
@@ -1212,7 +1214,7 @@ class DesignPage(W.QWidget):
                 if not b.isChecked()
             )
         if self.more_exports.isVisible() and self.more_exports.isEnabled():
-            options.extend(("Export " + action.text() + "…", action) for action in self.formats.values())
+            options.extend(("Export " + action.text(), action) for action in self.formats.values())
         return [(text, w) for text, w in options if w.isEnabled() and w.isVisible()]
 
     def leave(self):

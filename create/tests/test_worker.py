@@ -452,7 +452,7 @@ class WorkerTests(unittest.TestCase):
                 worker.result("grok", text, PLATE)
         request.assert_called_once_with("grok", text, normalized(PLATE))
         with patch.object(transport, "call", return_value=(None, "No part was returned.")):
-            with self.assertRaisesRegex(transport.Unavailable, "verify a new model"):
+            with self.assertRaisesRegex(transport.Unavailable, "verify the new model"):
                 worker.result("codex", text, PLATE)
         self.assertEqual({p.name: p.read_bytes() for p in prior.iterdir()}, before)
 

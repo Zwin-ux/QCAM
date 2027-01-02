@@ -2,14 +2,14 @@
 
 import json
 from PySide6 import QtCore as C, QtWidgets as W
-from studio import conversation, documents, measure, transport
+from studio import project_catalog, continuity, conversation, documents, measure, transport
 from studio.controls import icon, label, row, Selector
 
 
 def speaker(kind, style):
-    who = transport.NAMES[kind]
+    who = "Create" if kind == "local" else transport.NAMES[kind]
     if style == "summary":
-        return "Create · Checked " + who + " model"
+        return "Create" if kind == "local" else f"Create · Checked {who} model"
     if style == "advice":
         return who + " · Reply only"
     return who
@@ -22,7 +22,6 @@ class SessionActions:
         self.unsaved_note = False
         self.opening = None
         self.stop_opening = False
-        self.new_menu.addSeparator()
         self.open_part = self.new_menu.addAction(icon("folder"), "Open part…", self.import_part)
         self.open_project_action = self.new_menu.addAction(
             icon("folder"), "Open project…", self.open_project_file
@@ -30,22 +29,81 @@ class SessionActions:
         self.save_project_action = self.new_menu.addAction(
             icon("export"), "Save project as…", self.save_project_file
         )
-        self.compare_action = self.new_menu.addAction(
-            icon("export"), "Save browser comparison…", self.export_comparison
+        self.catalog_action = self.new_menu.addAction(
+            "Organize projects…", lambda: project_catalog.show(self)
         )
-        self.mill_action = self.new_menu.addAction(
-            icon("export"), "Export for Create Mill…", self.export_mill
+        self.catalog_action.setToolTip("Save local copies and find them by name, tag or material.")
+        self.save_project_action.setToolTip(
+            "Save all revisions in a .createproject file. Save the chat separately."
         )
-        self.restore_action = self.new_menu.addAction("Restore as new revision", self.restore_revision)
+        self.open_project_action.setToolTip("Open a .createproject file with its revision history.")
+        self.open_part.setToolTip("Build one editable part from a .qpart file.")
+        self.recover_action = self.new_menu.addAction("Back up project", lambda: continuity.checkpoint(self))
+        self.recover_action.setToolTip("Save all revisions in a new backup on this Mac.")
+        self.library_action = self.new_menu.addAction(
+            "Browse backups…", lambda: continuity.browser(self, library=True)
+        )
+        self.library_action.setToolTip("Open a backup or browse another folder of projects.")
         self.new_menu.addSeparator()
-        self.open_saved = self.new_menu.addAction(icon("folder"), "Open conversation…", self.open_session)
-        self.save_saved = self.new_menu.addAction(icon("export"), "Save conversation…", self.save_session)
-        self.note_action = self.new_menu.addAction("Review note…", self.edit_note)
+        self.timeline_action = self.new_menu.addAction(
+            "View revision history…", lambda: continuity.browser(self)
+        )
+        self.timeline_action.setToolTip("See what changed and choose a revision to edit or export.")
+        self.restore_action = self.new_menu.addAction("Duplicate revision", self.restore_revision)
+
+        self.note_action = self.new_menu.addAction("Edit revision note…", self.edit_note)
+        self.note_action.setToolTip("Record a decision or question. Save the chat to keep your note.")
+        comparison = self.new_menu.addMenu("Export comparison")
+        comparison.setToolTipsVisible(True)
+        self.compare_action = comparison.addAction(
+            icon("export"), "Save comparison as HTML…", self.export_comparison
+        )
+        self.mill_action = comparison.addAction(
+            icon("export"), "Export pair for Create Mill…", self.export_mill
+        )
+        self.new_menu.addSeparator()
+        self.chat_menu = self.new_menu.addMenu("Chat")
+        self.chat_menu.setToolTipsVisible(True)
+        self.open_saved = self.chat_menu.addAction(icon("folder"), "Open chat…", self.open_session)
+        self.save_saved = self.chat_menu.addAction(icon("export"), "Save chat as…", self.save_session)
+        self.save_saved.setToolTip("Save messages, notes and links to local models in a .qcamchat file.")
+        self.model_hints = {
+            item: item.toolTip()
+            for item in (
+                self.save_project_action,
+                self.timeline_action,
+                self.recover_action,
+                self.note_action,
+                self.save_saved,
+            )
+        }
         self.example = self.root / "examples" / "Flange.qcamchat"
         self.demo = None
         if self.example.is_file() and not self.example.is_symlink():
-            self.demo = self.new_menu.addAction("Open recorded flange", self.recorded_session)
-        self.new_menu.addSeparator()
+            self.demo = self.chat_menu.addAction("Open sample flange chat", self.recorded_session)
+        self.chat_menu.addSeparator()
+
+    def command_keywords(self, widget):
+        # Keep old command names searchable without duplicating menu entries.
+        return {
+            self.new: "new conversation new chat",
+            self.library_action: "project library recovery folder",
+            self.catalog_action: "project catalog tags material fixture",
+            self.timeline_action: "revision timeline versions changes",
+            self.recover_action: "save recovery copy backup",
+            self.restore_action: "restore as new revision",
+            self.compare_action: "save browser comparison",
+            self.mill_action: "export for create mill",
+            self.open_saved: "open conversation",
+            self.save_saved: "save conversation",
+            self.note_action: "review note",
+            self.demo: "open recorded flange",
+            self.keep_local: "keep chat local offline use local chat only",
+            self.chat.picker.trigger: "change provider choose agent",
+            self.enlarge: "larger chat text",
+            self.reduce: "smaller chat text",
+            self.default_size: "reset chat text",
+        }.get(widget, "")
 
     def safe_to_replace(self):
         if not self.chat.messages and not self.chat.prompt.toPlainText().strip():
@@ -55,8 +113,8 @@ class SessionActions:
         return (
             W.QMessageBox.question(
                 self,
-                "Open conversation",
-                "Replace this conversation? Unsaved messages and draft text will close. Your models stay on disk.",
+                "Replace current work?",
+                "Opening this will close the current chat and revision history. Saved files stay on this Mac.",
                 W.QMessageBox.Yes | W.QMessageBox.Cancel,
                 W.QMessageBox.Cancel,
             )
@@ -76,24 +134,9 @@ class SessionActions:
     def save_project_file(self):
         if not self.project_ready() or self.index < 0:
             return
-        snapshot = tuple(self.revisions)
-        active = self.index + 1
-        parents = [self.parent_number(n) for n in range(1, len(snapshot) + 1)]
-
-        def recheck():
-            if not self.project_ready() or active != self.index + 1 or tuple(self.revisions) != snapshot:
-                raise ValueError("The selected project changed. Save again.")
-            for item in snapshot:
-                documents.checked_set(self.output, item)
-
         try:
-            raw = conversation.encode_project(
-                snapshot,
-                parents,
-                active,
-                lambda item: documents.checked_file(self.output, item, "part.zip")[1],
-            )
-            name = f"{snapshot[active - 1]['spec']['kind']}-r{active:02d}.createproject"
+            raw, recheck = continuity.snapshot(self)
+            name = f"{self.revisions[self.index]['spec']['kind']}-r{self.index + 1:02d}.createproject"
             if documents.new_document(self, "Save project as", name, raw, before_write=recheck):
                 self.notify_status(
                     "Project saved with all revisions. Chat, notes and pin checks stay separate."
@@ -109,9 +152,11 @@ class SessionActions:
         try:
             raw = documents.pick_document(self, "Open project", ".createproject", conversation.PROJECT_LIMIT)
             if raw and self.project_ready() and self.safe_to_replace() and self.project_ready():
+                self.clear_status()
                 self.load_session(raw, project_file=True)
         except (ValueError, OSError):
-            self.warn("Couldn’t read this Create project. Choose a file up to 32 MiB.")
+            self.clear_status()
+            self.warn("Couldn’t read this Create project. Choose a nonempty file up to 32 MiB.")
 
     def restore_revision(self):
         if not self.project_ready() or not 0 <= self.index < len(self.revisions) - 1:
@@ -155,13 +200,13 @@ class SessionActions:
 
             if documents.new_document(
                 self,
-                "Save conversation · Includes messages and local references",
+                "Save chat as",
                 f"create-r{self.index + 1:02d}.qcamchat",
                 data,
                 before_write=recheck,
             ):
                 self.unsaved_note = False
-                self.notify_status("Saved the conversation, review details and local model references.")
+                self.notify_status("Chat saved with notes and links to models on this Mac.")
         except ValueError as exc:
             self.warn(str(exc))
         except (OSError, transport.Unavailable):
@@ -171,7 +216,7 @@ class SessionActions:
         if self.opening or self._pending is not None:
             return
         try:
-            data = documents.pick_document(self, "Open conversation", ".qcamchat", conversation.LIMIT)
+            data = documents.pick_document(self, "Open chat", ".qcamchat", conversation.LIMIT)
             if data and self.safe_to_replace():
                 self.load_session(data)
         except (ValueError, OSError):
@@ -193,7 +238,11 @@ class SessionActions:
         try:
             request = conversation.parse_project(raw) if project_file else conversation.parse(raw)
         except ValueError:
-            self.warn("Couldn’t verify this Create project." if project_file else conversation.INVALID)
+            self.warn(
+                "Couldn’t verify this project. Your workspace is unchanged. Try another copy."
+                if project_file
+                else conversation.INVALID
+            )
             return
         proc = C.QProcess(self)
         self.opening = proc
@@ -302,7 +351,7 @@ class SessionActions:
         revision = self.revisions[self.index]
         previous = self.notes.get(n)
         dialog = W.QDialog(self)
-        dialog.setWindowTitle(f"Review note · Revision {n:02d}")
+        dialog.setWindowTitle(f"Edit note for revision {n:02d}")
         dialog.setMinimumWidth(435)
         col = row(dialog, (19, 17, 19, 16), 9, True)
         col.addWidget(label(self.revision_label(n) + f"   ·   Rev {n:02d}", "lead"))
@@ -385,7 +434,7 @@ class SessionActions:
         self.tab(2)
         self.reviewer.display(n, self.reviewer.base)
         self.reviewer.ensureWidgetVisible(self.reviewer.edit_note, 10, 20)
-        self.notify_status("Review note changed. Save the conversation to keep it.")
+        self.notify_status("Note updated. Choose File → Chat → Save chat as… to keep it.")
 
     def confirm_note_exit(self):
         if not self.unsaved_note:

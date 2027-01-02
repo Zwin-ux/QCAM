@@ -119,6 +119,60 @@ class DeliveryTests(unittest.TestCase):
             self.assertEqual(outputs["model.dxf"].count(b"\r\n3DFACE\r\n"), len(faces))
             self.assertEqual(delivery.bundle(outputs), delivery.bundle(outputs))
 
+    def test_blender_names_follow_the_selected_revision_without_changing_geometry(self):
+        for number, length in ((2, 66), (1, 62)):
+            spec = dict(language.parse("P08"), slot_length=length)
+            files = {
+                "model.stl": exchange.stl(portable.triangles(spec)),
+                "parameters.json": json.dumps(spec).encode(),
+            }
+            original = delivery.exports(["glb"], files.__getitem__)["model.glb"]
+            result = delivery.exports(["glb", "gltf", "qpart"], files.__getitem__, revision=number)
+            glb = result["model.glb"]
+            size = struct.unpack_from("<I", glb, 12)[0]
+            scene = json.loads(glb[20 : 20 + size])
+            expected = f"R{number:02d} · Plate · {length} × 15 mm slot"
+            self.assertEqual(scene["nodes"][0]["name"], expected)
+            self.assertEqual(scene["meshes"][0]["name"], expected)
+            gltf = json.loads(result["model.gltf"])
+            uri = gltf["buffers"][0].pop("uri")
+            self.assertEqual(gltf, scene)
+            self.assertEqual(base64.b64decode(uri.split(",")[1]), glb[28 + size :])
+            old_size = struct.unpack_from("<I", original, 12)[0]
+            self.assertEqual(original[28 + old_size :], glb[28 + size :])
+            self.assertEqual(result["model.qpart"], files["parameters.json"])
+            self.assertEqual(delivery.exports(["glb"], files.__getitem__, revision=number)["model.glb"], glb)
+
+    def test_blender_labels_for_other_families_and_unchanged_standalone_export(self):
+        plate = dict(language.parse("P08"), slot_length=0, slot_width=0)
+        for spec, label in (
+            (plate, "Plate · 126 × 70 × 8 mm"),
+            (language.parse("F07"), "Flange · Ø104 × 6 mm"),
+            (language.parse("A17"), "L-bracket · 154 × 56 × 58 mm"),
+        ):
+            files = {"model.stl": exchange.stl(portable.triangles(spec)), "parameters.json": json.dumps(spec)}
+            original = delivery.exports(["gltf", "obj"], files.__getitem__)
+            scene = json.loads(original["model.gltf"])
+            self.assertEqual(scene["nodes"][0]["name"], "Create part")
+            self.assertNotIn("name", scene["meshes"][0])
+            named = delivery.exports(["obj", "gltf"], files.__getitem__, revision=12)
+            self.assertEqual(named["model.obj"], original["model.obj"])
+            scene["nodes"][0]["name"] = scene["meshes"][0]["name"] = "R12 · " + label
+            self.assertEqual(scene, json.loads(named["model.gltf"]))
+
+    def test_blender_refuses_mismatched_dimensions_and_invalid_revision_names(self):
+        spec = language.parse("P08")
+        files = {"model.stl": exchange.stl(portable.triangles(spec)), "parameters.json": json.dumps(spec)}
+        for bad in (0, -1, True, "private project"):
+            with self.assertRaises(ValueError):
+                delivery.exports(["glb"], files.__getitem__, revision=bad)
+        files["parameters.json"] = json.dumps(dict(spec, slot_length=66))
+        with self.assertRaises(ValueError):
+            delivery.exports(["gltf"], files.__getitem__, revision=1)
+        files["parameters.json"] = json.dumps(dict(spec, note="private project"))
+        with self.assertRaises(ValueError):
+            delivery.exports(["glb"], files.__getitem__, revision=1)
+
     def test_standalone_viewer_retains_geometry_and_original_inventory(self):
         source = b"<title>Plate - QCAM Create</title><strong>QCAM Create</strong><canvas></canvas>"
         files = {"model.html": source}

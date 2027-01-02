@@ -24,6 +24,7 @@ ENGINE = (
     "schema.py",
     "create.py",
     "library.py",
+    "starter_recipes.py",
     "delivery_formats.py",
     "exact.py",
     "exchange.py",
@@ -128,6 +129,8 @@ def marketplace(host):
 
 
 def source(file):
+    if file == "engine/starter_recipes.py":
+        return (ROOT.parent / "connector" / "shared" / "starter_recipes.py").read_bytes()
     return (ROOT / file).read_bytes()
 
 

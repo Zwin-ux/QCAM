@@ -268,7 +268,7 @@ class InContext(W.QFrame):
         draft = self.owner.chat.prompt.toPlainText().strip()
         self.restore.setEnabled(not draft)
         self.restore.setToolTip(
-            "Finish your current draft first" if draft else "Prepare a LOCAL edit for your confirmation"
+            "Finish your current draft first" if draft else "Review this change before applying it"
         )
         self.page.scroll.verticalScrollBar().setValue(0)
 

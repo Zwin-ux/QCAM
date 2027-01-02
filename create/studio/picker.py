@@ -1,9 +1,11 @@
 """An in-panel chooser. Opening it never contacts or launches a provider."""
 
+from pathlib import Path
+
 from PySide6 import QtCore as C, QtGui as G, QtWidgets as W
 from PySide6.QtCore import Qt
 
-from studio import brandmarks
+from studio import brandmarks, transport
 from studio.controls import BLUE, INK, MUTED, icon, label, row, rule
 from studio.transport import NAMES
 
@@ -36,17 +38,75 @@ def artwork(key):
     return pix
 
 
+class AgentLogin(C.QObject):
+    """Login runs separately from the design worker. Never parse or log provider output."""
+
+    done = C.Signal(bool)
+
+    def __init__(self, parent):
+        super().__init__(parent)
+        self.process = None
+        self.directory = None
+
+    def start(self, key):
+        if self.process is not None:
+            return
+        try:
+            cmd, env = transport.login_command(key, Path.home())
+        except (OSError, transport.Unavailable):
+            self.done.emit(False)
+            return
+        work = C.QTemporaryDir()
+        if not work.isValid():
+            self.done.emit(False)
+            return
+        self.directory = work
+        self.process = proc = C.QProcess(self)
+        values = C.QProcessEnvironment()
+        for name, value in env.items():
+            values.insert(name, value)
+        proc.setProcessEnvironment(values)
+        proc.setWorkingDirectory(work.path())
+        proc.setStandardInputFile(C.QProcess.nullDevice())
+        proc.setStandardOutputFile(C.QProcess.nullDevice())
+        proc.setStandardErrorFile(C.QProcess.nullDevice())
+        proc.finished.connect(
+            lambda code, status: self.finish(proc, code == 0 and status == C.QProcess.NormalExit)
+        )
+        proc.errorOccurred.connect(lambda _error: self.finish(proc, False))
+        limit = C.QTimer(proc)
+        limit.setSingleShot(True)
+        limit.timeout.connect(lambda: self.finish(proc, False))
+        limit.start(180_000)
+        proc.start(cmd[0], cmd[1:])
+
+    def finish(self, proc, success):
+        if proc is self.process:
+            self.stop()
+            self.done.emit(success)
+
+    def stop(self):
+        proc, self.process = self.process, None
+        if proc is None:
+            return
+        if proc.state() != C.QProcess.NotRunning:
+            proc.kill()
+            proc.waitForFinished(500)
+        proc.deleteLater()
+        self.directory = None
+
+
 class ProviderChoice(W.QPushButton):
     def __init__(self, key):
         super().__init__()
         self.key = key
         self.mark = artwork(key)
         self.setProperty("role", "provider")
-        self.setAccessibleName("Use " + NAMES[key])
+        self.setAccessibleName("Work offline" if key == "local" else "Use " + NAMES[key])
         hint = (
-            "Work offline with dimensions and checks."
+            "Keep your requests on this Mac."
             if key == "local"
-            else "Send shares this request and the current dimensions with " + NAMES[key] + "."
+            else f"When you send, {NAMES[key]} receives your prompt and dimensions."
         )
         self.setAccessibleDescription(hint)
         self.setCheckable(True)
@@ -78,7 +138,7 @@ class ProviderChoice(W.QPushButton):
                 p.drawText(
                     C.QRect(44, 0, self.width() - 84, self.height()),
                     Qt.AlignVCenter | Qt.AlignLeft,
-                    NAMES[self.key],
+                    "Work offline" if self.key == "local" else NAMES[self.key],
                 )
             if self.isChecked():
                 icon("check", BLUE).paint(p, self.width() - 33, mid - 10, 20, 20)
@@ -97,31 +157,32 @@ class Trigger(W.QPushButton):
 
 
 class ProviderPicker(W.QFrame):
-    """Anchor an upward-opening list to the prompt, preserving its draft."""
+    """Anchor the same chooser to either entry point, preserving the draft."""
 
     selected = C.Signal(str)
 
     def __init__(self, parent):
         super().__init__(parent)
         self.setObjectName("providers")
-        self.setAccessibleName("Request destination")
+        self.setAccessibleName("Agent options")
         self.trigger = Trigger()
         self.trigger.setProperty("role", "picker")
         self.trigger.setFocusPolicy(Qt.StrongFocus)
         self.trigger.setCursor(Qt.PointingHandCursor)
         self.trigger.setAutoDefault(False)
         self.trigger.setFixedHeight(34)
-        self.trigger.clicked.connect(self.toggle)
+        self.trigger.clicked.connect(lambda: self.toggle())
+        self.opener = self.trigger
         layout = row(self, (6, 7, 6, 6), 2, True)
         self.options = {}
-        title = label("Send to", "small")
+        title = label("Design with", "small")
         title.setContentsMargins(12, 3, 0, 3)
         layout.addWidget(title)
         for key in [k for k in NAMES if k != "local"] + ["local"]:
             if key == "local":
                 layout.addWidget(rule())
             opt = ProviderChoice(key)
-            opt.clicked.connect(lambda checked=False, k=key: self.select(k))
+            opt.toggled.connect(lambda _checked, k=key: self.select(k))
             self.options[key] = opt
             layout.addWidget(opt)
         self.hide()
@@ -131,18 +192,20 @@ class ProviderPicker(W.QFrame):
         self.dismiss()
         self.key = key
         for k, w in self.options.items():
-            w.setChecked(k == key)
+            # Reflect one destination without triggering a second selection.
+            with C.QSignalBlocker(w):
+                w.setChecked(k == key)
         text = NAMES[key]
         self.trigger.setText(text)
-        self.trigger.setAccessibleName("Change provider · " + text)
-        self.trigger.setToolTip("Choose where to send this request")
+        self.trigger.setAccessibleName("Chat · " + text)
+        self.trigger.setToolTip("Choose an agent or work offline")
         self.trigger.setFixedWidth(max(88, self.trigger.fontMetrics().horizontalAdvance(text) + 44))
 
     def select(self, key):
         if self.isVisible() and self.trigger.isEnabled() and self.options[key].isEnabled():
             self.selected.emit(key)
 
-    def toggle(self):
+    def toggle(self, opener=None):
         if self.isVisible():
             self.dismiss(True)
             return
@@ -157,22 +220,28 @@ class ProviderPicker(W.QFrame):
             policy.setRetainSizeWhenHidden(True)
             impact.setSizePolicy(policy)
             impact.hide()
+        self.opener = opener or self.trigger
         self.position()
         self.show()
         self.raise_()
-        self.options[self.key].setFocus(Qt.OtherFocusReason)
+        initial = "codex" if opener and self.key == "local" else self.key
+        self.options[initial].setFocus(Qt.OtherFocusReason)
 
     def position(self):
-        p = self.trigger.mapTo(self.parentWidget(), C.QPoint(0, 0))
+        p = self.opener.mapTo(self.parentWidget(), C.QPoint(0, 0))
         w = min(216, self.parentWidget().width() - 16)
         h = max(181, self.sizeHint().height())
-        self.setGeometry(max(8, min(p.x(), self.parentWidget().width() - 8 - w)), max(4, p.y() - h - 7), w, h)
+        top = p.y() - h - 7
+        below = p.y() + self.opener.height() + 7
+        if self.opener is not self.trigger and below + h <= self.parentWidget().height():
+            top = below
+        self.setGeometry(max(8, min(p.x(), self.parentWidget().width() - 8 - w)), max(4, top), w, h)
 
     def dismiss(self, focus=False):
         if not self.isHidden():
             self.hide()
-            if focus and self.trigger.isVisible() and self.trigger.isEnabled():
-                self.trigger.setFocus(Qt.OtherFocusReason)
+            if focus and self.opener.isVisible() and self.opener.isEnabled():
+                self.opener.setFocus(Qt.OtherFocusReason)
 
     def showEvent(self, event):
         super().showEvent(event)
@@ -197,11 +266,13 @@ class ProviderPicker(W.QFrame):
         kind = event.type()
         if kind == C.QEvent.Resize and watched is self.parentWidget():
             C.QTimer.singleShot(0, self.position)
+        if kind == C.QEvent.Hide and watched is self.opener:
+            self.dismiss()
         if kind in (C.QEvent.MouseButtonPress, C.QEvent.FocusIn):
             if (
                 isinstance(watched, W.QWidget)
                 and watched is not self
-                and watched is not self.trigger
+                and watched is not self.opener
                 and not self.isAncestorOf(watched)
             ):
                 self.dismiss()

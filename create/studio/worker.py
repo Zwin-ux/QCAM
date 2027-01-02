@@ -85,12 +85,12 @@ def result(provider, text, current):
             proposal = True
         else:
             if question is not None:
-                raise schema.Invalid("Use LOCAL for a single edit with a measurement.")
+                raise schema.Invalid("Work offline to edit and measure in one request.")
         folder, reply = transport.call(provider, text, current)
         if folder is None:
             if expected or not reply:
                 raise transport.Unavailable(
-                    "I couldn't verify a new model from this reply. Check the plugin or choose LOCAL."
+                    "I couldn’t verify the new model. Check the plugin or work offline."
                 )
             return {"reply": reply, "advisory": True}
         spec, report, hashes = transport.verify_snapshot(folder, expected)

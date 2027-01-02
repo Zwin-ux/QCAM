@@ -57,6 +57,7 @@ class Canvas(W.QWidget):
         self.camera = Camera()
         self.view = "Iso"
         self.spec = None
+        self.welcome = None
         self.grid = True
         self.cobalt = False
         self.show_dimensions = False
@@ -180,6 +181,8 @@ class Canvas(W.QWidget):
     def model(self, spec, reset=False):
         if self.spec is None or not spec or self.spec["kind"] != spec["kind"]:
             reset = True
+        if spec and self.welcome:
+            self.welcome.enable(False)
         self.spec = spec
         self.interval = None
         self.comparison = None
@@ -336,12 +339,17 @@ class Canvas(W.QWidget):
         super().resizeEvent(event)
         self.redraw(True)
 
-    def _paper(self, p):
-        p.fillRect(self.rect(), G.QColor(PAPER))
+    def _paper(self, p, area=None):
+        area = self.rect() if area is None else area
+        p.fillRect(area, G.QColor(PAPER))
         if self.grid:
             p.setPen(G.QPen(G.QColor("#c1cfe2"), 1.7))
-            for x in range(self.width() // 2 % 28, self.width(), 28):
-                for y in range(self.height() // 2 % 28, self.height(), 28):
+            # Keep the dot origin fixed when only the welcome illustration repaints.
+            area = area.adjusted(-2, -2, 2, 2)
+            x0 = area.left() + (self.width() // 2 - area.left()) % 28
+            y0 = area.top() + (self.height() // 2 - area.top()) % 28
+            for x in range(x0, area.right() + 1, 28):
+                for y in range(y0, area.bottom() + 1, 28):
                     p.drawPoint(x, y)
 
     def _cpu(self, p):
@@ -539,7 +547,7 @@ class Canvas(W.QWidget):
         )
         try:
             if not self.spec:
-                self._paper(p)
+                self._paper(p, event.rect())
                 self._empty(p)
             else:
                 if self._proc and self.last_frame:
@@ -588,14 +596,17 @@ class Canvas(W.QWidget):
         self._axes(p, self.camera)
         p.save()
         p.translate(self.width() / 2, self.height() / 2 - 13)
-        p.setPen(G.QPen(G.QColor("#899dbf"), 1.75))
-        for dy in (18, 0):
-            p.setBrush(G.QColor("#EAF1FE"))
-            p.drawEllipse(P(0, dy - 24), 61.0, 31.0)
-            p.setBrush(G.QColor(PAPER))
-            p.drawEllipse(P(0, dy - 24), 22.0, 11.0)
-        for x in (-61, 61):
-            p.drawLine(P(x, -24), P(x, -6))
+        if self.welcome:
+            self.welcome.draw(p)
+        else:
+            p.setPen(G.QPen(G.QColor("#899dbf"), 1.75))
+            for dy in (18, 0):
+                p.setBrush(G.QColor("#EAF1FE"))
+                p.drawEllipse(P(0, dy - 24), 61.0, 31.0)
+                p.setBrush(G.QColor(PAPER))
+                p.drawEllipse(P(0, dy - 24), 22.0, 11.0)
+            for x in (-61, 61):
+                p.drawLine(P(x, -24), P(x, -6))
         p.setFont(font(19, 600))
         p.setPen(G.QColor("#4c5f79"))
         p.drawText(R(-160, 55, 320, 32), Qt.AlignCenter, "New part")

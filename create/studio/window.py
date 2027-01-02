@@ -13,7 +13,17 @@ import delivery_formats
 import project
 import schema
 import viewer
-from studio import transport, measure, documents, interface, angle_review, marks, clarify, language
+from studio import (
+    continuity,
+    transport,
+    measure,
+    documents,
+    interface,
+    angle_review,
+    marks,
+    clarify,
+    language,
+)
 from studio.workspace import SessionActions
 from studio.review import ReviewPane
 from studio.cam_panel import CutterPane
@@ -21,6 +31,7 @@ from studio.stock_panel import StockPanel
 from studio.camera import ANGLES
 from studio.canvas import Canvas
 from studio.chat import Chat
+from studio.welcome import Welcome
 from studio.controls import button, label, row, rule, spacer, css, icon
 
 
@@ -35,7 +46,10 @@ def title(spec):
 
 
 def measure_fields(spec):
-    for key, value in spec.items():
+    # Serialized projects sort their keys. Keep controls in the same order after reopening.
+    required, optional = schema.FAMILIES[spec["kind"]]
+    for key in required + optional:
+        value = spec.get(key, 0)
         if key in viewer.LABELS and value:
             yield viewer.LABELS[key], viewer.number(value) + (" mm" if key != "bolt_count" else ""), key
 
@@ -126,23 +140,26 @@ class Window(SessionActions, W.QMainWindow):
         bar.addWidget(self.create)
         self.new_menu = W.QMenu(self.create)
         self.create.setMenu(self.new_menu)
-        self.fresh = self.new_menu.addAction(icon("add"), "New conversation", self.new_project)
+        self.new_menu.setToolTipsVisible(True)
+        self.fresh = self.new_menu.addAction(icon("add"), "New part", self.new_project)
+        self.fresh.setToolTip("Start a blank part with a new chat.")
+        self.start_section_end = self.new_menu.addSeparator()
         self.setup_sessions()
-        self.keep_local = self.new_menu.addAction("Keep chat local")
+        self.keep_local = self.chat_menu.addAction("Keep chat offline")
+        self.keep_local.setToolTip("Turn off agents until you uncheck this option or quit Create.")
         self.keep_local.setCheckable(True)
         self.keep_local.toggled.connect(self.set_local_only)
-        self.enlarge = self.new_menu.addAction("Larger chat text", lambda: self.text_size(1))
-        self.reduce = self.new_menu.addAction("Smaller chat text", lambda: self.text_size(-1))
-        self.default_size = self.new_menu.addAction("Reset chat text", lambda: self.text_size(0))
-        self.new_menu.addSeparator()
-        self.new_menu.addAction("Commands…", self.commands)
+        self.enlarge = self.chat_menu.addAction("Increase text size", lambda: self.text_size(1))
+        self.reduce = self.chat_menu.addAction("Decrease text size", lambda: self.text_size(-1))
+        self.default_size = self.chat_menu.addAction("Reset text size", lambda: self.text_size(0))
+        self.new_menu.addAction("Find a command…", self.commands)
         bar.addSpacing(4)
         bar.addWidget(label("›", "muted"))
         self.doc = label("New part", "name")
         self.doc.setMinimumWidth(124)
         bar.addWidget(self.doc)
         bar.addStretch()
-        self.history = button("History", None, symbol="history", tip="Revisions")
+        self.history = button("History", None, symbol="history", tip="Switch revisions or view changes")
         self.history_menu = W.QMenu(self.history)
         self.history.setMenu(self.history_menu)
         self.history_menu.aboutToShow.connect(self.rebuild_history)
@@ -156,13 +173,13 @@ class Window(SessionActions, W.QMainWindow):
         self.next = button(
             "Next", lambda: self.show_revision(self.index + 2), symbol="right", tip="Next revision", only=True
         )
-        self.search = button("Commands", self.commands, symbol="search", only=True, tip="Commands · ⌘K")
+        self.search = button("Commands", self.commands, symbol="search", only=True, tip="Find a command · ⌘K")
         for w in (self.back, self.history, self.next, spacer(), self.search):
             bar.addWidget(w)
-        self.new = button("New", self.new_project, symbol="add", tip="New conversation")
+        self.new = button("New", self.new_project, symbol="add", tip="New part")
         bar.addWidget(self.new)
         self.export = button(
-            "Export", None, role="primary", symbol="export", tip="Open model and export files"
+            "Export", None, role="primary", symbol="export", tip="Save files for the selected revision"
         )
         bar.addWidget(self.export)
         self.file_menu = W.QMenu(self.export)
@@ -232,11 +249,11 @@ class Window(SessionActions, W.QMainWindow):
                 drawing.addWidget(self.gallery, 1)
                 self.browse_action = G.QAction(icon("cube"), "Explore assemblies", self.new_menu)
                 self.browse_action.triggered.connect(lambda: self.browse("inspection"))
-                self.new_menu.insertAction(self.open_saved, self.browse_action)
+                self.new_menu.insertAction(self.start_section_end, self.browse_action)
         title = "Sketch a part" if self.can_sketch else "Set up sketching…"
         self.design_action = G.QAction(icon("draw"), title, self.new_menu)
         self.design_action.triggered.connect(self.design)
-        self.new_menu.insertAction(self.browse_action or self.open_saved, self.design_action)
+        self.new_menu.insertAction(self.browse_action or self.start_section_end, self.design_action)
         if self.gallery:
             self.manual = self.gallery.manual
         else:
@@ -269,18 +286,24 @@ class Window(SessionActions, W.QMainWindow):
         tabs = W.QFrame()
         tabs.setFixedHeight(49)
         head = row(tabs, (11, 0, 11, 0))
-        self.talk = button("Design chat", lambda: self.tab(0), role="tab", symbol="chat")
-        self.props = button("Dimensions", lambda: self.tab(1), role="tab", symbol="ruler")
-        self.review = button("Review", lambda: self.tab(2), role="tab", symbol="list")
-        self.cam = button("CAM", lambda: self.tab(3), role="tab", tip="CAM · Local cutter coverage")
-        for tab in (self.talk, self.props, self.cam, self.review):
+        self.talk = button("Design chat", None, role="tab", symbol="chat")
+        self.props = button("Dimensions", None, role="tab", symbol="ruler")
+        self.review = button("Review", None, role="tab", symbol="list")
+        self.cam = button("CAM", None, role="tab", tip="CAM · Local cutter coverage")
+        # The toolbar order differs from the inspector stack. Accessibility
+        # actions can change checked state without emitting clicked.
+        self.inspector_tabs = (self.talk, self.props, self.review, self.cam)
+        for index, tab in enumerate(self.inspector_tabs):
             tab.setCheckable(True)
+            tab.toggled.connect(lambda _checked, page=index: self.tab(page))
+        for tab in (self.talk, self.props, self.cam, self.review):
             head.addWidget(tab)
         head.addStretch()
         side.addWidget(tabs)
         side.addWidget(rule())
         self.deck = W.QStackedWidget()
         self.chat = Chat()
+        self.canvas.welcome = Welcome(self.canvas, self.chat)
         self.chat.send.connect(self.submit)
         self.chat.cancel.connect(self.stop)
         self.chat.restore.connect(self.show_revision)
@@ -375,10 +398,9 @@ class Window(SessionActions, W.QMainWindow):
         if self.stock.plan:
             self.stock.close_study()
         self.deck.setCurrentIndex(index)
-        self.talk.setChecked(index == 0)
-        self.props.setChecked(index == 1)
-        self.review.setChecked(index == 2)
-        self.cam.setChecked(index == 3)
+        for page, tab in enumerate(self.inspector_tabs):
+            with C.QSignalBlocker(tab):
+                tab.setChecked(index == page)
         self.reviewer.sync_overlay()
         self.cutters.sync()
         if not index:
@@ -436,6 +458,7 @@ class Window(SessionActions, W.QMainWindow):
         self.design_action.setEnabled(idle and not self.stock.plan)
         self.manual.setEnabled(self.design_action.isEnabled())
         self.manual.setVisible(not has)
+        self.canvas.welcome.enable(not has and idle and self.gallery is None and not self._closing)
         self.in_context.setVisible(
             has and self.project_key is not None and self.revisions[self.index]["step"]
         )
@@ -452,7 +475,18 @@ class Window(SessionActions, W.QMainWindow):
         self.open_saved.setEnabled(idle)
         self.open_project_action.setEnabled(self.project_ready())
         self.save_project_action.setEnabled(self.project_ready() and has)
+        self.library_action.setEnabled(self.project_ready())
+        self.catalog_action.setEnabled(self.project_ready())
+        self.timeline_action.setEnabled(self.project_ready() and has)
+        self.recover_action.setEnabled(self.project_ready() and has)
         self.restore_action.setEnabled(self.project_ready() and has and self.index < len(self.revisions) - 1)
+        self.restore_action.setToolTip(
+            f"Add a copy of R{self.index + 1:02d} after the latest revision."
+            if self.restore_action.isEnabled()
+            else "Choose an earlier revision to duplicate it."
+        )
+        for item, tip in self.model_hints.items():
+            item.setToolTip(tip if has else "Create or open a part first.")
         self.open_part.setEnabled(idle and not self.stock.plan and not self.project_key)
         self.keep_local.setEnabled(idle)
         self.enlarge.setEnabled(self.chat.font_step < 3)
@@ -472,9 +506,9 @@ class Window(SessionActions, W.QMainWindow):
         pair = self.revision_pair()
         self.compare_action.setEnabled(bool(pair))
         self.compare_action.setText(
-            f"Save browser comparison · {pair[0]:02d} → {pair[1]:02d}…"
+            f"Save comparison as HTML · R{pair[0]:02d} → R{pair[1]:02d}…"
             if pair
-            else "Save browser comparison…"
+            else "Save comparison as HTML…"
         )
         self.compare_action.setToolTip(
             "Save both revisions in one offline page with editable parts and available STEP files."
@@ -484,12 +518,14 @@ class Window(SessionActions, W.QMainWindow):
         pair = self.revision_pair(mill=True)
         self.mill_action.setEnabled(bool(pair))
         self.mill_action.setText(
-            f"Export for Create Mill · {pair[0]:02d} → {pair[1]:02d}…" if pair else "Export for Create Mill…"
+            f"Export pair for Create Mill · R{pair[0]:02d} → R{pair[1]:02d}…"
+            if pair
+            else "Export pair for Create Mill…"
         )
         self.mill_action.setToolTip(
             "Save two STEP files, editable parts and their dimension changes."
             if pair
-            else "Requires a checked STEP revision and a STEP parent of the same kind."
+            else "Select a revision with STEP files for both this part and the revision it came from."
         )
         self.new.setEnabled(idle)
         self.fresh.setEnabled(idle)
@@ -497,51 +533,68 @@ class Window(SessionActions, W.QMainWindow):
         self.setWindowTitle(self.doc.text() + " · Create" if has else "Create")
 
     def rebuild_history(self):
+        # Detach File's action before clear() can invalidate its PySide wrapper.
+        self.history_menu.removeAction(self.timeline_action)
         self.history_menu.clear()
+        self.history_menu.addAction(self.timeline_action)
+        self.history_menu.addSeparator()
         for i in range(len(self.revisions), 0, -1):
             data = self.revisions[i - 1]
-            name = f"Rev {i:02d}   {title(data['spec'])}   ·   {data['size']}"
+            base = self.parent_number(i)
+            spec = data["spec"]
+            prior = self.revisions[base - 1]["spec"] if base else None
+            summary, detail = continuity.revision_text(data, prior, title(spec))
+            name = f"R{i:02d}   {summary}"
             action = self.history_menu.addAction(name, lambda checked=False, n=i: self.show_revision(n))
+            action.setToolTip(detail)
             action.setCheckable(True)
             action.setChecked(i - 1 == self.index)
 
     def rebuild_exports(self):
+        # These actions also belong to File submenus and outlive this popup.
+        for action in (self.compare_action, self.mill_action, self.save_project_action, self.save_saved):
+            self.file_menu.removeAction(action)
         self.file_menu.clear()
         if self.index < 0:
             return
         data = self.revisions[self.index]
-        self.file_menu.addAction(icon("folder"), "Show files", self.open_folder)
-        self.file_menu.addAction(icon("open"), "Open in browser", lambda: self.open_folder("model.html"))
-        self.file_menu.addSeparator()
-        self.file_menu.addAction("Save supplier review…", self.reviewer.export_zip)
-        self.file_menu.addAction("Save conversation…", self.save_session)
-        self.file_menu.addAction(self.save_project_action)
-        if self.compare_action.isEnabled():
-            self.file_menu.addAction(self.compare_action)
-        if self.mill_action.isEnabled():
-            self.file_menu.addAction(self.mill_action)
-        self.file_menu.addSeparator()
-        self.file_menu.addAction("All available formats · ZIP…", lambda: self.export_formats("all"))
+        self.file_menu.addAction("Editable part for Create (.qpart)…", lambda: self.export_formats("qpart"))
         if "model.step" in data["sha256"]:
-            self.file_menu.addAction("SolidWorks / Fusion · STEP…", lambda: self.save_as("model.step"))
-        self.file_menu.addAction("Blender · GLB…", lambda: self.export_formats("glb"))
-        self.file_menu.addAction("3D printing · 3MF…", lambda: self.export_formats("3mf"))
-        self.file_menu.addAction("Create · Editable part…", lambda: self.export_formats("qpart"))
+            self.file_menu.addAction("STEP for SolidWorks or Fusion…", lambda: self.save_as("model.step"))
+        self.file_menu.addAction("GLB for Blender…", lambda: self.export_formats("glb"))
+        self.file_menu.addAction("3MF for 3D printing…", lambda: self.export_formats("3mf"))
+        self.file_menu.addAction("All available formats (.zip)…", lambda: self.export_formats("all"))
         more = self.file_menu.addMenu("More formats")
         for fmt, text in delivery_formats.MESH.items():
             if fmt not in ("glb", "3mf"):
                 more.addAction(text + "…", lambda checked=False, f=fmt: self.export_formats(f))
         for name, text in [
-            ("part.zip", "Original model · ZIP"),
+            ("part.zip", "Original model files (.zip)"),
             ("model.stl", "STL · mm"),
             ("model.scad", "OpenSCAD"),
-            ("preview.png", "Preview · PNG"),
+            ("preview.png", "Preview image (.png)"),
             ("model.html", "Offline viewer · HTML"),
             ("parameters.json", "Dimensions · JSON"),
-            ("report.json", "Checks · JSON"),
+            ("report.json", "Model checks (.json)"),
         ]:
             if name in data["sha256"]:
                 more.addAction(text + "…", lambda checked=False, k=name: self.save_as(k))
+
+        self.file_menu.addSeparator()
+        self.file_menu.addAction("Save supplier review (.zip)…", self.reviewer.export_zip)
+        if self.compare_action.isEnabled():
+            self.file_menu.addAction(self.compare_action)
+        if self.mill_action.isEnabled():
+            self.file_menu.addAction(self.mill_action)
+        self.file_menu.addSeparator()
+        self.file_menu.addAction(self.save_project_action)
+        self.file_menu.addAction(self.save_saved)
+        self.file_menu.addAction(icon("open"), "Preview in browser", lambda: self.open_folder("model.html"))
+        self.file_menu.addAction(
+            icon("folder"),
+            "Show files in Finder" if sys.platform == "darwin" else "Show files in folder",
+            self.open_folder,
+        )
 
     def revision_pair(self, *, mill=False):
         n = self.index + 1
@@ -590,11 +643,11 @@ class Window(SessionActions, W.QMainWindow):
         try:
             if mill:
                 data = delivery_formats.mill_pair(base, n, read)
-                caption = "Create Mill"
+                caption = "Export pair for Create Mill"
                 name = f"create-mill-r{base:02d}-r{n:02d}.zip"
             else:
                 data = delivery_formats.comparison_page(base, n, read)
-                caption = "Save comparison with both models"
+                caption = "Save comparison as HTML"
                 name = f"compare-r{base:02d}-r{n:02d}.html"
             if documents.new_document(
                 self,
@@ -640,7 +693,7 @@ class Window(SessionActions, W.QMainWindow):
                 raise ValueError("The checked export changed. Choose the current revision and try again.")
 
         try:
-            files = delivery_formats.exports(formats, read)
+            files = delivery_formats.exports(formats, read, revision=index + 1)
             data = delivery_formats.bundle(files) if fmt == "all" else next(iter(files.values()))
             name = title(revision["spec"]).lower().replace(" ", "-") + f"-r{index + 1:02d}"
             name += "-exports.zip" if fmt == "all" else "." + fmt
@@ -789,6 +842,7 @@ class Window(SessionActions, W.QMainWindow):
         if self.stock.plan:
             self.tab(3)
         if self.index != n - 1:
+            self.clear_status()
             self.chat.clear_clarification()
         self.index = n - 1
         data = self.revisions[self.index]
@@ -994,8 +1048,8 @@ class Window(SessionActions, W.QMainWindow):
         elif self.chat.messages or self.chat.prompt.toPlainText().strip():
             ans = W.QMessageBox.question(
                 self,
-                "New conversation",
-                "Clear this conversation? Saved models stay in QCAM Models.",
+                "New part",
+                "Start a new part? This closes the current chat and revision history. Saved files stay on this Mac.",
                 W.QMessageBox.Yes | W.QMessageBox.Cancel,
                 W.QMessageBox.Cancel,
             )
@@ -1071,7 +1125,11 @@ class Window(SessionActions, W.QMainWindow):
     def submit(self, provider, text, *, caption=None):
         if self.opening or self._pending is not None or provider not in transport.NAMES:
             return
-        if provider != self.chat.provider or (provider != "local" and self.chat.locked):
+        if (
+            self.chat.login.process is not None
+            or provider != self.chat.provider
+            or (provider != "local" and self.chat.locked)
+        ):
             return
         if len(text) > 1300:
             self.warn("Shorten the request to 1,300 characters or fewer.")
@@ -1241,6 +1299,9 @@ class Window(SessionActions, W.QMainWindow):
         self.settled.emit()
 
     def stop(self):
+        if self.chat.login.process is not None:
+            self.chat.cancel_login()
+            return
         if self.chat.dismiss_clarification():
             return
         if self.stock.plan:
@@ -1267,6 +1328,7 @@ class Window(SessionActions, W.QMainWindow):
             event.ignore()
             return
         self._closing = True
+        self.chat.login.stop()
         if self.design_page:
             self.design_page.shutdown()
         if self.project_page:
@@ -1285,26 +1347,27 @@ class Window(SessionActions, W.QMainWindow):
             if not proc.waitForFinished(3300):
                 proc.kill()
                 proc.waitForFinished(900)
+        self.canvas.welcome.enable(False)
         self.canvas.close_display()
         event.accept()
 
     def action_list(self):
         visible = [
-            ("New conversation", self.new),
+            ("New part", self.new),
             ("Previous revision", self.back),
             ("Next revision", self.next),
             ("Export files", self.export),
             ("Show or hide inspector", self.panel),
-            ("Design chat", self.talk),
-            ("Model dimensions", self.props),
+            ("Show design chat", self.talk),
+            ("Show model dimensions", self.props),
             ("Review revision", self.review),
-            ("CAM cutter coverage", self.cam),
+            ("Check CAM cutter coverage", self.cam),
             ("Measure openings", self.dimensions),
             ("Preview revision in assembly", self.in_context),
-            ("Blue finish", self.finish),
+            ("Toggle blue finish", self.finish),
             ("Zoom in", self.plus),
             ("Zoom out", self.minus),
-            ("Fit part", self.fit),
+            ("Fit part to view", self.fit),
         ]
         visible.extend(self.stock.commands())
         visible.append(("Inspect mounting changes", self.chat.inspect))
@@ -1312,12 +1375,17 @@ class Window(SessionActions, W.QMainWindow):
             visible.append(("Preview drawn bores", self.cutters.drawing))
         visible.extend((w.accessibleName(), w) for w in self.cutters.simulations)
         visible.extend((name + " view", w) for name, w in self.view_buttons.items())
-        visible.append(("Change provider", self.chat.picker.trigger))
-        visible.extend(("Use " + transport.NAMES[key], w) for key, w in self.chat.providers.items())
+        visible.append((self.chat.agent.text(), self.chat.picker.trigger))
+        visible.append((self.chat.sign_in.accessibleName(), self.chat.sign_in))
+        visible.extend((w.accessibleName(), w) for w in self.chat.providers.values())
         actions = (
             self.open_part,
             self.open_project_action,
             self.save_project_action,
+            self.library_action,
+            self.catalog_action,
+            self.timeline_action,
+            self.recover_action,
             self.compare_action,
             self.mill_action,
             self.restore_action,
@@ -1348,7 +1416,7 @@ class Window(SessionActions, W.QMainWindow):
         dialog.resize(447, 375)
         field = W.QLineEdit()
         field.setAccessibleName("Find a command")
-        field.setPlaceholderText("Find a command…")
+        field.setPlaceholderText("Search available commands…")
         field.setMinimumHeight(37)
         matches = W.QListWidget()
         matches.setAccessibleName("Available commands")
@@ -1360,10 +1428,16 @@ class Window(SessionActions, W.QMainWindow):
         def search(text):
             matches.clear()
             controls.clear()
+            query = " ".join(text.casefold().split()).rstrip("…")
             for key, widget in available():
-                if all(term in key.casefold() for term in text.casefold().split()):
-                    matches.addItem(key)
+                keywords = key.casefold() + " " + self.command_keywords(widget)
+                if all(term in keywords for term in query.split()):
                     controls.append((key, widget))
+            # An exact visible label takes precedence over a historical alias.
+            if query:
+                controls.sort(key=lambda item: item[0].casefold().rstrip("…") != query)
+            for name, _ in controls:
+                matches.addItem(name)
             if controls:
                 matches.setCurrentRow(0)
 
