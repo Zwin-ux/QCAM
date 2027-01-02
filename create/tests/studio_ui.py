@@ -684,6 +684,7 @@ def check_part(ui, work):
     assert [r["sha256"] for r in ui.revisions] == [r["sha256"] for r in previous]
     assert not ui.restore_action.isEnabled()
     check_exports(ui, work)
+    check_repeated_menus(ui)
     check_continuity(ui)
     selected = work / "Earlier.createproject"
     with patch.object(W.QFileDialog, "getSaveFileName", return_value=(str(selected), "")):
@@ -832,6 +833,31 @@ def check_mill_pair(ui, work, current, delta):
                 inventory.add(path)
             assert language.part_file(source.read(info["part"])) == revision["spec"]
         assert sorted(source.namelist()) == sorted(inventory)
+
+
+def check_repeated_menus(ui):
+    # Dismissing either popup must leave the shared File actions usable.
+    for _ in range(2):
+        for control, menu in ((ui.export, ui.file_menu), (ui.history, ui.history_menu)):
+            menu.popup(control.mapToGlobal(C.QPoint(0, control.height())))
+            wait(menu.isVisible)
+            QTest.keyClick(menu, Qt.Key_Escape)
+            wait(lambda: not menu.isVisible())
+    ui.activateWindow()
+    ui.focus_prompt()
+    wait(lambda: ui.isActiveWindow() and ui.chat.prompt.hasFocus(), 4)
+    assert ui.history_menu.actions().count(ui.timeline_action) == 1
+    assert ui.file_menu.actions().count(ui.save_project_action) == 1
+    assert ui.file_menu.actions().count(ui.save_saved) == 1
+    for control, index in ((ui.back, 0), (ui.next, 1)):
+        press(control)
+        wait(lambda: loaded(ui))
+        number = f"{index + 1:02d}"
+        assert ui.index == index and ui.history.text() == f"Rev {number}"
+        assert ui.export.text() == f"Export · {number}"
+        assert ui.export.accessibleName() == f"Export revision {number}"
+        assert ui.next.isEnabled() == (index == 0) and ui.back.isEnabled() == (index == 1)
+        command(ui, "open project", ["Open project…"])
 
 
 def check_exports(ui, work):

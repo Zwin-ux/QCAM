@@ -533,6 +533,8 @@ class Window(SessionActions, W.QMainWindow):
         self.setWindowTitle(self.doc.text() + " · Create" if has else "Create")
 
     def rebuild_history(self):
+        # Detach File's action before clear() can invalidate its PySide wrapper.
+        self.history_menu.removeAction(self.timeline_action)
         self.history_menu.clear()
         self.history_menu.addAction(self.timeline_action)
         self.history_menu.addSeparator()
@@ -549,6 +551,9 @@ class Window(SessionActions, W.QMainWindow):
             action.setChecked(i - 1 == self.index)
 
     def rebuild_exports(self):
+        # These actions also belong to File submenus and outlive this popup.
+        for action in (self.compare_action, self.mill_action, self.save_project_action, self.save_saved):
+            self.file_menu.removeAction(action)
         self.file_menu.clear()
         if self.index < 0:
             return
