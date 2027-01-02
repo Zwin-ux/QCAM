@@ -114,7 +114,9 @@ Choose **Export** from a local part revision. **All available formats** packages
 | CAD mesh viewers | DXF | 3D faces in mm. No 2D cutting profile. |
 | Edit or share | QPART, OpenSCAD, PNG, HTML | Editable dimensions, source, preview and standalone viewer |
 
-These exports apply to generated plates, flanges and angles. Manual drawings retain their separate **Export STEP** workflow. The files contain design data. Check before sharing.
+When you import two desktop revisions into Blender, check the Outliner. Each GLB or glTF object and mesh carries its revision and dimensions, such as **R02 · Plate · 66 × 15 mm slot**. The numbers follow the project even if you import the files in reverse order. Keep the QPART or project to edit dimensions in Create.
+
+These exports apply to generated plates, flanges and angles. For a manual design, use the arrow beside **Export STEP** to choose a mesh format. The files contain design data. Check before sharing.
 
 ## Desktop
 
@@ -152,6 +154,12 @@ Try **Build F07** or **Make a flange Ø120 mm, 8 mm thick, with a Ø48 mm bore a
 Run `python3 -IB tools/check_handoff.py` from a full checkout to compare five examples with the offline connector, including an inch conversion. It checks file contents and editable imports. Live chat clients are a separate check.
 
 The first command in the block uses an isolated home. STEP-only tests skip on a portable interpreter. The second needs the desktop environment and uses offscreen Qt input. The third needs the pinned STEP environment. Pass `--gallery PATH` to compare rebuilds with an existing public example gallery.
+
+To check all 100 example GLBs in Blender, run the optional import test from `create/`. It checks names, bounds, surface continuity and volume against the source meshes. On macOS use the executable inside `Blender.app/Contents/MacOS/`.
+
+```sh
+blender --background --factory-startup --disable-autoexec --offline-mode --python-exit-code 1 --python tests/blender_import.py
+```
 
 `python3 -IB tools/package.py NEW_DIRECTORY` creates five local client and chat skill kits with checksums. The CLI and these kits use engine version 0.1.3. The kit archives contain the generator and examples. The Mac app, gallery packs, native renderers and Python runtimes are separate.
 

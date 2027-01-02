@@ -885,7 +885,10 @@ def check_exports(ui, work):
     ui.activateWindow()
     ui.focus_prompt()
     wait(lambda: ui.isActiveWindow() and ui.chat.prompt.hasFocus(), 4)
-    assert glb.read_bytes()[:4] == b"glTF"
+    raw = glb.read_bytes()
+    assert raw[:4] == b"glTF"
+    scene = json.loads(raw[20 : 20 + int.from_bytes(raw[12:16], "little")])
+    assert scene["nodes"][0]["name"] == scene["meshes"][0]["name"] == "R02 · Plate · 70 × 15 mm slot"
     package = work / "exports.zip"
     with patch.object(W.QFileDialog, "getSaveFileName", return_value=(str(package), "")):
         entries["All available formats (.zip)…"].trigger()

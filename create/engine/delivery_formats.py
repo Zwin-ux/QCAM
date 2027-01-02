@@ -13,7 +13,7 @@ import zipfile
 import project
 import schema
 import viewer
-from exchange import FACET
+from exchange import FACET, check_stl
 
 MESH = {
     "glb": "Blender · GLB · metres",
@@ -52,7 +52,23 @@ def _mesh(stl):
     return list(points), faces
 
 
-def _gltf(points, faces, binary, finish=None):
+def _revision_name(revision, parameters, stl):
+    """Use checked dimensions, never a document title, path or conversation."""
+    if type(revision) is not int or revision < 1:
+        raise ValueError("Choose a saved or current revision.")
+    spec = schema.parse(parameters)
+    check_stl(stl, spec)
+    label = f"R{revision:02d} · {viewer.TITLES[spec['kind']]}"
+    if spec.get("slot_length"):
+        size = f"{viewer.number(spec['slot_length'])} × {viewer.number(spec['slot_width'])} mm slot"
+    elif spec["kind"] == "flange":
+        size = f"Ø{viewer.number(spec['diameter'])} × {viewer.number(spec['thickness'])} mm"
+    else:
+        size = viewer.size_text(schema.expected(spec)["bounds_mm"])
+    return f"{label} · {size}"
+
+
+def _gltf(points, faces, binary, finish=None, *, name=None):
     # Right-handed Z-up mm to right-handed Y-up metres.
     xyz = struct.Struct("<3f")
     vertices = b"".join(xyz.pack(x / 1000, z / 1000, -y / 1000) for x, y, z in points)
@@ -83,6 +99,9 @@ def _gltf(points, faces, binary, finish=None):
             {"bufferView": 1, "componentType": 5125, "count": 3 * len(faces), "type": "SCALAR"},
         ],
     }
+    if name is not None:
+        doc["nodes"][0]["name"] = name
+        doc["meshes"][0]["name"] = name
     if finish is not None:
         color, roughness = finish
 
@@ -278,9 +297,9 @@ def _dxf(points, faces):
     return "\r\n".join(lines).encode("ascii")
 
 
-def _convert(fmt, points, faces, finish=None):
+def _convert(fmt, points, faces, finish=None, *, name=None):
     if fmt in ("glb", "gltf"):
-        return _gltf(points, faces, fmt == "glb", finish)
+        return _gltf(points, faces, fmt == "glb", finish, name=name)
     if fmt == "3mf":
         return _printing(points, faces)
     if fmt == "dxf":
@@ -361,10 +380,11 @@ def design_export(kind, plan, step, triangles, finish):
     return _package(files)
 
 
-def exports(formats, read):
+def exports(formats, read, *, revision=None):
     """Only the fixed model inventory can supply export bytes."""
     output = {}
     mesh = None
+    name = None
     for fmt in formats:
         if fmt in ORIGINAL:
             key = ORIGINAL[fmt]
@@ -378,8 +398,11 @@ def exports(formats, read):
             if fmt not in MESH:
                 raise ValueError("Unsupported export.")
             if mesh is None:
-                mesh = _mesh(read("model.stl"))
-            output["model." + fmt] = _convert(fmt, *mesh)
+                stl = read("model.stl")
+                mesh = _mesh(stl)
+            if fmt in ("glb", "gltf") and revision is not None and name is None:
+                name = _revision_name(revision, read("parameters.json"), stl)
+            output["model." + fmt] = _convert(fmt, *mesh, name=name)
     return output
 
 

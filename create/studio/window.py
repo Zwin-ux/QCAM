@@ -693,7 +693,7 @@ class Window(SessionActions, W.QMainWindow):
                 raise ValueError("The checked export changed. Choose the current revision and try again.")
 
         try:
-            files = delivery_formats.exports(formats, read)
+            files = delivery_formats.exports(formats, read, revision=index + 1)
             data = delivery_formats.bundle(files) if fmt == "all" else next(iter(files.values()))
             name = title(revision["spec"]).lower().replace(" ", "-") + f"-r{index + 1:02d}"
             name += "-exports.zip" if fmt == "all" else "." + fmt

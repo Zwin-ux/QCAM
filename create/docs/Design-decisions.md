@@ -16,6 +16,7 @@ Create is the product name. QCAM was the beta. Local MCP and the desktop share t
 | Detach shared File actions before rebuilding Export and History. | Each menu and Commands keep the same live action as the selected revision changes. | Copies would need separate labels, shortcuts and enabled states. |
 | Save a separate local recovery copy only when requested. | A new copy keeps the selected revision and full model history and never overwrites an earlier copy. | Copies use disk space and later changes require another save. |
 | Restore by appending a revision with a link to its source. | Users can compare the result with later work and keep both branches. | Save a new file to retain the longer history. |
+| Put the selected revision and checked dimensions in both glTF names for desktop parts. | Blender keeps the object and mesh identifiable in either import order, even after a file rename. | Import counters depend on order. Omitting project names and notes keeps those details private. |
 | Publish both local Mac apps together in a new folder only after both builds verify. | A failed build leaves prior installations usable. | The apps still depend on a local Python environment. |
 
 ## First use
