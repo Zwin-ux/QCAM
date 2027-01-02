@@ -27,6 +27,20 @@ PAGE_SIZE = 6
 PAGE_LIMIT = (sum(n for _, n in FAMILIES.values()) + PAGE_SIZE - 1) // PAGE_SIZE
 
 
+def starter(record):
+    # The app and both kits bundle the shared module beside this engine.
+    # Only a source checkout has a separate connector build context.
+    if (DOCS.parent / "tools" / "desktop_macos.py").is_file():
+        import sys
+
+        shared = str(DOCS.parent.parent / "connector" / "shared")
+        if shared not in sys.path:
+            sys.path.append(shared)
+    import starter_recipes
+
+    return starter_recipes.part_for(record)
+
+
 def tags(spec):
     return ["all", spec["kind"]] + (["slotted"] if spec.get("slot_width") else [])
 

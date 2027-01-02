@@ -35,6 +35,7 @@ ENGINE = (
     "exact.py",
     "exchange.py",
     "library.py",
+    "starter_recipes.py",
     "portable.py",
     "preview.py",
     "project.py",
@@ -89,8 +90,12 @@ STUDIO = (
     "picker.py",
     "pin_check.py",
     "canvas.py",
+    "welcome.py",
     "chat.py",
     "controls.py",
+    "continuity.py",
+    "project_catalog.py",
+    "design_receipt.py",
     "conversation.py",
     "cam_panel.py",
     "coverage_delta.py",
@@ -292,9 +297,15 @@ def _projects(source, bundled, display):
         (folder / (name + ".thumb")).write_bytes(frame)
 
 
+def source_path(relative):
+    if relative == "engine/starter_recipes.py":
+        return ROOT.parent / "connector" / "shared" / "starter_recipes.py"
+    return ROOT / relative
+
+
 def check_sources():
     for relative in (*INVENTORY, *COMPILER_INPUTS):
-        path = ROOT / relative
+        path = source_path(relative)
         if not path.is_file() or path.resolve() != path:
             raise ValueError(f"Missing regular source file {relative}.")
 
@@ -334,7 +345,7 @@ def assemble(
         for relative in INVENTORY:
             destination = bundled / relative
             destination.parent.mkdir(parents=True, exist_ok=True)
-            shutil.copyfile(ROOT / relative, destination)
+            shutil.copyfile(source_path(relative), destination)
         if artwork:
             (bundled / "assets/providers").mkdir()
             for filename, data in artwork.items():

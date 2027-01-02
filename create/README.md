@@ -30,12 +30,26 @@ For an offline build with an existing, trusted Python 3.12 virtual environment m
 CREATE_PYTHON="/absolute/path/to/.venv/bin/python" "./Install Create.command" --destination "$HOME/Applications/Create Test"
 ```
 
+To recheck both app signatures and their files, run `"./Install Create.command" --verify`. Add the same `--destination` for a custom install. Keep the local `Create-install.json` next to the apps. It records the build inputs and versions for troubleshooting. It does not establish publisher identity or notarization. If a check fails, keep the old folder and build in a fresh one.
+
+## Design with your agent
+
+Click **Choose an agent…** in a new chat to use your installed Codex or Grok Build with the Create plugin. Already signed in? Just send your request. Otherwise, choose **Sign in** and finish in your browser. Your agent handles the login. Cancelling or switching agents preserves your draft. **Send** shares your request and current dimensions with that agent. It can request a part or an edit through the Create tools. Create checks the result locally. To keep chat offline for the session, use **File → Chat → Keep chat offline**.
+
+On the New part canvas, point to a starter or focus it with Tab to see its shape. Select it to fill the prompt and edit the dimensions before sending. The rotating examples are illustrations. They never become revisions or files. Reduce Motion keeps them still.
+
 ## Local projects
 
 1. In design chat, try **Build P08**, then **Set slot_length=66 units=mm**.
-2. Choose **File → Save project as…** and use a new filename. A `.createproject` holds up to 30 checked revisions and their parent links, including the active selection, within 32 MiB. It contains part data. Chat text, notes and pin checks stay separate. Use **Save conversation…** to keep the conversation locally.
+2. Choose **File → Save project as…** and use a new filename. A `.createproject` holds up to 30 checked revisions and their parent links, including the active selection, within 32 MiB. It contains part data. Chat text, notes and pin checks stay separate. Use **File → Chat → Save chat as…** to keep the conversation locally.
 3. Choose **File → Open project…**. Create rebuilds in new folders in `~/QCAM Models` and checks the results against the saved bundles. Use the same engine version and STEP support. A failed check leaves your open work in place.
-4. Choose an earlier revision from the **Rev** menu. Use **Review** to compare revisions. **File → Restore as new revision** adds a copy at the end. Save a new project to keep that change.
+4. Choose an earlier revision from the **Rev** menu. Use **Review** to compare revisions. **File → Duplicate revision** adds a copy at the end. Save a new project to keep that change.
+
+Use **File → View revision history…** to find a change. Choose **Use this revision** to edit or export it. Later revisions stay available.
+
+- **Back up project** saves all revisions on this Mac in `~/QCAM Models/Project recovery`. Choose **Browse backups…** to open one or browse another folder. Backups run only when requested.
+- **Organize projects…** lets you save a local copy with a name, tags, material and fixture. **Export list as JSON…** includes the visible entries and their labels. Project files stay on this Mac.
+- **Find a command…** (⌘K) searches available actions. Earlier terms such as “revision timeline” and “project library” still work.
 
 Manual sketches and comparisons keep their own design and comparison formats. [Create Mill](../native/) uses a separate `.millproject` for stock reviews. No sign-in or cloud sync is involved.
 
@@ -68,7 +82,7 @@ Try **Build P08 for Blender and SolidWorks** or **Make a plate 100 x 60 x 8 mm**
 
 ## Compare revisions offline
 
-Edit a part, then choose **Export → Save browser comparison**. Open the saved HTML in a browser. Drag across the model to rotate both revisions or move the divider to compare the same location. Select **A** or **B** to see one side. With the model focused, use the arrow keys, +, − and Home. Tab to the divider and use the arrows to slide it.
+Edit a part, then choose **Export → Save comparison as HTML**. Open the saved HTML in a browser. Drag across the model to rotate both revisions or move the divider to compare the same location. Select **A** or **B** to see one side. With the model focused, use the arrow keys, +, − and Home. Tab to the divider and use the arrows to slide it.
 
 The page includes both editable QPART files and any available STEP files. Use the download links under the revision you want. The difference in nominal volume is B minus A. Equal volumes can describe different shapes.
 
@@ -83,7 +97,7 @@ PARTS
 
 ## Compare revisions in Create Mill
 
-After a local edit, choose **Export → Export for Create Mill**. The numbers show the actual parent and selected revision. Both must have checked STEP solids in the same part family. Extract the ZIP. Open `compare.html` to inspect the change or open each STEP in Create Mill. Read `README.txt` for the changed dimensions and signed nominal volume change. `changes.json` includes file hashes. Use **File → Open part** on either QPART to edit it again.
+After a local edit, choose **Export → Export pair for Create Mill**. The numbers show the actual parent and selected revision. Both must have checked STEP solids in the same part family. Extract the ZIP. Open `compare.html` to inspect the change or open each STEP in Create Mill. Read `README.txt` for the changed dimensions and signed nominal volume change. `changes.json` includes file hashes. Use **File → Open part** on either QPART to edit it again.
 
 Only the two models and their comparison are included. No conversation, machine setup or toolpaths are shared. To transfer one revision, use the STEP export.
 
@@ -120,9 +134,9 @@ Choose **Sketch a part** to draw in millimetres, edit the feature history and ex
 
 On macOS, you can also [build the Metal-accelerated desktop](docs/Manual.md#build-the-accelerated-macos-desktop) from the same pinned dependencies in a copied Python 3.12 environment.
 
-Try **Build F07** or **Make a flange Ø120 mm, 8 mm thick, with a Ø48 mm bore and 8 holes Ø6 mm on a Ø94 mm bolt circle.** Make a second revision with **Make the bore 60 mm.** Then try **Use 12 holes, what is the minimum web between adjacent bolt holes?** in LOCAL. The nominal distance between adjacent hole edges is now 18.32899 mm. Use **Show on model** to see it and **Revision** to return to that part. See [checking a change in LOCAL](docs/Studio.md#checking-a-change-in-local) for slot walls, hole spacing and pin clearance. Seven stages of work are represented in the 100 example prompts in `docs`.
+Try **Build F07** or **Make a flange Ø120 mm, 8 mm thick, with a Ø48 mm bore and 8 holes Ø6 mm on a Ø94 mm bolt circle.** Make a second revision with **Make the bore 60 mm.** Then try **Use 12 holes, what is the minimum web between adjacent bolt holes?** offline. The nominal distance between adjacent hole edges is now 18.32899 mm. Use **Show on model** to see it and **Revision** to return to that part. See [checking a change offline](docs/Studio.md#checking-a-change-offline) for slot walls, hole spacing and pin clearance. Seven stages of work are represented in the 100 example prompts in `docs`.
 
-- Use **File → Keep chat local** to disable the optional clients during the current app session. Selecting an external chat and sending a request shares the prompt and active dimensions through its installed command-line client. Save notes from Review separately.
+- Use **File → Chat → Keep chat offline** to disable the optional clients during the current app session. Selecting an external chat and sending a request shares the prompt and active dimensions through its installed command-line client. Save notes from Review separately.
 - A saved `.qcamchat` contains the completed conversation, optional private notes and references to local models. Keep the original model folders. Reopening checks each referenced model against a new build and never replays a prompt.
 - A supplier ZIP carries the selected revision, comparison, model files and an empty diameter worksheet. Checking a returned package compares its contents to the chosen revision. A match does not establish who sent it. Entered inspection limits and results need an independent source.
 - The private desktop build can optionally use a separate verified Create Mill analyzer and a locally selected Fusion library. Its source archive and third-party libraries are independent of the Create distribution. This feature remains hidden without the matching analyzer.

@@ -9,10 +9,11 @@
 ## Controls
 - Keep the title, revision, mm, geometry and export status in view. Use compact top-level actions and a work surface with a measured grid. Keep chat close to the model with a fixed composer and scrollable history.
 - Use native controls, visible focus and the Create Plate accent. Built-in chat interprets a constrained vocabulary. Codex and Grok Build are explicit, optional external recipients. Display the selected provider and data scope before submission. Use plain text for every reply.
+- Choose an agent, then use Sign in only if needed. Finish in the browser or cancel in Create. Both paths preserve the draft. Only Send shares a request.
 - Send with Return. Shift+Return inserts a line. Escape cancels a pending request. Keep previous revisions selectable. Keyboard orbit and named views share the same camera. Changes to chat provider never resubmit work.
 - Preserve the model if input is ambiguous, rendering is slow or service is unavailable. Allow another request after an error. Do not read credentials, private CAD or machine documents. Never infer real-world fit or issue movement.
 
-## Checking a change in LOCAL
+## Checking a change offline
 
 Start each example from the part named in its row. A web is the strip of material on a straight line between facing hole edges. Hole spacing is measured between centers and can cross another opening.
 

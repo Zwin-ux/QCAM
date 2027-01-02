@@ -539,6 +539,94 @@ def run_cam(ui, work):
     print(ui.width(), "CAM revision and library changes, pinned results and cancellation passed", flush=True)
 
 
+def check_continuity(ui):
+    folder = ui.output / "Project recovery"
+    earlier = {f: f.read_bytes() for f in folder.glob("*.createproject")}
+    assert ui.index == 1
+    original = [item["sha256"] for item in ui.revisions]
+
+    def choose(action, query, tag, cancel=False):
+        seen = []
+
+        def pick():
+            dialog = application.activeModalWidget()
+            try:
+                search = dialog.findChild(W.QLineEdit)
+                tree = dialog.findChild(W.QTreeWidget)
+                if action is ui.timeline_action:
+                    first = tree.topLevelItem(1)
+                    assert first.text(2) == "Slotted plate · " + ui.revisions[0]["size"]
+                    assert ui.history_menu.actions()[-1].text().endswith(first.text(2))
+                    assert "Slot width 15 mm" in first.toolTip(2)
+                    QTest.keyClicks(search, "slot width 15")
+                    assert tree.topLevelItemCount() == 1
+                    assert tree.currentItem().text(0).startswith("R01")
+                    search.clear()
+                QTest.keyClicks(search, "no results here")
+                assert tree.topLevelItemCount() == 0
+                search.clear()
+                QTest.keyClicks(search, query)
+                assert tree.currentItem() is not None
+                capture(dialog, f"{ui.width()}-{tag}")
+                seen.append(tree.currentItem().text(0))
+                QTest.keyClick(search, Qt.Key_Escape if cancel else Qt.Key_Return)
+            finally:
+                if dialog.isVisible():
+                    dialog.reject()
+
+        C.QTimer.singleShot(90, pick)
+        action.trigger()
+        assert not exceptions and seen
+        ui.activateWindow()
+        wait(lambda: loaded(ui))
+
+    command(ui, "revision timeline", ["View revision history…"])
+    command(ui, "version history", ["View revision history…"])
+    command(ui, "project catalog", ["Organize projects…"])
+    command(ui, "project library", ["Browse backups…"])
+    command(ui, "save recovery copy", ["Back up project"])
+    command(ui, "back up project", ["Back up project", "Browse backups…"])
+    ui.focus_prompt()
+    ui.props.setChecked(True)
+    assert ui.deck.currentIndex() == 1 and ui.props.isChecked() and not ui.talk.isChecked()
+    ui.talk.setChecked(True)
+    assert ui.deck.currentIndex() == 0 and ui.talk.isChecked() and not ui.props.isChecked()
+    ui.focus_prompt()
+    ui.rebuild_history()
+    assert ui.history_menu.actions()[0] is ui.timeline_action
+    assert ui.new_menu.actions().count(ui.timeline_action) == 1
+    assert ui.save_saved in ui.chat_menu.actions() and ui.open_saved in ui.chat_menu.actions()
+    assert ui.new_menu.sizeHint().height() < ui.height()
+    choose(ui.timeline_action, "R01", "timeline-cancel", True)
+    assert ui.index == 1 and set(folder.glob("*.createproject")) == set(earlier)
+    ui.recover_action.trigger()
+    (first,) = set(folder.glob("*.createproject")) - earlier.keys()
+    raw = first.read_bytes()
+    assert conversation.parse_project(raw)["active"] == 2
+    assert not (first.stat().st_mode & 0o077 or folder.stat().st_mode & 0o077)
+    choose(ui.timeline_action, "plate", "timeline")
+    assert ui.index == 0 and ui.export.accessibleName() == "Export revision 01"
+    ui.recover_action.trigger()
+    (second,) = set(folder.glob("*.createproject")) - earlier.keys() - {first}
+    assert first.read_bytes() == raw and conversation.parse_project(second.read_bytes())["active"] == 1
+    press(ui.next)
+    wait(lambda: loaded(ui))
+    old = ui.revisions[0]["folder"]
+    with patch.object(W.QMessageBox, "question", return_value=W.QMessageBox.Yes):
+        choose(ui.library_action, second.stem.split("-")[-1], "library")
+    assert ui.index == 0 and ui.revisions[0]["folder"] != old
+    assert original == [item["sha256"] for item in ui.revisions]
+    assert not ui.statusBar().currentMessage()
+    invalid = f"invalid-{ui.width()}.createproject"
+    (folder / invalid).write_bytes(b"{}")
+    choose(ui.library_action, invalid, "invalid")
+    assert ui.index == 0 and original == [item["sha256"] for item in ui.revisions]
+    with patch("studio.continuity.documents.publish", side_effect=OSError):
+        ui.recover_action.trigger()
+    assert first.read_bytes() == raw and len(list(folder.glob("*.createproject"))) == len(earlier) + 3
+    assert all(f.read_bytes() == data for f, data in earlier.items())
+
+
 def check_part(ui, work):
     part = work / "model.qpart"
     expected = dict(language.parse("Build P08."), slot_length=66)
@@ -564,6 +652,17 @@ def check_part(ui, work):
     send(ui, "Set slot_length=70 units=mm")
     assert ui.index == 1 and ui.revisions[1]["spec"] == dict(expected, slot_length=70)
     assert ui.revisions[0]["spec"] == expected and part.read_bytes() == raw
+
+    def dimension_order():
+        return [
+            w.accessibleName().split(" · ")[0]
+            for w in ui.inspect.widget().findChildren(W.QPushButton)
+            if w.property("role") == "property"
+        ]
+
+    order = dimension_order()
+    assert order[:3] == ["Edit length", "Edit width", "Edit thickness"]
+    assert order[-2:] == ["Edit slot length", "Edit slot width"]
     capture(ui, "edited-part")
     saved = work / "Plate.createproject"
     with patch.object(W.QFileDialog, "getSaveFileName", return_value=(str(saved), "")):
@@ -585,12 +684,61 @@ def check_part(ui, work):
     assert [r["sha256"] for r in ui.revisions] == [r["sha256"] for r in previous]
     assert not ui.restore_action.isEnabled()
     check_exports(ui, work)
-    ui.show_revision(1)
+    check_continuity(ui)
+    selected = work / "Earlier.createproject"
+    with patch.object(W.QFileDialog, "getSaveFileName", return_value=(str(selected), "")):
+        ui.save_project_action.trigger()
+    assert conversation.parse_project(selected.read_bytes())["active"] == 1
+    press(ui.next)
+    wait(lambda: loaded(ui))
+    assert ui.index == 1
+    with (
+        patch.object(W.QFileDialog, "getOpenFileName", return_value=(str(selected), "")),
+        patch.object(W.QMessageBox, "question", return_value=W.QMessageBox.Yes),
+    ):
+        ui.open_project_action.trigger()
+        wait(lambda: loaded(ui))
+    assert ui.index == 0 and [r["sha256"] for r in ui.revisions] == [r["sha256"] for r in previous]
+    assert ui.export.accessibleName() == "Export revision 01"
+    assert dimension_order() == order
+    ui.notify_status("Exported a checked copy.")
+    press(ui.next)
+    wait(lambda: loaded(ui))
+    assert ui.index == 1 and dimension_order() == order
+    assert not ui.statusBar().currentMessage() and not ui.statusBar().isVisible()
+    press(ui.back)
+    wait(lambda: loaded(ui))
+    retained = list(ui.revisions)
+    broken = work / "Damaged.createproject"
+    broken.write_bytes(b"{}")
+    ui.notify_status("Exported a checked copy.")
+    with patch.object(W.QFileDialog, "getOpenFileName", return_value=("", "")):
+        ui.open_project_action.trigger()
+    assert ui.statusBar().currentMessage() == "Exported a checked copy."
+    with (
+        patch.object(W.QFileDialog, "getOpenFileName", return_value=(str(broken), "")),
+        patch.object(W.QMessageBox, "question", return_value=W.QMessageBox.Yes),
+    ):
+        ui.open_project_action.trigger()
+    assert ui.index == 0 and ui.revisions == retained and not ui.opening
+    assert not ui.statusBar().currentMessage() and not ui.statusBar().isVisible()
+    assert c.prompt.hasFocus() and c.provider == "local"
+    assert any("another copy" in label.text() for label in c.messages[-1].findChildren(W.QLabel))
+    QTest.qWait(100)
+    ensure_last_reply(ui)
+    capture(ui, "damaged-project")
+    broken.write_bytes(b"")
+    ui.notify_status("Exported a checked copy.")
+    with patch.object(W.QFileDialog, "getOpenFileName", return_value=(str(broken), "")):
+        ui.open_project_action.trigger()
+    assert ui.index == 0 and ui.revisions == retained and not ui.opening
+    assert not ui.statusBar().currentMessage() and not ui.statusBar().isVisible()
+    assert any("nonempty" in label.text() for label in c.messages[-1].findChildren(W.QLabel))
     c.prefill("Keep my draft")
     ui.restore_action.trigger()
     assert c.prompt.toPlainText() == "Keep my draft" and ui._pending is None and len(ui.revisions) == 2
     c.prompt.clear()
-    command(ui, "restore as new", ["Restore as new revision"], invoke=True)
+    command(ui, "restore as new", ["Duplicate revision"], invoke=True)
     wait(lambda: loaded(ui))
     assert ui.index == 2 and ui.revisions[2]["spec"] == expected and ui.parent_number(3) == 1
     assert ui.revisions[1]["spec"]["slot_length"] == 70 and saved.read_bytes() == frozen
@@ -694,16 +842,16 @@ def check_exports(ui, work):
     wait(menu.isVisible)
     assert menu.height() < ui.height() and menu.width() < ui.width()
     entries = {action.text(): action for action in ui.file_menu.actions()}
-    assert ("SolidWorks / Fusion · STEP…" in entries) == expects_step
+    assert ("STEP for SolidWorks or Fusion…" in entries) == expects_step
     assert ui.export.accessibleName() == "Export revision 02"
     assert ui.mill_action.isEnabled() == expects_step
-    assert ("Export for Create Mill · 01 → 02…" in entries) == expects_step
+    assert ("Export pair for Create Mill · R01 → R02…" in entries) == expects_step
     glb = work / "model.glb"
     for _ in menu.actions():
-        if menu.activeAction() == entries["Blender · GLB…"]:
+        if menu.activeAction() == entries["GLB for Blender…"]:
             break
         QTest.keyClick(menu, Qt.Key_Down)
-    assert menu.activeAction() == entries["Blender · GLB…"]
+    assert menu.activeAction() == entries["GLB for Blender…"]
     capture(menu, f"export-menu-{ui.width()}")
     with patch.object(W.QFileDialog, "getSaveFileName", return_value=(str(glb), "")):
         QTest.keyClick(menu, Qt.Key_Return)
@@ -714,7 +862,7 @@ def check_exports(ui, work):
     assert glb.read_bytes()[:4] == b"glTF"
     package = work / "exports.zip"
     with patch.object(W.QFileDialog, "getSaveFileName", return_value=(str(package), "")):
-        entries["All available formats · ZIP…"].trigger()
+        entries["All available formats (.zip)…"].trigger()
     with zipfile.ZipFile(package) as files:
         assert files.read("model.glb") == glb.read_bytes()
         assert json.loads(files.read("model.qpart")) == ui.revisions[ui.index]["spec"]
@@ -732,10 +880,10 @@ def check_exports(ui, work):
         return str(target), ""
 
     saves = [
-        entries["3D printing · 3MF…"].trigger,
+        entries["3MF for 3D printing…"].trigger,
         ui.save_session,
         ui.reviewer.export_zip,
-        entries["Save browser comparison · 01 → 02…"].trigger,
+        entries["Save comparison as HTML · R01 → R02…"].trigger,
     ]
     if expects_step:
         saves.append(ui.mill_action.trigger)
@@ -751,7 +899,7 @@ def check_exports(ui, work):
             picker.assert_called_once()
         assert ui.index == 1
     with patch.object(W.QFileDialog, "getSaveFileName", return_value=("", "")):
-        entries["Create · Editable part…"].trigger()
+        entries["Editable part for Create (.qpart)…"].trigger()
     wait(lambda: ui.restore_action.isEnabled() == (ui.index < len(ui.revisions) - 1), 4)
     print(
         ui.width(),
@@ -791,11 +939,34 @@ def run(width):
         assert not c.messages and c.start.isVisible()
         assert c.scroll.verticalScrollBar().value() == c.scroll.verticalScrollBar().minimum()
         capture(ui, "new")
+        assert c.agent.isVisible() and c.welcome_title.text() == "Bring your own agent"
+        c.prompt.setPlainText("Keep this draft")
+        press(c.agent)
+        assert c.picker.isVisible() and c.providers["codex"].hasFocus()
+        assert c.provider == "local" and not ui._pending
+        QTest.keyClick(c.providers["codex"], Qt.Key_Escape)
+        assert c.agent.hasFocus() and not c.picker.isVisible()
+        assert c.prompt.toPlainText() == "Keep this draft" and not v.welcome.timer.isActive()
+        press(c.agent)
+        c.providers["codex"].setChecked(True)
+        assert c.provider == "codex" and not c.picker.isVisible()
+        assert not c.providers["local"].isChecked() and c.picker.trigger.text() == "Codex"
+        assert c.prompt.toPlainText() == "Keep this draft" and not ui._pending
+        c.prompt.clear()
+        c.local_only(True)
+        assert not c.agent.isVisible() and c.welcome_title.text() == "Work offline"
+        c.local_only(False)
+        for tip, (_, request) in zip(c.tips, c.EXAMPLES):
+            tip.setFocus(Qt.TabFocusReason)
+            assert v.welcome.preview == request
+        c.prompt.setFocus()
         command(ui, "review note", [])
-        command(ui, "open conversation", ["Open conversation…"])
-        assert c.picker.trigger.text() == "LOCAL" and not c.picker.isVisible()
+        command(ui, "open conversation", ["Open chat…"])
+        assert c.picker.trigger.text() == "Offline" and not c.picker.isVisible()
         command(ui, "use codex", [])
-        command(ui, "change provider", ["Change provider"], invoke=True)
+        assert c.welcome_hint.text() == "Design parts with Codex or Grok Build."
+        command(ui, "choose an agent", ["Choose an agent…"])
+        command(ui, "change provider", ["Choose an agent…"], invoke=True)
         assert c.picker.isVisible()
         QTest.keyClick(c.providers["local"], Qt.Key_Up)
         assert c.providers["grok"].hasFocus()
@@ -819,6 +990,7 @@ def run(width):
         assert not ui.revisions and not c.messages
         press(c.tips[1])
         assert c.prompt.toPlainText() == c.EXAMPLES[1][1]
+        assert v.welcome.preview == c.EXAMPLES[1][1] and not v.welcome.timer.isActive()
         QTest.keyClick(c.prompt, Qt.Key_Return, Qt.ShiftModifier)
         assert "\n" in c.prompt.toPlainText() and not ui._pending
         QTest.keyClick(c.prompt, Qt.Key_Return)
@@ -827,6 +999,7 @@ def run(width):
         wait(lambda: loaded(ui))
         assert ui.index == 0 and ui.turns[-1]["base"] == 0
         assert ui.revisions[0]["spec"]["bore_diameter"] == 48
+        assert not v.welcome.timer.isActive()
         assert bool(ui.revisions[0]["step"]) == expects_step
         if renderer is not None:
             assert v._proc and v.last_frame
@@ -926,7 +1099,7 @@ def run(width):
         run_cam(ui, work)
         command(ui, "review revision", ["Review revision"], invoke=True)
         assert ui.review.isChecked()
-        command(ui, "review note", ["Review note…"])
+        command(ui, "review note", ["Edit revision note…"])
         rev = ui.reviewer
         assert rev.base == 2 and rev.n == 3 and rev.overlay
         press(rev.overlay)

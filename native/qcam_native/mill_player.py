@@ -10,6 +10,7 @@ from qcam_core.mill_study import MODES
 from qcam_core.mill_material import Cursor, event_change
 from .qt_compat import Qt, QtCore as C, QtGui as G, QtWidgets as W, Signal
 from .mill_view import LOOK, PathView
+from .mill_visit import caption as visit_caption
 from .mill_feed import FeedLegend
 from .mill_feed_clock import FeedPace
 from .mill_rapids import RapidReview
@@ -327,6 +328,10 @@ class Player(W.QWidget):
                   self.stops.previous, self.stops.options, self.stops.next):
             head.addWidget(w, int(w is self.scope))
         transport.addLayout(head)
+        self.visit = ContextLabel("", "muted", Qt.ElideRight)
+        self.visit.setAccessibleName("Source visit")
+        self.visit.hide()
+        transport.addWidget(self.visit)
         row = box(horizontal=True, spacing=5)
         self.start = action("", lambda:self.seek(0), "line", "Rewind to the first event")
         self.prev = action("", lambda:self.step(-1), "line", "Previous event")
@@ -751,6 +756,10 @@ class Player(W.QWidget):
         self._feed_pacing.reset()
         self.set_stock_status(False)
         self.index = self.line = -1
+        self.visit.hide()
+        self.visit.clear()
+        self.visit.setToolTip("")
+        self.visit.setAccessibleDescription("")
         self.cursor.clear()
         self._visits.clear()
         self.lines.records.bind()
@@ -1577,6 +1586,11 @@ class Player(W.QWidget):
         info.coordinates(point, unit)
         info.alert.setText(message)
         info.alert.setVisible(bool(message))
+        visit = visit_caption(self.study, self.mode.currentData(), at, self.line)
+        self.visit.setText(visit.text)
+        self.visit.setToolTip(visit.tooltip)
+        self.visit.setAccessibleDescription(visit.text + ". " + visit.detail)
+        self.visit.show()
         self.scope.setText(status)
         self.scope.setToolTip(status)
         self.scope.setAccessibleDescription(status)
@@ -1603,7 +1617,8 @@ class Player(W.QWidget):
             description += " " + message
         moving=(current and kind in ("rapid","feed","arc") if self.view.surface else last_move>=0)
         self.view.select(last_move, description, moving)
-        self.track.setAccessibleDescription(description + self._bind_feed(selected, rank, detail))
+        self.track.setAccessibleDescription(description + self._bind_feed(selected, rank, detail)
+                                            + " " + visit.text)
         self._sync_focus()
         self.probe.sync()
         self.rapid_changed.emit()

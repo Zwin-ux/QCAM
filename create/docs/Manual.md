@@ -116,7 +116,7 @@ At U 22.5 mm in the example above, A contains Z 0 to 17 mm and Z 22 to 23 mm. B 
 
 ## Four original assemblies
 
-Each project offers named groups, isolation, orbit, explode and rebuild with a single editable mounting interface. Open the component from the assembly and change its dimensions in LOCAL. Inspect its effect on the surrounding geometry. Check common volumes, bore centres and nominal pin diameters independently. Any calculation that cannot establish a result must remain unknown. These examples do not include a general assembly constraint solver or dynamic motion analysis.
+Each project offers named groups, isolation, orbit, explode and rebuild with a single editable mounting interface. Open the component from the assembly and edit its dimensions offline. Inspect its effect on the surrounding geometry. Check common volumes, bore centres and nominal pin diameters independently. Any calculation that cannot establish a result must remain unknown. These examples do not include a general assembly constraint solver or dynamic motion analysis.
 
 ## Build the accelerated macOS desktop
 

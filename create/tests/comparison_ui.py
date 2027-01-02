@@ -1,6 +1,8 @@
 """Exercise the real manual comparison workspace under design_ui's isolated Qt lock."""
 
 from hashlib import sha256
+import json
+from zipfile import ZipFile
 from pathlib import Path
 from unittest.mock import patch
 
@@ -178,6 +180,15 @@ def step_exports(review, folder, wait, press, capture, after_dialog, *, checks=T
         review.export_step()
         picker.assert_not_called()
 
+    if checks:
+        for key, side in (("before", "A"), ("after", "B")):
+            review.views[key].setChecked(True)
+            wait(lambda: review.canvas.ready)
+            assert review.current == key and _pose(review.canvas) == pose
+            assert [k for k, button in review.views.items() if button.isChecked()] == [key]
+            assert action.text() == f"Export STEP ({side})…"
+            assert review.bundle.text() == f"Save design {side} with receipt…"
+
     for key in ("before",) if review.saved else design_pair.SIDES:
         select(key)
         assert action.isEnabled() and action in controls()
@@ -197,6 +208,43 @@ def step_exports(review, folder, wait, press, capture, after_dialog, *, checks=T
         assert exported.read_bytes() == source.read_bytes()
         assert sha256(exported.read_bytes()).hexdigest() == digest
         assert digest != report["after" if key == "before" else "before"]["step"]
+        if checks:
+            archive = target.with_suffix(".zip")
+            expected = getattr(owner, key).plan
+            assert review.bundle.isEnabled() and review.bundle in controls()
+            with patch.object(W.QMessageBox, "question", return_value=W.QMessageBox.Cancel):
+                with _save(archive) as declined:
+                    review.bundle.click()
+                declined.assert_not_called()
+            with patch.object(W.QMessageBox, "question", return_value=W.QMessageBox.Yes):
+                with _save(archive) as destination:
+                    review.bundle.click()
+                destination.assert_called_once()
+                frozen = archive.read_bytes()
+                with ZipFile(archive) as files:
+                    receipt = json.loads(files.read("receipt.json"))
+                    assert len(files.namelist()) == 2
+                    assert receipt["side"] == ("A" if key == "before" else "B")
+                    assert receipt["role"] == key and receipt["units"] == "mm"
+                    assert receipt["design_sha256"] == sha256(expected).hexdigest()
+                    assert files.read(receipt["file"]) == expected
+                with _save(archive):
+                    review.bundle.click()
+                assert archive.read_bytes() == frozen and "Couldn’t save" in review.note.text()
+                blocked = target.with_suffix(".stale.zip")
+
+                def switch(*args, **kwargs):
+                    review.current = "after" if key == "before" else "before"
+                    return str(blocked), ""
+
+                try:
+                    with patch.object(W.QFileDialog, "getSaveFileName", side_effect=switch):
+                        review.bundle.click()
+                finally:
+                    review.current = key
+                assert not blocked.exists() and "Couldn’t save" in review.note.text()
+                print(f"Selected {key} .qdesign and receipt match {sha256(expected).hexdigest()}")
+
         if checks and not review.saved and key == "before":
             with _save(exported) as again:
                 invoke(key)

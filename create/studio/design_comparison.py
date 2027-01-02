@@ -13,6 +13,7 @@ from shiboken6 import isValid
 import design_plan
 from studio import design_build, design_changes, design_inspection, documents, seat_readings, seat_view
 from studio import design_pair as comparison
+from studio import design_receipt
 from studio.assembly_view import AssemblyView
 from studio.controls import button, label, row, rule, spacer
 
@@ -198,7 +199,11 @@ class Comparison(W.QWidget):
         self.scroll.setWidgetResizable(True)
         self.scroll.setAccessibleName("Material and feature changes")
         self.scroll.setFocusPolicy(Qt.StrongFocus)
-        inside.addWidget(self.scroll)
+        rail = row(vertical=True)
+        self.bundle = button("Export design and receipt…", lambda: design_receipt.export(self), role="line")
+        rail.addWidget(self.bundle)
+        rail.addWidget(self.scroll, 1)
+        inside.addLayout(rail)
         self.area.addWidget(body)
         main.addWidget(rule())
         foot = row(margins=(16, 8, 16, 8), gap=9)
@@ -250,8 +255,9 @@ class Comparison(W.QWidget):
         for key, title in _VIEWS.items():
             if key == "added":
                 line.addWidget(spacer())
-            b = button(title, lambda checked=False, k=key: self.show_view(k), role="tab")
+            b = button(title, None, role="tab")
             b.setCheckable(True)
+            b.toggled.connect(lambda _checked, k=key: self.show_view(k))
             self.views[key] = b
             line.addWidget(b)
         self.focus_change = button("Focus change", self.focus_region, role="tab")
@@ -301,7 +307,10 @@ class Comparison(W.QWidget):
         for key, b in self.views.items():
             available = ready and (key in comparison.SIDES or self.report["meshes"][key] is not None)
             b.setEnabled(free and available)
-            b.setChecked(ready and self.current == key)
+            # Keep the selected solid and export actions aligned even when an
+            # accessibility client toggles the button without a click.
+            with C.QSignalBlocker(b):
+                b.setChecked(ready and self.current == key)
             if key in comparison.FINISH:
                 text = (
                     f"Show only material {key} in B"
@@ -536,6 +545,11 @@ class Comparison(W.QWidget):
         self.step_export.setEnabled(enabled and solid)
         side = _EXPORT_SIDES.get(self.current)
         label = f"Export STEP ({side[0]})…" if side else "Export STEP…"
+        self.bundle.setEnabled(enabled and solid)
+        title = f"Save design {side[0]} with receipt…" if side else "Select A or B to save a design"
+        self.bundle.setText(title)
+        self.bundle.setAccessibleName(title)
+        self.bundle.setToolTip(title if enabled else "Wait for a checked view.")
         self.step_export.setText(label)
         self.step_export.setAccessibleName(label)
         hint = "Wait for the checked 3D view before exporting."
@@ -952,7 +966,7 @@ class Comparison(W.QWidget):
                 return [
                     (name, widget)
                     for name, widget in self.action_list()
-                    if same_side or widget is not self.step_export
+                    if same_side or widget not in (self.step_export, self.bundle)
                 ]
             return []
 
@@ -970,6 +984,7 @@ class Comparison(W.QWidget):
             *self.cameras.values(),
             self.fit,
             self.step_export,
+            self.bundle,
         ]
         if self.report and not self.job:
             choices.extend([self.seat_button, self.details, *self.editors])

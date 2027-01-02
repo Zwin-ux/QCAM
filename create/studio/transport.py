@@ -1,4 +1,4 @@
-"""Only start an installed client after a deliberate Send to that provider.
+"""Only send design data after a deliberate Send. Browser sign-in has no payload.
 
 This process gets a single prompt and the displayed model dimensions. Keep
 account state inside the official tools. Never interpret paths or code in prose.
@@ -17,7 +17,7 @@ from tempfile import TemporaryDirectory
 import project
 import schema
 
-NAMES = {"local": "LOCAL", "codex": "Codex", "grok": "Grok Build"}
+NAMES = {"local": "Offline", "codex": "Codex", "grok": "Grok Build"}
 FOLDER = re.compile(r"(?<![A-Za-z0-9_-])(?:plate|flange|angle)-[a-z0-9_]{8}(?![A-Za-z0-9_-])")
 CLIENT_TIMEOUT = 160
 LIMIT = 3 * 1024 * 1024
@@ -79,7 +79,7 @@ def codex_plugin(home):
         choices = _installed(cache / (name + "-local") / name, name)
         if choices:
             return max(choices)[1]
-    raise Unavailable("Install Create in Codex first, or choose LOCAL.")
+    raise Unavailable("Install the Create plugin in Codex or work offline.")
 
 
 def _installed(local, name):
@@ -107,10 +107,23 @@ def _installed(local, name):
     return choices
 
 
+def login_command(prov, home):
+    """The installed agent owns browser navigation, callbacks and account storage."""
+    if prov not in ("codex", "grok") or not available(prov, home):
+        raise Unavailable("Choose an installed agent first.")
+    cmd = [str(home / ".local" / "bin" / prov), "login"]
+    env = dict(HOME=str(home), PATH="/usr/bin:/bin:/usr/sbin:/sbin", LANG="en_US.UTF-8")
+    if prov == "codex":
+        env["CODEX_HOME"] = str(home / ".codex")
+    else:
+        cmd.append("--oauth")
+    return cmd, env
+
+
 def build_command(prov, home, work, prompt):
     """Run in a fresh empty directory. Never put user text on the command line."""
     if prov not in ("codex", "grok") or not available(prov, home):
-        raise Unavailable("That desktop client is unavailable. Choose LOCAL to work offline.")
+        raise Unavailable("This agent is unavailable. Choose another agent or work offline.")
     exe = str(home / ".local" / "bin" / prov)
     env = dict(
         HOME=str(home), PATH="/usr/bin:/bin:/usr/sbin:/sbin", LANG="en_US.UTF-8", TERM="dumb", NO_COLOR="1"
@@ -196,9 +209,7 @@ def parse_response(prov, data):
             raise ValueError()
         return reply
     except (TypeError, AttributeError, ValueError, RecursionError):
-        raise Unavailable(
-            "No usable reply. Check the selected client’s sign-in or try Create locally."
-        ) from None
+        raise Unavailable("No reply. Check your sign-in or work offline.") from None
 
 
 def simple_text(reply):

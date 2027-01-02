@@ -60,7 +60,7 @@ def main():
             example = library.find(args.example).get("example")
             if not example:
                 raise schema.Invalid("Choose an exact example ID such as P08, F07 or A17.")
-            request = example["spec"]
+            request = library.starter(example)
         formats = delivery_formats.select(args.export, portable=args.portable) if args.export else []
         if before is not None and not formats:
             formats = ["qpart"]

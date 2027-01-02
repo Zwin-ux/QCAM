@@ -52,12 +52,14 @@ async function pixels(page) {
     if (a.width !== b.width || a.height !== b.height) throw Error('Canvas sizes differ');
     const [p, q] = [a, b].map(c => c.getContext('2d').getImageData(0, 0, c.width, c.height).data);
     let removed = 0, outside = 0;
+    // Compare coverage at every pixel. Repeated Chrome readbacks can round
+    // RGB channels differently at the same edge without changing its alpha.
     const filled = [0, 0], hashes = [0, 0];
     for (let i = 3; i < p.length; i += 4) {
       filled[0] += p[i] > 0;
       filled[1] += q[i] > 0;
-      hashes[0] = (hashes[0] * 31 + p[i - 1]) >>> 0;
-      hashes[1] = (hashes[1] * 31 + q[i - 1]) >>> 0;
+      hashes[0] = (hashes[0] * 31 + p[i]) >>> 0;
+      hashes[1] = (hashes[1] * 31 + q[i]) >>> 0;
       if (p[i] !== q[i]) {
         removed += p[i] - q[i];
         if (Math.abs(Math.floor(i / (4 * a.width)) - a.height / 2) > a.height * .2) outside++;

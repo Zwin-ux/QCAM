@@ -401,7 +401,34 @@ class InstallerTests(unittest.TestCase):
         self.assertEqual(list(support.iterdir()), [old])
         self.assertEqual(list(self.target.parent.iterdir()), [])
 
+    def mock_build(self, *args):
+        if "--single-runtime" in args or "--app-only" in args:
+            app = args[-2] if "--single-runtime" in args else args[-1]
+            (app / "Contents").mkdir(parents=True)
+            (app / "Contents/Info.plist").write_bytes(
+                plistlib.dumps(
+                    {"CFBundleShortVersionString": install_macos.provenance(desktop_macos)["create_version"]}
+                )
+            )
+
+    def test_verify_install_matches_both_bundles_and_rejects_a_changed_file(self):
+        self.run_tool.side_effect = self.mock_build
+        self.promote.side_effect = os.rename
+        with patch.object(sys, "prefix", str(self.home / "environment")):
+            install_macos.install(self.target)
+        install_macos.verify_install(self.target)
+        for name in install_macos.BUNDLES:
+            extra = self.target / name / "extra"
+            extra.write_bytes(b"unexpected")
+            with self.assertRaisesRegex(ValueError, "mismatch"):
+                install_macos.verify_install(self.target)
+            extra.unlink()
+        (self.target / install_macos.RECEIPT).unlink()
+        with self.assertRaisesRegex(ValueError, "No regular"):
+            install_macos.verify_install(self.target)
+
     def test_existing_venv_and_both_checks_precede_publication(self):
+        self.run_tool.side_effect = self.mock_build
         with patch.object(sys, "prefix", str(self.home / "environment")):
             install_macos.install(self.target)
         self.binding.assert_called_once_with(self.home)

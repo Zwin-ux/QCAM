@@ -189,6 +189,7 @@ qcam_native/mill_surface.py
 qcam_native/mill_syntax.py
 qcam_native/mill_view.py
 qcam_native/mill_vise_view.py
+qcam_native/mill_visit.py
 qcam_native/mill_workspace.py
 qcam_native/motion_files.py
 qcam_native/motion_panel.py

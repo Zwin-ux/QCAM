@@ -1,13 +1,15 @@
 """The Create inspector. The prompt, provider and active revision are explicit."""
 
 import math
+from pathlib import Path
 
 from PySide6 import QtCore as C, QtGui as G, QtWidgets as W
 from PySide6.QtCore import Qt
 
 from studio.controls import BLUE, icon, label, row, button
+from studio import transport
 from studio.transport import NAMES
-from studio.picker import ProviderPicker
+from studio.picker import AgentLogin, ProviderPicker
 
 
 class Prompt(W.QPlainTextEdit):
@@ -115,11 +117,15 @@ class Chat(W.QWidget):
         col.addWidget(self.scroll, 1)
         self.start = W.QWidget()
         empty = row(self.start, gap=9, vertical=True)
-        empty.addWidget(label("What are you making?", "lead", True))
-        empty.addWidget(
-            label("Describe a plate, flange or bracket. Include dimensions and units.", "reply", True)
-        )
-        empty.addSpacing(10)
+        self.welcome_title = label("", "lead", True)
+        self.welcome_hint = label("", "reply", True)
+        self.agent = button("Choose an agent…", self.choose_agent, role="primary", symbol="chat")
+        empty.addWidget(self.welcome_title)
+        empty.addWidget(self.welcome_hint)
+        empty.addSpacing(4)
+        empty.addWidget(self.agent)
+        empty.addSpacing(24)
+        empty.addWidget(label("Try an example", "speaker", True))
         for name, request in self.EXAMPLES:
             w = button(
                 name,
@@ -147,6 +153,17 @@ class Chat(W.QWidget):
         self.picker = ProviderPicker(self)
         self.picker.selected.connect(self.choose)
         self.providers = self.picker.options
+        self.login = AgentLogin(self)
+        self.login.done.connect(self.login_finished)
+        self.account_row = W.QWidget()
+        account = row(self.account_row, gap=4)
+        self.login_note = label("", "small", True)
+        self.login_note.setMinimumWidth(1)
+        self.sign_in = button("", self.toggle_login, role="link")
+        account.addWidget(self.login_note, 1)
+        self.sign_in.installEventFilter(self)
+        account.addWidget(self.sign_in)
+        compose.addWidget(self.account_row)
         self.composer = W.QFrame()
         self.composer.setObjectName("composer")
         edit = row(self.composer, (12, 8, 9, 9), 4, True)
@@ -177,6 +194,77 @@ class Chat(W.QWidget):
         self._waiting = None
         self.choose("local")
         self.refresh()
+
+    def login_state(self, message="", pending=False):
+        text = "Cancel" if pending else "Sign in to " + NAMES[self.provider]
+        self.sign_in.setText(text)
+        self.sign_in.setAccessibleName("Cancel sign-in" if pending else text)
+        self.sign_in.setToolTip(
+            "Stop waiting for sign-in" if pending else "Opens your browser. Your draft stays here."
+        )
+        self.login_note.setText(message)
+        self.sign_in.setAccessibleDescription(message or self.sign_in.toolTip())
+        self.sign_in.setEnabled(not self.busy and not self.locked)
+        self.refresh()
+
+    def toggle_login(self):
+        if self.login.process is not None:
+            self.cancel_login()
+            return
+        if self.busy or self.locked or self.provider == "local" or not self.account_row.isVisible():
+            return
+        self.login.start(self.provider)
+        if self.login.process is not None:
+            self.login_state("Finish in your browser.", True)
+
+    def cancel_login(self):
+        if self.login.process is not None:
+            self.login.stop()
+            self.login_state()
+            self.prompt.setFocus()
+
+    def login_finished(self, success):
+        if self.locked or self.provider == "local":
+            return
+        self.login_state("Signed in." if success else "Sign-in didn’t finish.")
+        if success:
+            self.sign_in.setText("Sign in again")
+            self.sign_in.setAccessibleName("Sign in again")
+        self.prompt.setFocus()
+
+    def choose_agent(self):
+        if not self.locked and not self.busy:
+            self.picker.toggle(self.agent)
+
+    def welcome_copy(self):
+        local = self.provider == "local"
+        self.agent.setVisible(not self.locked)
+        self.agent.setEnabled(not self.busy and not self.locked)
+        action = "Choose an agent…" if local else "Change agent…"
+        self.agent.setText(action)
+        self.agent.setAccessibleName(action)
+        self.agent.setToolTip("Choose an agent or work offline. Your draft stays here.")
+        if self.locked:
+            title = "Work offline"
+            hint = "Describe your part and include dimensions."
+        elif local:
+            title = "Bring your own agent"
+            hint = "Design parts with Codex or Grok Build."
+        else:
+            name = NAMES[self.provider]
+            title = f"Design with {name}"
+            hint = "Describe your part or ask for a change."
+            # Check only installed files. Never launch a client or infer sign-in from a local install.
+            home = Path.home()
+            if not transport.available(self.provider, home):
+                hint = f"Install the {name} command-line app to use it here."
+            elif self.provider == "codex":
+                try:
+                    transport.codex_plugin(home)
+                except (transport.Unavailable, OSError):
+                    hint = "Install the Create plugin in Codex to get started."
+        self.welcome_title.setText(title)
+        self.welcome_hint.setText(hint)
 
     def prefill(self, text):
         if self.busy:
@@ -209,13 +297,20 @@ class Chat(W.QWidget):
     def choose(self, key):
         if key not in self.providers or self.busy or (self.locked and key != "local"):
             return
-        if key != self.provider:
+        changed = self.provider != key
+        if changed:
             self.clear_clarification()
+            self.login.stop()
         self.picker.set_key(key)
         self.provider = key
-        self.scope.setText(
-            "External off" if self.locked else "" if key == "local" else "Sends prompt + dimensions"
+        self.account_row.setVisible(
+            not self.locked and key != "local" and transport.available(key, Path.home())
         )
+        if changed:
+            self.sign_in.show()
+            self.login_state()
+        self.scope.setText("" if key == "local" else "Sends your prompt and dimensions")
+        self.welcome_copy()
         self.switch.emit(key)
         self.prompt.setFocus(Qt.OtherFocusReason)
 
@@ -319,6 +414,9 @@ class Chat(W.QWidget):
     def eventFilter(self, target, event):
         if event.type() == C.QEvent.KeyPress:
             if event.key() == Qt.Key_Escape:
+                if target is self.sign_in and self.login.process is not None:
+                    self.cancel_login()
+                    return True
                 return self.dismiss_clarification()
             if event.key() in (Qt.Key_Return, Qt.Key_Enter):
                 if not event.isAutoRepeat():
@@ -332,9 +430,13 @@ class Chat(W.QWidget):
 
     def refresh(self):
         ready = self.clarification is None or self.clarification_command is not None
-        self.submit_button.setEnabled(self.busy or (ready and bool(self.prompt.toPlainText().strip())))
+        self.submit_button.setEnabled(
+            self.login.process is None and (self.busy or (ready and bool(self.prompt.toPlainText().strip())))
+        )
 
     def submit(self):
+        if self.login.process is not None:
+            return
         if self.busy:
             self.cancel.emit()
             return
@@ -356,7 +458,10 @@ class Chat(W.QWidget):
 
     def waiting(self, active, notice=None):
         self.busy = active
+        self.sign_in.setEnabled(not active and not self.locked)
         if active:
+            if self.provider != "local":
+                self.login_note.clear()
             self.clear_clarification()
         self.picker.dismiss()
         self.picker.trigger.setEnabled(not active and not self.locked)
@@ -368,6 +473,7 @@ class Chat(W.QWidget):
         self.submit_button.setToolTip(title)
         for kind, control in self.providers.items():
             control.setEnabled(not active and (not self.locked or kind == "local"))
+        self.agent.setEnabled(not active and not self.locked)
         for control in self.tips:
             control.setEnabled(not active)
         for control in self.sheet.findChildren(W.QPushButton, "revision"):
@@ -415,7 +521,7 @@ class Chat(W.QWidget):
             header = row(gap=7)
             pic = label()
             pic.setPixmap(
-                icon("cube" if who.startswith(("Create", "QCAM", "LOCAL")) else "chat", BLUE).pixmap(18, 18)
+                icon("cube" if who.startswith(("Create", "QCAM", "Offline")) else "chat", BLUE).pixmap(18, 18)
             )
             header.addWidget(pic)
             header.addWidget(label(who, "speaker"))

@@ -65,6 +65,22 @@ class TransportTests(unittest.TestCase):
         entry.write_text("raise SystemExit(73)\n", encoding="utf-8")
         return entry
 
+    def test_browser_login_only_uses_the_selected_client_and_fixed_arguments(self):
+        for key in ("local", "../codex", "github", "codex", "grok"):
+            with self.assertRaises(transport.Unavailable):
+                transport.login_command(key, self.home)
+        for key in ("codex", "grok"):
+            path = self.install_inert_path(key)
+            with patch.dict(os.environ, {"BROWSER": "other", "UNRELATED": "untrusted"}):
+                cmd, env = transport.login_command(key, self.home)
+            self.assertEqual(cmd, [str(path), "login"] + (["--oauth"] if key == "grok" else []))
+            allowed = {"HOME", "LANG", "PATH"} | ({"CODEX_HOME"} if key == "codex" else set())
+            self.assertEqual(set(env), allowed)
+            self.assertEqual(env["HOME"], str(self.home))
+            path.chmod(0o777)
+            with self.assertRaises(transport.Unavailable):
+                transport.login_command(key, self.home)
+
     def test_command_configuration_carries_prompt_outside_argv(self):
         codex = self.install_inert_path("codex")
         grok = self.install_inert_path("grok")
@@ -113,7 +129,7 @@ class TransportTests(unittest.TestCase):
             with self.assertRaisesRegex(transport.Unavailable, "unavailable"):
                 transport.call("grok", "Build P08", None)
             self.install_inert_path("codex")
-            with self.assertRaisesRegex(transport.Unavailable, "Install Create"):
+            with self.assertRaisesRegex(transport.Unavailable, "Install the Create plugin in Codex"):
                 transport.call("codex", "Build P08", None)
         self.assertFalse(self.base.exists())
         self.assertEqual(list(self.scratch.iterdir()), [])
